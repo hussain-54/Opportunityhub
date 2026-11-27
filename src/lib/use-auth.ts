@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { isAdminRole, isStaffRole, normalizeRole, type UserRole } from "@/lib/roles";
 
-export type UserRole = "user" | "admin";
+export type { UserRole };
 
 export function useAuth() {
   const [session, setSession] = useState<Session | null>(null);
@@ -22,7 +23,7 @@ export function useAuth() {
       return;
     }
 
-    setRole(data?.role === "admin" ? "admin" : "user");
+    setRole(normalizeRole(data?.role));
   }
 
   useEffect(() => {
@@ -69,7 +70,8 @@ export function useAuth() {
     email,
     role,
     loading,
-    isAdmin: role === "admin",
+    isAdmin: isAdminRole(role),
+    isStaff: isStaffRole(role),
     signOut: () => supabase.auth.signOut(),
   };
 }

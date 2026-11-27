@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/use-auth";
+import { isAdminRole } from "@/lib/roles";
 import { pageTitle } from "@/lib/brand";
 
 export const Route = createFileRoute("/auth")({
@@ -52,7 +53,7 @@ function AuthPage() {
             .select("role")
             .eq("id", userId)
             .maybeSingle();
-          if (profile?.role !== "admin") {
+          if (!isAdminRole(profile?.role)) {
             await supabase.auth.signOut();
             throw new Error("This account does not have admin access.");
           }

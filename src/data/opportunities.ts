@@ -10,6 +10,16 @@ export interface Category {
   blurb: string;
 }
 
+export type FundingType =
+  | "fully_funded"
+  | "partially_funded"
+  | "paid"
+  | "free"
+  | "self_funded"
+  | "unspecified";
+
+export type ContentStatus = "draft" | "in_review" | "scheduled" | "published" | "archived";
+
 export interface Opportunity {
   slug: string;
   title: string;
@@ -20,6 +30,8 @@ export interface Opportunity {
   deadline: string;
   funding: string;
   fundingAmount?: string;
+  fundingType?: FundingType;
+  fundingDetails?: string;
   organizer: string;
   eligibility: string[];
   benefits: string[];
@@ -27,10 +39,18 @@ export interface Opportunity {
   process: string[];
   overview: string[];
   officialUrl: string;
+  applicationUrl?: string;
+  eligibilitySummary?: string;
+  deadlineIsRolling?: boolean;
+  verified?: boolean;
   featured?: boolean;
   trending?: boolean;
+  status?: ContentStatus;
+  hostCountryId?: string;
+  degreeLevels?: string[];
   publishedAt: string;
   readingMinutes: number;
+  saveCount?: number;
 }
 
 export interface BlogPost {

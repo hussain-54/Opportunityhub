@@ -39,7 +39,7 @@ function AdminLayout() {
           <span className="eyebrow text-bridge">Access denied</span>
           <h1 className="mt-3 font-serif text-4xl font-bold text-navy">Not an admin</h1>
           <p className="mt-4 text-ink-muted">
-            You are signed in as <span className="font-mono text-navy">{email}</span>, but this account does not have admin access. Ask an existing admin to grant your profile the <span className="font-mono text-navy">admin</span> role in Supabase.
+            You are signed in as <span className="font-mono text-navy">{email}</span>, but this account does not have admin access. Ask an existing admin to set your profile role to <span className="font-mono text-navy">admin</span> or <span className="font-mono text-navy">super_admin</span> in Supabase.
           </p>
           <button
             onClick={() => signOut()}

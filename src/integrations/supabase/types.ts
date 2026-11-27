@@ -166,114 +166,571 @@ export type Database = {
       }
       profiles: {
         Row: {
+          avatar_url: string | null
+          bio: string | null
+          country_id: string | null
           created_at: string
           email: string | null
+          full_name: string | null
           id: string
-          role: string
+          role: Database["public"]["Enums"]["user_role"]
           updated_at: string
         }
         Insert: {
+          avatar_url?: string | null
+          bio?: string | null
+          country_id?: string | null
           created_at?: string
           email?: string | null
+          full_name?: string | null
           id: string
-          role?: string
+          role?: Database["public"]["Enums"]["user_role"]
           updated_at?: string
         }
         Update: {
+          avatar_url?: string | null
+          bio?: string | null
+          country_id?: string | null
           created_at?: string
           email?: string | null
+          full_name?: string | null
           id?: string
-          role?: string
+          role?: Database["public"]["Enums"]["user_role"]
           updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      regions: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          slug: string
+          sort_order: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          slug: string
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          slug?: string
+          sort_order?: number
         }
         Relationships: []
       }
+      countries: {
+        Row: {
+          created_at: string
+          id: string
+          iso2: string
+          name: string
+          region_id: string | null
+          slug: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          iso2: string
+          name: string
+          region_id?: string | null
+          slug: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          iso2?: string
+          name?: string
+          region_id?: string | null
+          slug?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "countries_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "regions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      degree_levels: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          slug: string
+          sort_order: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          slug: string
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          slug?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      fields_of_study: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          slug: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          slug: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          slug?: string
+        }
+        Relationships: []
+      }
+      bookmarks: {
+        Row: {
+          created_at: string
+          opportunity_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          opportunity_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          opportunity_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bookmarks_opportunity_id_fkey"
+            columns: ["opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "opportunities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookmarks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      media: {
+        Row: {
+          alt_text: string | null
+          bucket: string
+          created_at: string
+          height: number | null
+          id: string
+          mime_type: string | null
+          path: string
+          size_bytes: number | null
+          uploaded_by: string | null
+          url: string
+          width: number | null
+        }
+        Insert: {
+          alt_text?: string | null
+          bucket?: string
+          created_at?: string
+          height?: number | null
+          id?: string
+          mime_type?: string | null
+          path: string
+          size_bytes?: number | null
+          uploaded_by?: string | null
+          url: string
+          width?: number | null
+        }
+        Update: {
+          alt_text?: string | null
+          bucket?: string
+          created_at?: string
+          height?: number | null
+          id?: string
+          mime_type?: string | null
+          path?: string
+          size_bytes?: number | null
+          uploaded_by?: string | null
+          url?: string
+          width?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "media_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reports: {
+        Row: {
+          created_at: string
+          details: string | null
+          id: string
+          opportunity_id: string | null
+          reason: string
+          reporter_email: string | null
+          reporter_id: string | null
+          resolved_at: string | null
+          status: Database["public"]["Enums"]["report_status"]
+        }
+        Insert: {
+          created_at?: string
+          details?: string | null
+          id?: string
+          opportunity_id?: string | null
+          reason: string
+          reporter_email?: string | null
+          reporter_id?: string | null
+          resolved_at?: string | null
+          status?: Database["public"]["Enums"]["report_status"]
+        }
+        Update: {
+          created_at?: string
+          details?: string | null
+          id?: string
+          opportunity_id?: string | null
+          reason?: string
+          reporter_email?: string | null
+          reporter_id?: string | null
+          resolved_at?: string | null
+          status?: Database["public"]["Enums"]["report_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reports_opportunity_id_fkey"
+            columns: ["opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "opportunities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      opportunity_levels: {
+        Row: {
+          level_id: string
+          opportunity_id: string
+        }
+        Insert: {
+          level_id: string
+          opportunity_id: string
+        }
+        Update: {
+          level_id?: string
+          opportunity_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "opportunity_levels_level_id_fkey"
+            columns: ["level_id"]
+            isOneToOne: false
+            referencedRelation: "degree_levels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "opportunity_levels_opportunity_id_fkey"
+            columns: ["opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "opportunities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      opportunity_fields: {
+        Row: {
+          field_id: string
+          opportunity_id: string
+        }
+        Insert: {
+          field_id: string
+          opportunity_id: string
+        }
+        Update: {
+          field_id?: string
+          opportunity_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "opportunity_fields_field_id_fkey"
+            columns: ["field_id"]
+            isOneToOne: false
+            referencedRelation: "fields_of_study"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "opportunity_fields_opportunity_id_fkey"
+            columns: ["opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "opportunities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      opportunity_countries: {
+        Row: {
+          country_id: string
+          opportunity_id: string
+        }
+        Insert: {
+          country_id: string
+          opportunity_id: string
+        }
+        Update: {
+          country_id?: string
+          opportunity_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "opportunity_countries_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "opportunity_countries_opportunity_id_fkey"
+            columns: ["opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "opportunities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      opportunity_faqs: {
+        Row: {
+          answer: string
+          created_at: string
+          id: string
+          opportunity_id: string
+          question: string
+          sort_order: number
+        }
+        Insert: {
+          answer: string
+          created_at?: string
+          id?: string
+          opportunity_id: string
+          question: string
+          sort_order?: number
+        }
+        Update: {
+          answer?: string
+          created_at?: string
+          id?: string
+          opportunity_id?: string
+          question?: string
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "opportunity_faqs_opportunity_id_fkey"
+            columns: ["opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "opportunities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       opportunities: {
         Row: {
+          application_url: string | null
+          author_id: string | null
           benefits: string[]
           category_slug: string
+          content_html: string | null
           country: string
+          cover_image_alt: string | null
           created_at: string
           deadline: string | null
+          deadline_is_rolling: boolean
           documents: string[]
           eligibility: string[]
+          eligibility_summary: string | null
           excerpt: string
+          expires_at: string | null
           featured: boolean
           funding: string
           funding_amount: string | null
+          funding_details: string | null
+          funding_type: Database["public"]["Enums"]["funding_type"]
+          host_country_id: string | null
           id: string
           image: string
+          is_verified: boolean
           official_url: string
+          og_image_url: string | null
           organizer: string
           overview: string[]
           process: string[]
           published: boolean
-          published_at: string
+          published_at: string | null
           reading_minutes: number
+          save_count: number
+          scheduled_for: string | null
+          seo_description: string | null
+          seo_title: string | null
           slug: string
+          start_date: string | null
+          status: Database["public"]["Enums"]["content_status"]
           title: string
           trending: boolean
           updated_at: string
+          verified_at: string | null
+          view_count: number
         }
         Insert: {
+          application_url?: string | null
+          author_id?: string | null
           benefits?: string[]
           category_slug: string
+          content_html?: string | null
           country?: string
+          cover_image_alt?: string | null
           created_at?: string
           deadline?: string | null
+          deadline_is_rolling?: boolean
           documents?: string[]
           eligibility?: string[]
+          eligibility_summary?: string | null
           excerpt?: string
+          expires_at?: string | null
           featured?: boolean
           funding?: string
           funding_amount?: string | null
+          funding_details?: string | null
+          funding_type?: Database["public"]["Enums"]["funding_type"]
+          host_country_id?: string | null
           id?: string
           image?: string
+          is_verified?: boolean
           official_url?: string
+          og_image_url?: string | null
           organizer?: string
           overview?: string[]
           process?: string[]
           published?: boolean
-          published_at?: string
+          published_at?: string | null
           reading_minutes?: number
+          save_count?: number
+          scheduled_for?: string | null
+          seo_description?: string | null
+          seo_title?: string | null
           slug: string
+          start_date?: string | null
+          status?: Database["public"]["Enums"]["content_status"]
           title: string
           trending?: boolean
           updated_at?: string
+          verified_at?: string | null
+          view_count?: number
         }
         Update: {
+          application_url?: string | null
+          author_id?: string | null
           benefits?: string[]
           category_slug?: string
+          content_html?: string | null
           country?: string
+          cover_image_alt?: string | null
           created_at?: string
           deadline?: string | null
+          deadline_is_rolling?: boolean
           documents?: string[]
           eligibility?: string[]
+          eligibility_summary?: string | null
           excerpt?: string
+          expires_at?: string | null
           featured?: boolean
           funding?: string
           funding_amount?: string | null
+          funding_details?: string | null
+          funding_type?: Database["public"]["Enums"]["funding_type"]
+          host_country_id?: string | null
           id?: string
           image?: string
+          is_verified?: boolean
           official_url?: string
+          og_image_url?: string | null
           organizer?: string
           overview?: string[]
           process?: string[]
           published?: boolean
-          published_at?: string
+          published_at?: string | null
           reading_minutes?: number
+          save_count?: number
+          scheduled_for?: string | null
+          seo_description?: string | null
+          seo_title?: string | null
           slug?: string
+          start_date?: string | null
+          status?: Database["public"]["Enums"]["content_status"]
           title?: string
           trending?: boolean
           updated_at?: string
+          verified_at?: string | null
+          view_count?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "opportunities_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "opportunities_category_slug_fkey"
             columns: ["category_slug"]
             isOneToOne: false
             referencedRelation: "categories"
             referencedColumns: ["slug"]
+          },
+          {
+            foreignKeyName: "opportunities_host_country_id_fkey"
+            columns: ["host_country_id"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -283,10 +740,20 @@ export type Database = {
     }
     Functions: {
       is_admin: { Args: never; Returns: boolean }
+      is_staff: { Args: never; Returns: boolean }
       unsubscribe_newsletter: { Args: { p_email: string }; Returns: boolean }
     }
     Enums: {
-      [_ in never]: never
+      content_status: "draft" | "in_review" | "scheduled" | "published" | "archived"
+      funding_type:
+        | "fully_funded"
+        | "partially_funded"
+        | "paid"
+        | "free"
+        | "self_funded"
+        | "unspecified"
+      report_status: "open" | "reviewing" | "resolved" | "dismissed"
+      user_role: "super_admin" | "admin" | "editor" | "author" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -413,6 +880,18 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      content_status: ["draft", "in_review", "scheduled", "published", "archived"],
+      funding_type: [
+        "fully_funded",
+        "partially_funded",
+        "paid",
+        "free",
+        "self_funded",
+        "unspecified",
+      ],
+      report_status: ["open", "reviewing", "resolved", "dismissed"],
+      user_role: ["super_admin", "admin", "editor", "author", "user"],
+    },
   },
 } as const

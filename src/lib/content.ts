@@ -4,6 +4,12 @@ import type { Opportunity, Category, BlogPost } from "@/data/opportunities";
 import { BRAND_EDITORS } from "@/lib/brand";
 
 function mapOpportunity(r: any): Opportunity {
+  const levels = Array.isArray(r.opportunity_levels)
+    ? r.opportunity_levels
+        .map((row: any) => row?.degree_levels?.slug ?? row?.level_id)
+        .filter(Boolean)
+    : undefined;
+
   return {
     slug: r.slug,
     title: r.title,
@@ -14,6 +20,8 @@ function mapOpportunity(r: any): Opportunity {
     deadline: r.deadline ?? "",
     funding: r.funding ?? "",
     fundingAmount: r.funding_amount ?? undefined,
+    fundingType: r.funding_type ?? "unspecified",
+    fundingDetails: r.funding_details ?? undefined,
     organizer: r.organizer ?? "",
     eligibility: r.eligibility ?? [],
     benefits: r.benefits ?? [],
@@ -21,10 +29,18 @@ function mapOpportunity(r: any): Opportunity {
     process: r.process ?? [],
     overview: r.overview ?? [],
     officialUrl: r.official_url ?? "",
+    applicationUrl: r.application_url ?? undefined,
+    eligibilitySummary: r.eligibility_summary ?? undefined,
+    deadlineIsRolling: r.deadline_is_rolling ?? false,
+    verified: r.is_verified ?? false,
     featured: r.featured ?? false,
     trending: r.trending ?? false,
+    status: r.status ?? (r.published ? "published" : "draft"),
+    hostCountryId: r.host_country_id ?? undefined,
+    degreeLevels: levels,
     publishedAt: r.published_at ?? r.created_at,
     readingMinutes: r.reading_minutes ?? 5,
+    saveCount: r.save_count ?? 0,
   };
 }
 
