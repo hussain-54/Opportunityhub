@@ -5,29 +5,53 @@ import type { Category } from "@/data/opportunities";
 import { BrandLogo } from "@/components/site/BrandLogo";
 import { BRAND_COPYRIGHT, BRAND_JOURNAL, BRAND_SITE_DESCRIPTION, BRAND_TAGLINE } from "@/lib/brand";
 
+const companyLinks = [
+  { to: "/about" as const, label: "About" },
+  { to: "/submit" as const, label: "Submit opportunity" },
+  { to: "/blog" as const, label: BRAND_JOURNAL },
+  { to: "/deadlines" as const, label: "Deadlines" },
+  { to: "/subscribe" as const, label: "Newsletter" },
+  { to: "/contact" as const, label: "Contact" },
+];
+
+const legalLinks = [
+  { to: "/privacy" as const, label: "Privacy" },
+  { to: "/terms" as const, label: "Terms" },
+  { to: "/disclaimer" as const, label: "Disclaimer" },
+  { to: "/cookies" as const, label: "Cookies" },
+  { to: "/unsubscribe" as const, label: "Unsubscribe" },
+];
+
 export function SiteFooter() {
   const [cats, setCats] = useState<Category[]>([]);
   useEffect(() => {
-    listCategories().then(setCats).catch(() => setCats([]));
+    listCategories()
+      .then(setCats)
+      .catch(() => setCats([]));
   }, []);
 
   return (
-    <footer className="mt-24 bg-navy text-white">
-      <div className="container-prose py-16 grid gap-12 md:grid-cols-4">
+    <footer className="mt-24 bg-navy text-white dark:bg-[#0B1F3A]">
+      <div className="container-prose grid gap-12 py-16 md:grid-cols-4">
         <div className="md:col-span-2">
-          <BrandLogo className="text-white hover:text-white [&_span]:text-bridge" size="large" />
-          <p className="mt-4 max-w-sm text-sm text-white/60 leading-relaxed">{BRAND_TAGLINE}</p>
-          <p className="mt-2 max-w-sm text-sm text-white/50 leading-relaxed">{BRAND_SITE_DESCRIPTION}</p>
+          <BrandLogo variant="dark" size="large" />
+          <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/70">{BRAND_TAGLINE}</p>
+          <p className="mt-2 max-w-sm text-sm leading-relaxed text-white/50">{BRAND_SITE_DESCRIPTION}</p>
         </div>
         <div>
-          <h4 className="eyebrow text-white/50 mb-5">Discover</h4>
+          <h4 className="eyebrow mb-5 text-white/50">Discover</h4>
           <ul className="space-y-2.5 text-sm">
+            <li>
+              <Link to="/opportunities" className="text-white/75 transition-colors hover:text-sky">
+                All opportunities
+              </Link>
+            </li>
             {cats.slice(0, 6).map((c) => (
               <li key={c.slug}>
                 <Link
                   to="/category/$slug"
                   params={{ slug: c.slug }}
-                  className="text-white/75 hover:text-bridge transition-colors"
+                  className="text-white/75 transition-colors hover:text-sky"
                 >
                   {c.label}
                 </Link>
@@ -36,44 +60,29 @@ export function SiteFooter() {
           </ul>
         </div>
         <div>
-          <h4 className="eyebrow text-white/50 mb-5">Platform</h4>
+          <h4 className="eyebrow mb-5 text-white/50">Company</h4>
           <ul className="space-y-2.5 text-sm">
-            <li>
-              <Link to="/submit" className="text-white/75 hover:text-bridge">
-                Submit Opportunity
-              </Link>
-            </li>
-            <li>
-              <Link to="/about" className="text-white/75 hover:text-bridge">
-                About
-              </Link>
-            </li>
-            <li>
-              <Link to="/blog" className="text-white/75 hover:text-bridge">
-                {BRAND_JOURNAL}
-              </Link>
-            </li>
-            <li>
-              <Link to="/opportunities" className="text-white/75 hover:text-bridge">
-                Browse All
-              </Link>
-            </li>
+            {companyLinks.map((l) => (
+              <li key={l.to}>
+                <Link to={l.to} className="text-white/75 transition-colors hover:text-sky">
+                  {l.label}
+                </Link>
+              </li>
+            ))}
           </ul>
         </div>
       </div>
       <div className="border-t border-white/10">
-        <div className="container-prose flex flex-col sm:flex-row items-center justify-between gap-3 py-6 font-mono text-[10px] uppercase tracking-widest text-white/40">
-          <span>© {new Date().getFullYear()} {BRAND_COPYRIGHT}</span>
-          <div className="flex gap-6">
-            <Link to="/privacy" className="hover:text-white">
-              Privacy
-            </Link>
-            <Link to="/terms" className="hover:text-white">
-              Terms
-            </Link>
-            <Link to="/unsubscribe" className="hover:text-white">
-              Unsubscribe
-            </Link>
+        <div className="container-prose flex flex-col items-center justify-between gap-3 py-6 text-[11px] font-medium uppercase tracking-widest text-white/40 sm:flex-row">
+          <span>
+            © {new Date().getFullYear()} {BRAND_COPYRIGHT}
+          </span>
+          <div className="flex flex-wrap justify-center gap-5">
+            {legalLinks.map((l) => (
+              <Link key={l.to} to={l.to} className="transition-colors hover:text-white">
+                {l.label}
+              </Link>
+            ))}
           </div>
         </div>
       </div>

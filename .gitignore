@@ -8,6 +8,7 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+node_modules.broken.*
 dist
 dist-ssr
 .output
@@ -18,6 +19,10 @@ dist-ssr
 .env
 .env.*
 !.env.example
+build-*.txt
+build-pid.txt
+probe.txt
+scripts/
 
 # Wrangler / Cloudflare
 .wrangler/

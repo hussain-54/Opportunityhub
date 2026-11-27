@@ -74,7 +74,9 @@ export const Route = createFileRoute("/opportunity/$slug")({
   ),
   errorComponent: ({ error }) => (
     <SiteLayout>
-      <div className="container-prose py-32 text-center"><p className="text-danger">{error.message}</p></div>
+      <div className="container-prose py-32 text-center">
+        <p className="text-danger">{error instanceof Error ? error.message : "Something went wrong."}</p>
+      </div>
     </SiteLayout>
   ),
 });

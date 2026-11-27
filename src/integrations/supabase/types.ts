@@ -164,51 +164,6 @@ export type Database = {
         }
         Relationships: []
       }
-      opportunity_submissions: {
-        Row: {
-          category_slug: string | null
-          country: string | null
-          created_at: string
-          deadline: string | null
-          funding: string | null
-          id: string
-          official_url: string | null
-          organization: string
-          status: string
-          submitter_email: string
-          summary: string
-          title: string
-        }
-        Insert: {
-          category_slug?: string | null
-          country?: string | null
-          created_at?: string
-          deadline?: string | null
-          funding?: string | null
-          id?: string
-          official_url?: string | null
-          organization: string
-          status?: string
-          submitter_email: string
-          summary: string
-          title: string
-        }
-        Update: {
-          category_slug?: string | null
-          country?: string | null
-          created_at?: string
-          deadline?: string | null
-          funding?: string | null
-          id?: string
-          official_url?: string | null
-          organization?: string
-          status?: string
-          submitter_email?: string
-          summary?: string
-          title?: string
-        }
-        Relationships: []
-      }
       profiles: {
         Row: {
           created_at: string
