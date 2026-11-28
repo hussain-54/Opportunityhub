@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Pencil, Trash2, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -46,6 +46,7 @@ interface Row {
   funding_type: FundingType;
   funding_details: string | null;
   organizer: string | null;
+  organization_id: string | null;
   eligibility: string[] | null;
   benefits: string[] | null;
   documents: string[] | null;
@@ -82,6 +83,10 @@ interface FieldOpt {
   id: string;
   name: string;
 }
+interface OrgOpt {
+  id: string;
+  name: string;
+}
 interface FaqDraft {
   question: string;
   answer: string;
@@ -105,6 +110,7 @@ const empty = (): Partial<Row> & { levelIds?: string[]; fieldIds?: string[]; faq
   funding_type: "unspecified",
   funding_details: "",
   organizer: "",
+  organization_id: null,
   eligibility: [],
   benefits: [],
   documents: [],
@@ -116,9 +122,9 @@ const empty = (): Partial<Row> & { levelIds?: string[]; fieldIds?: string[]; faq
   application_url: "",
   featured: false,
   trending: false,
-  published: true,
+  published: false,
   is_verified: false,
-  status: "published",
+  status: "draft",
   reading_minutes: 5,
   seo_title: "",
   seo_description: "",
@@ -133,24 +139,30 @@ function AdminOpportunities() {
   const [countries, setCountries] = useState<CountryOpt[]>([]);
   const [levels, setLevels] = useState<LevelOpt[]>([]);
   const [fields, setFields] = useState<FieldOpt[]>([]);
+  const [orgs, setOrgs] = useState<OrgOpt[]>([]);
   const [editing, setEditing] = useState<ReturnType<typeof empty> | null>(null);
   const [loading, setLoading] = useState(true);
 
   async function load() {
     setLoading(true);
-    const [o, c, countriesRes, levelsRes, fieldsRes] = await Promise.all([
+    const [o, c, countriesRes, levelsRes, fieldsRes, orgsRes] = await Promise.all([
       supabase.from("opportunities").select("*").order("published_at", { ascending: false }),
       supabase.from("categories").select("slug,label").order("label"),
       supabase.from("countries").select("id,name").order("name"),
       supabase.from("degree_levels").select("id,name").order("sort_order"),
       supabase.from("fields_of_study").select("id,name").order("name"),
+      supabase.from("organizations").select("id,name").eq("is_active", true).order("name"),
     ]);
     if (o.error) toast.error(o.error.message);
+    if (orgsRes.error && orgsRes.error.code !== "PGRST205") {
+      // table may not exist until migration 007
+    }
     setRows((o.data as Row[]) ?? []);
     setCats((c.data as CatRow[]) ?? []);
     setCountries((countriesRes.data as CountryOpt[]) ?? []);
     setLevels((levelsRes.data as LevelOpt[]) ?? []);
     setFields((fieldsRes.data as FieldOpt[]) ?? []);
+    setOrgs((orgsRes.data as OrgOpt[]) ?? []);
     setLoading(false);
   }
 
@@ -258,10 +270,14 @@ function AdminOpportunities() {
           countries={countries}
           levels={levels}
           fields={fields}
+          organizations={orgs}
           onClose={() => setEditing(null)}
           onSaved={() => {
             setEditing(null);
             load();
+          }}
+          onSoftSaved={(next) => {
+            setEditing(next);
           }}
         />
       )}
@@ -275,22 +291,31 @@ function OpportunityEditor({
   countries,
   levels,
   fields,
+  organizations,
   onClose,
   onSaved,
+  onSoftSaved,
 }: {
   value: ReturnType<typeof empty>;
   categories: CatRow[];
   countries: CountryOpt[];
   levels: LevelOpt[];
   fields: FieldOpt[];
+  organizations: OrgOpt[];
   onClose: () => void;
   onSaved: () => void;
+  onSoftSaved: (next: ReturnType<typeof empty>) => void;
 }) {
   const [v, setV] = useState(value);
   const [busy, setBusy] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [autosaveLabel, setAutosaveLabel] = useState("");
+  const vRef = useRef(v);
+  vRef.current = v;
   const isNew = !v.id;
 
   function patch(p: Partial<typeof v>) {
+    setDirty(true);
     setV((prev) => ({ ...prev, ...p }));
   }
 
@@ -299,82 +324,119 @@ function OpportunityEditor({
     return cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
   }
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
-    if (!v.title || !v.category_slug) {
-      toast.error("Title and category are required.");
-      return;
+  async function persist(opts?: { quiet?: boolean; close?: boolean }) {
+    const current = vRef.current;
+    if (!current.title || !current.category_slug) {
+      if (!opts?.quiet) toast.error("Title and category are required.");
+      return false;
     }
-    setBusy(true);
-    const slug = v.slug || slugify(v.title!);
-    const contentHtml = v.content_html || "";
+    if (!opts?.quiet) setBusy(true);
+
+    const slug = current.slug || slugify(current.title!);
+    const contentHtml = current.content_html || "";
     const overviewFromHtml = htmlToParagraphs(contentHtml);
-    const status = (v.status ?? "draft") as ContentStatus;
-    const published = status === "published" || !!v.published;
-    const hostCountry = countries.find((c) => c.id === v.host_country_id);
+    const status = (current.status ?? "draft") as ContentStatus;
+    const published = status === "published" || !!current.published;
+    const hostCountry = countries.find((c) => c.id === current.host_country_id);
+    const org = organizations.find((o) => o.id === current.organization_id);
 
     const payload = {
       slug,
-      title: v.title!,
-      excerpt: v.excerpt || "",
-      image: v.image || "",
-      category_slug: v.category_slug!,
-      country: hostCountry?.name || v.country || "",
-      host_country_id: v.host_country_id || null,
-      deadline: v.deadline_is_rolling ? null : v.deadline || null,
-      deadline_is_rolling: !!v.deadline_is_rolling,
-      funding: v.funding || fundingTypeLabel(v.funding_type),
-      funding_amount: v.funding_amount || null,
-      funding_type: (v.funding_type || "unspecified") as FundingType,
-      funding_details: v.funding_details || null,
-      organizer: v.organizer || "",
-      eligibility: v.eligibility ?? [],
-      benefits: v.benefits ?? [],
-      documents: v.documents ?? [],
-      process: v.process ?? [],
-      overview: overviewFromHtml.length ? overviewFromHtml : (v.overview ?? []),
+      title: current.title!,
+      excerpt: current.excerpt || "",
+      image: current.image || "",
+      category_slug: current.category_slug!,
+      country: hostCountry?.name || current.country || "",
+      host_country_id: current.host_country_id || null,
+      organization_id: current.organization_id || null,
+      deadline: current.deadline_is_rolling ? null : current.deadline || null,
+      deadline_is_rolling: !!current.deadline_is_rolling,
+      funding: current.funding || fundingTypeLabel(current.funding_type),
+      funding_amount: current.funding_amount || null,
+      funding_type: (current.funding_type || "unspecified") as FundingType,
+      funding_details: current.funding_details || null,
+      organizer: org?.name || current.organizer || "",
+      eligibility: current.eligibility ?? [],
+      benefits: current.benefits ?? [],
+      documents: current.documents ?? [],
+      process: current.process ?? [],
+      overview: overviewFromHtml.length ? overviewFromHtml : (current.overview ?? []),
       content_html: contentHtml || null,
-      eligibility_summary: v.eligibility_summary || null,
-      official_url: v.official_url || "",
-      application_url: v.application_url || null,
-      featured: !!v.featured,
-      trending: !!v.trending,
+      eligibility_summary: current.eligibility_summary || null,
+      official_url: current.official_url || "",
+      application_url: current.application_url || null,
+      featured: !!current.featured,
+      trending: !!current.trending,
       published,
-      is_verified: !!v.is_verified,
+      is_verified: !!current.is_verified,
       status: published ? ("published" as ContentStatus) : status,
-      reading_minutes: Number(v.reading_minutes) || 5,
-      published_at: v.published_at ?? new Date().toISOString(),
-      seo_title: v.seo_title || null,
-      seo_description: v.seo_description || null,
+      reading_minutes: Number(current.reading_minutes) || 5,
+      published_at: current.published_at ?? new Date().toISOString(),
+      seo_title: current.seo_title || null,
+      seo_description: current.seo_description || null,
     };
 
     try {
-      let opportunityId = v.id;
-      if (isNew) {
+      let opportunityId = current.id;
+      if (!opportunityId) {
         const { data, error } = await supabase.from("opportunities").insert(payload).select("id").single();
         if (error) throw error;
         opportunityId = data.id;
-        toast.success("Opportunity created.");
+        if (!opts?.quiet) toast.success("Opportunity created.");
       } else {
-        const { error } = await supabase.from("opportunities").update(payload).eq("id", v.id!);
+        const { error } = await supabase.from("opportunities").update(payload).eq("id", opportunityId);
         if (error) throw error;
-        toast.success("Saved.");
+        if (!opts?.quiet) toast.success("Saved.");
       }
 
       if (opportunityId) {
-        await syncJunctions(opportunityId, v.levelIds ?? [], v.fieldIds ?? [], v.faqs ?? []);
+        await syncJunctions(opportunityId, current.levelIds ?? [], current.fieldIds ?? [], current.faqs ?? []);
       }
-      onSaved();
+
+      const next = { ...current, ...payload, id: opportunityId };
+      setV(next);
+      setDirty(false);
+      setAutosaveLabel(`Saved ${new Date().toLocaleTimeString()}`);
+      if (opts?.close) onSaved();
+      else onSoftSaved(next);
+      return true;
     } catch (err: any) {
-      toast.error(err?.message ?? "Save failed.");
+      if (!opts?.quiet) toast.error(err?.message ?? "Save failed.");
+      else setAutosaveLabel("Autosave failed");
+      return false;
     } finally {
-      setBusy(false);
+      if (!opts?.quiet) setBusy(false);
     }
   }
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    await persist({ close: true });
+  }
+
+  useEffect(() => {
+    const status = (v.status ?? "draft") as ContentStatus;
+    const draftLike = status === "draft" || status === "in_review" || (!v.published && status !== "published");
+    if (!draftLike) return;
+    const timer = window.setInterval(() => {
+      if (!dirty || busy) return;
+      if (!vRef.current.title || !vRef.current.category_slug) return;
+      void persist({ quiet: true });
+    }, 30_000);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dirty, busy, v.status, v.published]);
 
   return (
     <AdminModal title={isNew ? "New opportunity" : "Edit opportunity"} onClose={onClose} wide>
       <form onSubmit={onSubmit} className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+          <span>
+            {dirty ? "Unsaved changes" : "All changes saved"}
+            {autosaveLabel ? ` · ${autosaveLabel}` : ""}
+          </span>
+          <span className="font-mono uppercase tracking-widest">Drafts autosave every 30s</span>
+        </div>
         <AdminText
           label="Title"
           value={v.title ?? ""}
@@ -418,9 +480,28 @@ function OpportunityEditor({
         </div>
 
         <div className="grid gap-5 md:grid-cols-2">
-          <AdminText label="Country label (fallback)" value={v.country ?? ""} onChange={(t) => patch({ country: t })} />
-          <AdminText label="Organizer" value={v.organizer ?? ""} onChange={(t) => patch({ organizer: t })} />
+          <AdminSelect
+            label="Organization"
+            value={v.organization_id ?? ""}
+            onChange={(t) => {
+              const org = organizations.find((o) => o.id === t);
+              patch({ organization_id: t || null, organizer: org?.name || v.organizer || "" });
+            }}
+          >
+            <option value="">None / custom</option>
+            {organizations.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.name}
+              </option>
+            ))}
+          </AdminSelect>
+          <AdminText
+            label="Organizer label"
+            value={v.organizer ?? ""}
+            onChange={(t) => patch({ organizer: t })}
+          />
         </div>
+        <AdminText label="Country label (fallback)" value={v.country ?? ""} onChange={(t) => patch({ country: t })} />
 
         <div className="grid gap-5 md:grid-cols-3">
           <AdminText

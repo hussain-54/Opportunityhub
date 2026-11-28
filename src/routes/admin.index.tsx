@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { FileText, FolderTree, Newspaper, ExternalLink, Inbox, Users, Flag, ImageIcon, Globe2, Mail, Megaphone } from "lucide-react";
+import { FileText, FolderTree, Newspaper, ExternalLink, Inbox, Users, Flag, ImageIcon, Globe2, Mail, Megaphone, BarChart3 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/admin/")({
@@ -88,10 +88,17 @@ function AdminDashboard() {
         ))}
       </div>
 
-      <div className="mt-12 grid gap-4 sm:grid-cols-2 max-w-2xl">
+      <div className="mt-12 grid max-w-3xl gap-4 sm:grid-cols-2">
+        <Link
+          to="/admin/analytics"
+          className="group flex items-center justify-between border border-rule bg-paper px-5 py-4 transition-colors hover:bg-navy hover:text-white"
+        >
+          <span className="font-mono text-xs font-bold uppercase tracking-widest">Analytics (30d)</span>
+          <BarChart3 className="h-4 w-4 text-bridge group-hover:text-white" />
+        </Link>
         <Link
           to="/"
-          className="flex items-center justify-between border border-rule bg-paper px-5 py-4 hover:bg-navy hover:text-white transition-colors group"
+          className="group flex items-center justify-between border border-rule bg-paper px-5 py-4 transition-colors hover:bg-navy hover:text-white"
         >
           <span className="font-mono text-xs font-bold uppercase tracking-widest">View live site</span>
           <ExternalLink className="h-4 w-4 text-bridge group-hover:text-white" />

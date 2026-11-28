@@ -61,6 +61,7 @@ function AdminLayout() {
         </div>
         <nav className="flex flex-wrap gap-1 font-mono text-[10px] font-bold uppercase tracking-widest">
           <AdminLink to="/admin">Dashboard</AdminLink>
+          <AdminLink to="/admin/analytics">Analytics</AdminLink>
           <AdminLink to="/admin/opportunities">Opportunities</AdminLink>
           <AdminLink to="/admin/submissions">Submissions</AdminLink>
           <AdminLink to="/admin/reports">Reports</AdminLink>
