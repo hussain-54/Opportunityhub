@@ -53,6 +53,7 @@ function mapOpportunity(r: any): Opportunity {
     documents: r.documents ?? [],
     process: r.process ?? [],
     overview: r.overview ?? [],
+    contentHtml: r.content_html ?? undefined,
     officialUrl: r.official_url ?? "",
     applicationUrl: r.application_url ?? undefined,
     eligibilitySummary: r.eligibility_summary ?? undefined,

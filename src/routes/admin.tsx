@@ -63,8 +63,14 @@ function AdminLayout() {
           <AdminLink to="/admin">Dashboard</AdminLink>
           <AdminLink to="/admin/opportunities">Opportunities</AdminLink>
           <AdminLink to="/admin/submissions">Submissions</AdminLink>
-          <AdminLink to="/admin/subscribers">Subscribers</AdminLink>
+          <AdminLink to="/admin/reports">Reports</AdminLink>
+          <AdminLink to="/admin/media">Media</AdminLink>
           <AdminLink to="/admin/categories">Categories</AdminLink>
+          <AdminLink to="/admin/regions">Regions</AdminLink>
+          <AdminLink to="/admin/countries">Countries</AdminLink>
+          <AdminLink to="/admin/degree-levels">Levels</AdminLink>
+          <AdminLink to="/admin/fields-of-study">Fields</AdminLink>
+          <AdminLink to="/admin/subscribers">Subscribers</AdminLink>
           <AdminLink to="/admin/blog">Journal</AdminLink>
           <button
             onClick={() => signOut()}
@@ -84,7 +90,7 @@ function AdminLayout() {
 function AdminLink({ to, children }: { to: string; children: React.ReactNode }) {
   return (
     <Link
-      to={to}
+      to={to as "/admin"}
       activeOptions={{ exact: to === "/admin" }}
       className="px-3 py-2 text-navy hover:text-bridge"
       activeProps={{ className: "px-3 py-2 bg-navy text-white" }}

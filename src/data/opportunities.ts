@@ -38,6 +38,7 @@ export interface Opportunity {
   documents: string[];
   process: string[];
   overview: string[];
+  contentHtml?: string;
   officialUrl: string;
   applicationUrl?: string;
   eligibilitySummary?: string;

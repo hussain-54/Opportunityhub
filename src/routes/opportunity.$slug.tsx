@@ -1,5 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { useState, type FormEvent } from "react";
 import { ExternalLink, MapPin, Calendar, Coins, Building2, CheckCircle2, BadgeCheck, GraduationCap } from "lucide-react";
+import { toast } from "sonner";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { AdSlot } from "@/components/site/AdSlot";
 import { Newsletter } from "@/components/site/Newsletter";
@@ -12,6 +14,8 @@ import { getDeadlineStatus } from "@/lib/opportunity-status";
 import { fundingTypeLabel } from "@/lib/funding";
 import { pageTitle } from "@/lib/brand";
 import { absoluteUrl } from "@/lib/site-url";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/use-auth";
 
 export const Route = createFileRoute("/opportunity/$slug")({
   loader: async ({ params }) => {
@@ -87,6 +91,40 @@ function OpportunityDetail() {
   const { op, cat, related } = Route.useLoaderData() as { op: Opportunity; cat: Category | null; related: Opportunity[] };
   const catLabel = cat?.label ?? op.category;
   const deadlineStatus = getDeadlineStatus(op.deadline);
+  const { user } = useAuth();
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState("");
+  const [reportDetails, setReportDetails] = useState("");
+  const [reportBusy, setReportBusy] = useState(false);
+
+  async function submitReport(e: FormEvent) {
+    e.preventDefault();
+    if (!reportReason.trim()) {
+      toast.error("Please describe the issue.");
+      return;
+    }
+    setReportBusy(true);
+    try {
+      const { data: row } = await supabase.from("opportunities").select("id").eq("slug", op.slug).maybeSingle();
+      const { error } = await supabase.from("reports").insert({
+        opportunity_id: row?.id ?? null,
+        reporter_id: user?.id ?? null,
+        reporter_email: user?.email ?? null,
+        reason: reportReason.trim(),
+        details: reportDetails.trim() || null,
+        status: "open",
+      });
+      if (error) throw error;
+      toast.success("Thanks — we received your report.");
+      setReportOpen(false);
+      setReportReason("");
+      setReportDetails("");
+    } catch (err: any) {
+      toast.error(err?.message ?? "Could not send report.");
+    } finally {
+      setReportBusy(false);
+    }
+  }
 
   return (
     <SiteLayout>
@@ -181,12 +219,23 @@ function OpportunityDetail() {
               </dl>
             </div>
 
-            {op.overview.length > 0 && (
+            {op.contentHtml ? (
               <Section title="Overview">
-                {op.overview.map((p, i) => (
-                  <p key={i} className="text-ink-muted leading-relaxed text-lg mb-4">{p}</p>
-                ))}
+                <div
+                  className="prose prose-lg max-w-none text-ink-muted [&_a]:text-bridge [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
+                  dangerouslySetInnerHTML={{ __html: op.contentHtml }}
+                />
               </Section>
+            ) : (
+              op.overview.length > 0 && (
+                <Section title="Overview">
+                  {op.overview.map((p, i) => (
+                    <p key={i} className="mb-4 text-lg leading-relaxed text-ink-muted">
+                      {p}
+                    </p>
+                  ))}
+                </Section>
+              )
             )}
 
             {op.benefits.length > 0 && (
@@ -216,10 +265,45 @@ function OpportunityDetail() {
               </Section>
             )}
 
-            <p className="mt-8 text-sm text-ink-muted border border-rule bg-paper p-4">
+            <p className="mt-8 rounded-2xl border border-rule bg-paper p-4 text-sm text-ink-muted">
               Editorial summary compiled by FutureBridge. Always confirm eligibility, deadlines, and requirements on the
               official provider site before applying.
             </p>
+
+            <div className="mt-6">
+              <button
+                type="button"
+                onClick={() => setReportOpen((v) => !v)}
+                className="text-sm font-semibold text-bridge hover:underline"
+              >
+                Report an issue with this listing
+              </button>
+              {reportOpen && (
+                <form onSubmit={submitReport} className="mt-3 space-y-3 rounded-2xl border border-rule bg-surface p-4">
+                  <input
+                    value={reportReason}
+                    onChange={(e) => setReportReason(e.target.value)}
+                    placeholder="What's wrong? (deadline, link, eligibility…)"
+                    className="w-full rounded-xl border border-rule px-3 py-2 text-sm"
+                    required
+                  />
+                  <textarea
+                    value={reportDetails}
+                    onChange={(e) => setReportDetails(e.target.value)}
+                    placeholder="Optional details"
+                    rows={3}
+                    className="w-full rounded-xl border border-rule px-3 py-2 text-sm"
+                  />
+                  <button
+                    type="submit"
+                    disabled={reportBusy}
+                    className="rounded-xl bg-navy px-4 py-2 text-sm font-semibold text-white hover:bg-bridge disabled:opacity-60"
+                  >
+                    {reportBusy ? "Sending…" : "Submit report"}
+                  </button>
+                </form>
+              )}
+            </div>
 
             {op.faqs && op.faqs.length > 0 && (
               <Section title="FAQ">

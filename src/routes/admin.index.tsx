@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { FileText, FolderTree, Newspaper, ExternalLink, Inbox, Users } from "lucide-react";
+import { FileText, FolderTree, Newspaper, ExternalLink, Inbox, Users, Flag, ImageIcon, Globe2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/admin/")({
@@ -14,6 +14,9 @@ function AdminDashboard() {
     posts: 0,
     pendingSubmissions: 0,
     subscribers: 0,
+    openReports: 0,
+    media: 0,
+    countries: 0,
   });
 
   useEffect(() => {
@@ -26,13 +29,19 @@ function AdminDashboard() {
         .select("*", { count: "exact", head: true })
         .eq("status", "pending"),
       supabase.from("newsletter_subscribers").select("*", { count: "exact", head: true }),
-    ]).then(([o, c, b, s, n]) => {
+      supabase.from("reports").select("*", { count: "exact", head: true }).eq("status", "open"),
+      supabase.from("media").select("*", { count: "exact", head: true }),
+      supabase.from("countries").select("*", { count: "exact", head: true }),
+    ]).then(([o, c, b, s, n, r, m, co]) => {
       setCounts({
         opportunities: o.count ?? 0,
         categories: c.count ?? 0,
         posts: b.count ?? 0,
         pendingSubmissions: s.count ?? 0,
         subscribers: n.count ?? 0,
+        openReports: r.count ?? 0,
+        media: m.count ?? 0,
+        countries: co.count ?? 0,
       });
     });
   }, []);
@@ -40,6 +49,9 @@ function AdminDashboard() {
   const cards = [
     { to: "/admin/opportunities", label: "Opportunities", count: counts.opportunities, Icon: FileText },
     { to: "/admin/submissions", label: "Pending submissions", count: counts.pendingSubmissions, Icon: Inbox },
+    { to: "/admin/reports", label: "Open reports", count: counts.openReports, Icon: Flag },
+    { to: "/admin/media", label: "Media", count: counts.media, Icon: ImageIcon },
+    { to: "/admin/countries", label: "Countries", count: counts.countries, Icon: Globe2 },
     { to: "/admin/subscribers", label: "Subscribers", count: counts.subscribers, Icon: Users },
     { to: "/admin/categories", label: "Categories", count: counts.categories, Icon: FolderTree },
     { to: "/admin/blog", label: "Journal posts", count: counts.posts, Icon: Newspaper },
@@ -52,7 +64,7 @@ function AdminDashboard() {
         Public submissions stay unpublished until you verify and create a listing.
       </p>
 
-      <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {cards.map(({ to, label, count, Icon }) => (
           <Link
             key={to}

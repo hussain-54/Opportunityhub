@@ -29,7 +29,13 @@ import { Route as UnsubscribeRouteImport } from './routes/unsubscribe'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminBlogRouteImport } from './routes/admin.blog'
 import { Route as AdminCategoriesRouteImport } from './routes/admin.categories'
+import { Route as AdminCountriesRouteImport } from './routes/admin.countries'
+import { Route as AdminDegreeLevelsRouteImport } from './routes/admin.degree-levels'
+import { Route as AdminFieldsOfStudyRouteImport } from './routes/admin.fields-of-study'
+import { Route as AdminMediaRouteImport } from './routes/admin.media'
 import { Route as AdminOpportunitiesRouteImport } from './routes/admin.opportunities'
+import { Route as AdminRegionsRouteImport } from './routes/admin.regions'
+import { Route as AdminReportsRouteImport } from './routes/admin.reports'
 import { Route as AdminSubmissionsRouteImport } from './routes/admin.submissions'
 import { Route as AdminSubscribersRouteImport } from './routes/admin.subscribers'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
@@ -138,9 +144,39 @@ const AdminCategoriesRoute = AdminCategoriesRouteImport.update({
   path: '/categories',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminCountriesRoute = AdminCountriesRouteImport.update({
+  id: '/countries',
+  path: '/countries',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminDegreeLevelsRoute = AdminDegreeLevelsRouteImport.update({
+  id: '/degree-levels',
+  path: '/degree-levels',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminFieldsOfStudyRoute = AdminFieldsOfStudyRouteImport.update({
+  id: '/fields-of-study',
+  path: '/fields-of-study',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminMediaRoute = AdminMediaRouteImport.update({
+  id: '/media',
+  path: '/media',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminOpportunitiesRoute = AdminOpportunitiesRouteImport.update({
   id: '/opportunities',
   path: '/opportunities',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminRegionsRoute = AdminRegionsRouteImport.update({
+  id: '/regions',
+  path: '/regions',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminReportsRoute = AdminReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminSubmissionsRoute = AdminSubmissionsRouteImport.update({
@@ -199,7 +235,13 @@ export interface FileRoutesByFullPath {
   '/unsubscribe': typeof UnsubscribeRoute
   '/admin/blog': typeof AdminBlogRoute
   '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/countries': typeof AdminCountriesRoute
+  '/admin/degree-levels': typeof AdminDegreeLevelsRoute
+  '/admin/fields-of-study': typeof AdminFieldsOfStudyRoute
+  '/admin/media': typeof AdminMediaRoute
   '/admin/opportunities': typeof AdminOpportunitiesRoute
+  '/admin/regions': typeof AdminRegionsRoute
+  '/admin/reports': typeof AdminReportsRoute
   '/admin/submissions': typeof AdminSubmissionsRoute
   '/admin/subscribers': typeof AdminSubscribersRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -228,7 +270,13 @@ export interface FileRoutesByTo {
   '/unsubscribe': typeof UnsubscribeRoute
   '/admin/blog': typeof AdminBlogRoute
   '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/countries': typeof AdminCountriesRoute
+  '/admin/degree-levels': typeof AdminDegreeLevelsRoute
+  '/admin/fields-of-study': typeof AdminFieldsOfStudyRoute
+  '/admin/media': typeof AdminMediaRoute
   '/admin/opportunities': typeof AdminOpportunitiesRoute
+  '/admin/regions': typeof AdminRegionsRoute
+  '/admin/reports': typeof AdminReportsRoute
   '/admin/submissions': typeof AdminSubmissionsRoute
   '/admin/subscribers': typeof AdminSubscribersRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -259,7 +307,13 @@ export interface FileRoutesById {
   '/unsubscribe': typeof UnsubscribeRoute
   '/admin/blog': typeof AdminBlogRoute
   '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/countries': typeof AdminCountriesRoute
+  '/admin/degree-levels': typeof AdminDegreeLevelsRoute
+  '/admin/fields-of-study': typeof AdminFieldsOfStudyRoute
+  '/admin/media': typeof AdminMediaRoute
   '/admin/opportunities': typeof AdminOpportunitiesRoute
+  '/admin/regions': typeof AdminRegionsRoute
+  '/admin/reports': typeof AdminReportsRoute
   '/admin/submissions': typeof AdminSubmissionsRoute
   '/admin/subscribers': typeof AdminSubscribersRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -291,7 +345,13 @@ export interface FileRouteTypes {
     | '/unsubscribe'
     | '/admin/blog'
     | '/admin/categories'
+    | '/admin/countries'
+    | '/admin/degree-levels'
+    | '/admin/fields-of-study'
+    | '/admin/media'
     | '/admin/opportunities'
+    | '/admin/regions'
+    | '/admin/reports'
     | '/admin/submissions'
     | '/admin/subscribers'
     | '/blog/$slug'
@@ -320,7 +380,13 @@ export interface FileRouteTypes {
     | '/unsubscribe'
     | '/admin/blog'
     | '/admin/categories'
+    | '/admin/countries'
+    | '/admin/degree-levels'
+    | '/admin/fields-of-study'
+    | '/admin/media'
     | '/admin/opportunities'
+    | '/admin/regions'
+    | '/admin/reports'
     | '/admin/submissions'
     | '/admin/subscribers'
     | '/blog/$slug'
@@ -350,7 +416,13 @@ export interface FileRouteTypes {
     | '/unsubscribe'
     | '/admin/blog'
     | '/admin/categories'
+    | '/admin/countries'
+    | '/admin/degree-levels'
+    | '/admin/fields-of-study'
+    | '/admin/media'
     | '/admin/opportunities'
+    | '/admin/regions'
+    | '/admin/reports'
     | '/admin/submissions'
     | '/admin/subscribers'
     | '/blog/$slug'
@@ -527,11 +599,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminCategoriesRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/countries': {
+      id: '/admin/countries'
+      path: '/countries'
+      fullPath: '/admin/countries'
+      preLoaderRoute: typeof AdminCountriesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/degree-levels': {
+      id: '/admin/degree-levels'
+      path: '/degree-levels'
+      fullPath: '/admin/degree-levels'
+      preLoaderRoute: typeof AdminDegreeLevelsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/fields-of-study': {
+      id: '/admin/fields-of-study'
+      path: '/fields-of-study'
+      fullPath: '/admin/fields-of-study'
+      preLoaderRoute: typeof AdminFieldsOfStudyRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/media': {
+      id: '/admin/media'
+      path: '/media'
+      fullPath: '/admin/media'
+      preLoaderRoute: typeof AdminMediaRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/opportunities': {
       id: '/admin/opportunities'
       path: '/opportunities'
       fullPath: '/admin/opportunities'
       preLoaderRoute: typeof AdminOpportunitiesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/regions': {
+      id: '/admin/regions'
+      path: '/regions'
+      fullPath: '/admin/regions'
+      preLoaderRoute: typeof AdminRegionsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/reports': {
+      id: '/admin/reports'
+      path: '/reports'
+      fullPath: '/admin/reports'
+      preLoaderRoute: typeof AdminReportsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/submissions': {
@@ -589,7 +703,13 @@ declare module '@tanstack/react-router' {
 interface AdminRouteChildren {
   AdminBlogRoute: typeof AdminBlogRoute
   AdminCategoriesRoute: typeof AdminCategoriesRoute
+  AdminCountriesRoute: typeof AdminCountriesRoute
+  AdminDegreeLevelsRoute: typeof AdminDegreeLevelsRoute
+  AdminFieldsOfStudyRoute: typeof AdminFieldsOfStudyRoute
+  AdminMediaRoute: typeof AdminMediaRoute
   AdminOpportunitiesRoute: typeof AdminOpportunitiesRoute
+  AdminRegionsRoute: typeof AdminRegionsRoute
+  AdminReportsRoute: typeof AdminReportsRoute
   AdminSubmissionsRoute: typeof AdminSubmissionsRoute
   AdminSubscribersRoute: typeof AdminSubscribersRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -598,7 +718,13 @@ interface AdminRouteChildren {
 const AdminRouteChildren: AdminRouteChildren = {
   AdminBlogRoute: AdminBlogRoute,
   AdminCategoriesRoute: AdminCategoriesRoute,
+  AdminCountriesRoute: AdminCountriesRoute,
+  AdminDegreeLevelsRoute: AdminDegreeLevelsRoute,
+  AdminFieldsOfStudyRoute: AdminFieldsOfStudyRoute,
+  AdminMediaRoute: AdminMediaRoute,
   AdminOpportunitiesRoute: AdminOpportunitiesRoute,
+  AdminRegionsRoute: AdminRegionsRoute,
+  AdminReportsRoute: AdminReportsRoute,
   AdminSubmissionsRoute: AdminSubmissionsRoute,
   AdminSubscribersRoute: AdminSubscribersRoute,
   AdminIndexRoute: AdminIndexRoute,

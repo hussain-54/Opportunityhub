@@ -110,6 +110,7 @@ function AdminSubmissions() {
         funding_amount: sub.funding,
         organizer: sub.organization,
         overview,
+        content_html: overview.map((p) => `<p>${p}</p>`).join(""),
         eligibility: [],
         benefits: [],
         documents: [],
@@ -118,6 +119,7 @@ function AdminSubmissions() {
         featured: false,
         trending: false,
         published: false,
+        status: "draft",
         published_at: new Date().toISOString(),
         reading_minutes: 5,
       });
