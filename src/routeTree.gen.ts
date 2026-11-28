@@ -20,6 +20,7 @@ import { Route as DeadlinesRouteImport } from './routes/deadlines'
 import { Route as DisclaimerRouteImport } from './routes/disclaimer'
 import { Route as OpportunitiesRouteImport } from './routes/opportunities'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as SavedRouteImport } from './routes/saved'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SubmitRouteImport } from './routes/submit'
 import { Route as SubscribeRouteImport } from './routes/subscribe'
@@ -33,7 +34,9 @@ import { Route as AdminSubmissionsRouteImport } from './routes/admin.submissions
 import { Route as AdminSubscribersRouteImport } from './routes/admin.subscribers'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as CategorySlugRouteImport } from './routes/category.$slug'
+import { Route as CountrySlugRouteImport } from './routes/country.$slug'
 import { Route as OpportunitySlugRouteImport } from './routes/opportunity.$slug'
+import { Route as RegionSlugRouteImport } from './routes/region.$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -88,6 +91,11 @@ const OpportunitiesRoute = OpportunitiesRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SavedRoute = SavedRouteImport.update({
+  id: '/saved',
+  path: '/saved',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -155,9 +163,19 @@ const CategorySlugRoute = CategorySlugRouteImport.update({
   path: '/category/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CountrySlugRoute = CountrySlugRouteImport.update({
+  id: '/country/$slug',
+  path: '/country/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OpportunitySlugRoute = OpportunitySlugRouteImport.update({
   id: '/opportunity/$slug',
   path: '/opportunity/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegionSlugRoute = RegionSlugRouteImport.update({
+  id: '/region/$slug',
+  path: '/region/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -173,6 +191,7 @@ export interface FileRoutesByFullPath {
   '/disclaimer': typeof DisclaimerRoute
   '/opportunities': typeof OpportunitiesRoute
   '/privacy': typeof PrivacyRoute
+  '/saved': typeof SavedRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/submit': typeof SubmitRoute
   '/subscribe': typeof SubscribeRoute
@@ -185,7 +204,9 @@ export interface FileRoutesByFullPath {
   '/admin/subscribers': typeof AdminSubscribersRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/category/$slug': typeof CategorySlugRoute
+  '/country/$slug': typeof CountrySlugRoute
   '/opportunity/$slug': typeof OpportunitySlugRoute
+  '/region/$slug': typeof RegionSlugRoute
   '/admin/': typeof AdminIndexRoute
 }
 export interface FileRoutesByTo {
@@ -199,6 +220,7 @@ export interface FileRoutesByTo {
   '/disclaimer': typeof DisclaimerRoute
   '/opportunities': typeof OpportunitiesRoute
   '/privacy': typeof PrivacyRoute
+  '/saved': typeof SavedRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/submit': typeof SubmitRoute
   '/subscribe': typeof SubscribeRoute
@@ -211,7 +233,9 @@ export interface FileRoutesByTo {
   '/admin/subscribers': typeof AdminSubscribersRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/category/$slug': typeof CategorySlugRoute
+  '/country/$slug': typeof CountrySlugRoute
   '/opportunity/$slug': typeof OpportunitySlugRoute
+  '/region/$slug': typeof RegionSlugRoute
   '/admin': typeof AdminIndexRoute
 }
 export interface FileRoutesById {
@@ -227,6 +251,7 @@ export interface FileRoutesById {
   '/disclaimer': typeof DisclaimerRoute
   '/opportunities': typeof OpportunitiesRoute
   '/privacy': typeof PrivacyRoute
+  '/saved': typeof SavedRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/submit': typeof SubmitRoute
   '/subscribe': typeof SubscribeRoute
@@ -239,7 +264,9 @@ export interface FileRoutesById {
   '/admin/subscribers': typeof AdminSubscribersRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/category/$slug': typeof CategorySlugRoute
+  '/country/$slug': typeof CountrySlugRoute
   '/opportunity/$slug': typeof OpportunitySlugRoute
+  '/region/$slug': typeof RegionSlugRoute
   '/admin/': typeof AdminIndexRoute
 }
 export interface FileRouteTypes {
@@ -256,6 +283,7 @@ export interface FileRouteTypes {
     | '/disclaimer'
     | '/opportunities'
     | '/privacy'
+    | '/saved'
     | '/sitemap.xml'
     | '/submit'
     | '/subscribe'
@@ -268,7 +296,9 @@ export interface FileRouteTypes {
     | '/admin/subscribers'
     | '/blog/$slug'
     | '/category/$slug'
+    | '/country/$slug'
     | '/opportunity/$slug'
+    | '/region/$slug'
     | '/admin/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -282,6 +312,7 @@ export interface FileRouteTypes {
     | '/disclaimer'
     | '/opportunities'
     | '/privacy'
+    | '/saved'
     | '/sitemap.xml'
     | '/submit'
     | '/subscribe'
@@ -294,7 +325,9 @@ export interface FileRouteTypes {
     | '/admin/subscribers'
     | '/blog/$slug'
     | '/category/$slug'
+    | '/country/$slug'
     | '/opportunity/$slug'
+    | '/region/$slug'
     | '/admin'
   id:
     | '__root__'
@@ -309,6 +342,7 @@ export interface FileRouteTypes {
     | '/disclaimer'
     | '/opportunities'
     | '/privacy'
+    | '/saved'
     | '/sitemap.xml'
     | '/submit'
     | '/subscribe'
@@ -321,7 +355,9 @@ export interface FileRouteTypes {
     | '/admin/subscribers'
     | '/blog/$slug'
     | '/category/$slug'
+    | '/country/$slug'
     | '/opportunity/$slug'
+    | '/region/$slug'
     | '/admin/'
   fileRoutesById: FileRoutesById
 }
@@ -337,13 +373,16 @@ export interface RootRouteChildren {
   DisclaimerRoute: typeof DisclaimerRoute
   OpportunitiesRoute: typeof OpportunitiesRoute
   PrivacyRoute: typeof PrivacyRoute
+  SavedRoute: typeof SavedRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SubmitRoute: typeof SubmitRoute
   SubscribeRoute: typeof SubscribeRoute
   TermsRoute: typeof TermsRoute
   UnsubscribeRoute: typeof UnsubscribeRoute
   CategorySlugRoute: typeof CategorySlugRoute
+  CountrySlugRoute: typeof CountrySlugRoute
   OpportunitySlugRoute: typeof OpportunitySlugRoute
+  RegionSlugRoute: typeof RegionSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -423,6 +462,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/saved': {
+      id: '/saved'
+      path: '/saved'
+      fullPath: '/saved'
+      preLoaderRoute: typeof SavedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -516,11 +562,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CategorySlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/country/$slug': {
+      id: '/country/$slug'
+      path: '/country/$slug'
+      fullPath: '/country/$slug'
+      preLoaderRoute: typeof CountrySlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/opportunity/$slug': {
       id: '/opportunity/$slug'
       path: '/opportunity/$slug'
       fullPath: '/opportunity/$slug'
       preLoaderRoute: typeof OpportunitySlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/region/$slug': {
+      id: '/region/$slug'
+      path: '/region/$slug'
+      fullPath: '/region/$slug'
+      preLoaderRoute: typeof RegionSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -568,13 +628,16 @@ const rootRouteChildren: RootRouteChildren = {
   DisclaimerRoute: DisclaimerRoute,
   OpportunitiesRoute: OpportunitiesRoute,
   PrivacyRoute: PrivacyRoute,
+  SavedRoute: SavedRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SubmitRoute: SubmitRoute,
   SubscribeRoute: SubscribeRoute,
   TermsRoute: TermsRoute,
   UnsubscribeRoute: UnsubscribeRoute,
   CategorySlugRoute: CategorySlugRoute,
+  CountrySlugRoute: CountrySlugRoute,
   OpportunitySlugRoute: OpportunitySlugRoute,
+  RegionSlugRoute: RegionSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

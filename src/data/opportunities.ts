@@ -47,10 +47,21 @@ export interface Opportunity {
   trending?: boolean;
   status?: ContentStatus;
   hostCountryId?: string;
+  hostCountrySlug?: string;
+  hostCountryIso2?: string;
+  regionSlug?: string;
   degreeLevels?: string[];
+  degreeLevelLabels?: string[];
+  faqs?: OpportunityFaq[];
   publishedAt: string;
   readingMinutes: number;
   saveCount?: number;
+}
+
+export interface OpportunityFaq {
+  question: string;
+  answer: string;
+  sortOrder: number;
 }
 
 export interface BlogPost {

@@ -7,7 +7,11 @@ import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { cn } from "@/lib/utils";
 
 type NavItem =
-  | { kind: "path"; to: "/opportunities" | "/blog" | "/about" | "/submit"; label: string }
+  | {
+      kind: "path";
+      to: "/opportunities" | "/blog" | "/about" | "/submit" | "/saved" | "/deadlines";
+      label: string;
+    }
   | { kind: "category"; slug: string; label: string };
 
 const primaryNav: NavItem[] = [
@@ -20,6 +24,8 @@ const primaryNav: NavItem[] = [
 
 const moreNav: NavItem[] = [
   { kind: "path", to: "/opportunities", label: "All opportunities" },
+  { kind: "path", to: "/saved", label: "Saved" },
+  { kind: "path", to: "/deadlines", label: "Deadlines" },
   { kind: "category", slug: "competitions", label: "Competitions" },
   { kind: "category", slug: "conferences", label: "Conferences" },
   { kind: "category", slug: "courses", label: "Courses" },
@@ -150,6 +156,12 @@ export function SiteHeader() {
           >
             Deadlines
           </Link>
+          <Link
+            to="/saved"
+            className="hidden rounded-xl px-3 py-2 text-sm font-medium text-ink-muted transition-colors hover:bg-navy-soft hover:text-navy lg:inline-flex"
+          >
+            Saved
+          </Link>
           <ThemeToggle />
           {isAdmin && (
             <Link
@@ -206,6 +218,13 @@ export function SiteHeader() {
                 className="rounded-xl px-3 py-3 text-sm font-medium text-navy"
               >
                 Deadlines
+              </Link>
+              <Link
+                to="/saved"
+                onClick={() => setOpen(false)}
+                className="rounded-xl px-3 py-3 text-sm font-medium text-navy"
+              >
+                Saved
               </Link>
               <Link
                 to="/subscribe"

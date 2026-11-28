@@ -1,13 +1,15 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ExternalLink, MapPin, Calendar, Coins, Building2, CheckCircle2 } from "lucide-react";
+import { ExternalLink, MapPin, Calendar, Coins, Building2, CheckCircle2, BadgeCheck, GraduationCap } from "lucide-react";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { AdSlot } from "@/components/site/AdSlot";
 import { Newsletter } from "@/components/site/Newsletter";
 import { OpportunityCard } from "@/components/site/OpportunityCard";
+import { SaveButton } from "@/components/site/SaveButton";
 import { getOpportunityBySlug, listOpportunities, getCategoryBySlug } from "@/lib/content";
 import type { Category, Opportunity } from "@/data/opportunities";
 import { formatDate, deadlineLabel } from "@/lib/format";
 import { getDeadlineStatus } from "@/lib/opportunity-status";
+import { fundingTypeLabel } from "@/lib/funding";
 import { pageTitle } from "@/lib/brand";
 import { absoluteUrl } from "@/lib/site-url";
 
@@ -98,20 +100,39 @@ function OpportunityDetail() {
             <span className="text-navy">Opportunity</span>
           </nav>
 
-          <div className="flex flex-wrap items-center gap-3 mb-4">
-            <span className="bg-bridge text-white px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider">{catLabel}</span>
-            <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-muted">{op.country}</span>
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            <span className="bg-bridge px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white">
+              {catLabel}
+            </span>
+            {op.verified && (
+              <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--success,#12B981)]">
+                <BadgeCheck className="h-3.5 w-3.5" /> Verified
+              </span>
+            )}
+            <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-muted">
+              {op.country}
+            </span>
             <span
               className={`font-mono text-[10px] font-bold uppercase tracking-widest ${
                 deadlineStatus === "closed" ? "text-ink-muted" : "text-danger"
               }`}
             >
-              {deadlineStatus === "closed" ? "Closed" : deadlineLabel(op.deadline)}
+              {op.deadlineIsRolling
+                ? "Rolling deadline"
+                : deadlineStatus === "closed"
+                  ? "Closed"
+                  : deadlineLabel(op.deadline)}
             </span>
+            <SaveButton slug={op.slug} size="md" />
           </div>
 
-          <h1 className="font-serif text-4xl md:text-6xl font-bold leading-[1.1] text-navy text-balance max-w-4xl">{op.title}</h1>
-          <p className="mt-5 max-w-3xl text-xl text-ink-muted leading-relaxed">{op.excerpt}</p>
+          <h1 className="max-w-4xl text-balance font-display text-4xl font-bold leading-[1.1] text-navy md:text-6xl">
+            {op.title}
+          </h1>
+          <p className="mt-5 max-w-3xl text-xl leading-relaxed text-ink-muted">{op.excerpt}</p>
+          {op.eligibilitySummary && (
+            <p className="mt-3 max-w-3xl text-base text-navy/80">{op.eligibilitySummary}</p>
+          )}
 
           <div className="mt-6 flex flex-wrap gap-4 font-mono text-[11px] uppercase tracking-widest text-ink-muted/70">
             <span>Published {formatDate(op.publishedAt)}</span>
@@ -128,13 +149,35 @@ function OpportunityDetail() {
 
         <div className="container-prose mt-12 grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-12 pb-20">
           <div>
-            <div className="border border-rule bg-white p-6 mb-10">
-              <h2 className="eyebrow text-ink-muted/70 mb-5">Quick facts</h2>
-              <dl className="grid grid-cols-2 md:grid-cols-4 gap-6">
-                <Fact icon={<Coins className="h-4 w-4" />} label="Funding" value={op.fundingAmount ?? op.funding} />
+            <div className="mb-10 rounded-2xl border border-rule bg-surface p-6">
+              <h2 className="eyebrow mb-5 text-ink-muted/70">Quick facts</h2>
+              <dl className="grid grid-cols-2 gap-6 md:grid-cols-4">
+                <Fact
+                  icon={<Coins className="h-4 w-4" />}
+                  label="Funding"
+                  value={
+                    op.fundingAmount ??
+                    (op.fundingType && op.fundingType !== "unspecified"
+                      ? fundingTypeLabel(op.fundingType)
+                      : op.funding)
+                  }
+                />
                 <Fact icon={<MapPin className="h-4 w-4" />} label="Location" value={op.country} />
-                <Fact icon={<Calendar className="h-4 w-4" />} label="Deadline" value={op.deadline ? formatDate(op.deadline) : "Rolling"} />
+                <Fact
+                  icon={<Calendar className="h-4 w-4" />}
+                  label="Deadline"
+                  value={
+                    op.deadlineIsRolling ? "Rolling" : op.deadline ? formatDate(op.deadline) : "TBA"
+                  }
+                />
                 <Fact icon={<Building2 className="h-4 w-4" />} label="Organizer" value={op.organizer} />
+                {(op.degreeLevelLabels?.length || op.degreeLevels?.length) && (
+                  <Fact
+                    icon={<GraduationCap className="h-4 w-4" />}
+                    label="Level"
+                    value={(op.degreeLevelLabels ?? op.degreeLevels ?? []).join(", ")}
+                  />
+                )}
               </dl>
             </div>
 
@@ -178,26 +221,61 @@ function OpportunityDetail() {
               official provider site before applying.
             </p>
 
-            <div className="mt-12 border-t-2 border-navy pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            {op.faqs && op.faqs.length > 0 && (
+              <Section title="FAQ">
+                <div className="space-y-3">
+                  {op.faqs.map((faq, i) => (
+                    <details
+                      key={i}
+                      className="group rounded-2xl border border-rule bg-surface px-4 py-3 open:bg-paper"
+                    >
+                      <summary className="cursor-pointer list-none font-semibold text-navy marker:content-none">
+                        {faq.question}
+                      </summary>
+                      <p className="mt-2 text-base leading-relaxed text-ink-muted">{faq.answer}</p>
+                    </details>
+                  ))}
+                </div>
+              </Section>
+            )}
+
+            <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t-2 border-navy pt-8 sm:flex-row sm:items-center">
               <div>
                 <span className="eyebrow text-ink-muted/70">
                   {deadlineStatus === "closed" ? "Deadline passed" : "Ready to apply?"}
                 </span>
-                <p className="mt-1 font-serif text-2xl font-bold text-navy">
+                <p className="mt-1 font-display text-2xl font-bold text-navy">
                   Visit the official portal for {op.organizer}.
                 </p>
               </div>
-              {op.officialUrl ? (
-                <a
-                  href={op.officialUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 bg-navy px-6 py-4 font-mono text-xs font-bold uppercase tracking-widest text-white hover:bg-bridge transition-colors"
-                >
-                  {deadlineStatus === "closed" ? "View official page" : "Apply now"}{" "}
-                  <ExternalLink className="h-4 w-4" />
-                </a>
-              ) : null}
+              <div className="flex flex-wrap gap-2">
+                {op.applicationUrl ? (
+                  <a
+                    href={op.applicationUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-xl bg-bridge px-6 py-4 font-mono text-xs font-bold uppercase tracking-widest text-white transition-colors hover:bg-navy"
+                  >
+                    {deadlineStatus === "closed" ? "Application page" : "Apply now"}{" "}
+                    <ExternalLink className="h-4 w-4" />
+                  </a>
+                ) : null}
+                {op.officialUrl ? (
+                  <a
+                    href={op.officialUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-xl bg-navy px-6 py-4 font-mono text-xs font-bold uppercase tracking-widest text-white transition-colors hover:bg-bridge"
+                  >
+                    {op.applicationUrl
+                      ? "Official site"
+                      : deadlineStatus === "closed"
+                        ? "View official page"
+                        : "Apply now"}{" "}
+                    <ExternalLink className="h-4 w-4" />
+                  </a>
+                ) : null}
+              </div>
             </div>
           </div>
 

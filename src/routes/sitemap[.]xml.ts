@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { listCategories, listOpportunities, listBlogPosts } from "@/lib/content";
+import { listCountries, listRegions } from "@/lib/taxonomy";
 import { getSiteUrl } from "@/lib/site-url";
 
 interface SitemapEntry {
@@ -15,21 +16,27 @@ export const Route = createFileRoute("/sitemap.xml")({
     handlers: {
       GET: async () => {
         const base = getSiteUrl();
-        const [categories, opportunities, blogPosts] = await Promise.all([
+        const [categories, opportunities, blogPosts, regions, countries] = await Promise.all([
           listCategories().catch(() => []),
           listOpportunities().catch(() => []),
           listBlogPosts().catch(() => []),
+          listRegions().catch(() => []),
+          listCountries().catch(() => []),
         ]);
 
         const entries: SitemapEntry[] = [
           { path: "/", changefreq: "daily", priority: "1.0" },
           { path: "/opportunities", changefreq: "daily", priority: "0.9" },
+          { path: "/deadlines", changefreq: "daily", priority: "0.8" },
+          { path: "/saved", changefreq: "weekly", priority: "0.4" },
           { path: "/blog", changefreq: "weekly", priority: "0.7" },
           { path: "/about", changefreq: "monthly", priority: "0.5" },
           { path: "/submit", changefreq: "monthly", priority: "0.5" },
           { path: "/privacy", changefreq: "yearly", priority: "0.3" },
           { path: "/terms", changefreq: "yearly", priority: "0.3" },
           ...categories.map((c) => ({ path: `/category/${c.slug}`, changefreq: "daily" as const, priority: "0.8" })),
+          ...regions.map((r) => ({ path: `/region/${r.slug}`, changefreq: "weekly" as const, priority: "0.7" })),
+          ...countries.map((c) => ({ path: `/country/${c.slug}`, changefreq: "weekly" as const, priority: "0.6" })),
           ...opportunities.map((o) => ({ path: `/opportunity/${o.slug}`, lastmod: o.publishedAt, changefreq: "weekly" as const, priority: "0.8" })),
           ...blogPosts.map((b) => ({ path: `/blog/${b.slug}`, lastmod: b.publishedAt, changefreq: "monthly" as const, priority: "0.6" })),
         ];

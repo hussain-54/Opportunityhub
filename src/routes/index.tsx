@@ -6,9 +6,11 @@ import { SiteLayout } from "@/components/site/SiteLayout";
 import { OpportunityCard } from "@/components/site/OpportunityCard";
 import { AdSlot } from "@/components/site/AdSlot";
 import { Newsletter } from "@/components/site/Newsletter";
-import { listCategories, listOpportunities, buildCategoryMap } from "@/lib/content";
+import { listCategories, listOpportunities, listClosingSoon, buildCategoryMap } from "@/lib/content";
+import { listRegions } from "@/lib/taxonomy";
 import type { Category, Opportunity } from "@/data/opportunities";
-import { formatDate } from "@/lib/format";
+import type { Region } from "@/lib/taxonomy";
+import { formatDate, deadlineLabel } from "@/lib/format";
 import {
   BRAND_NAME,
   BRAND_TAGLINE,
@@ -19,13 +21,15 @@ import { absoluteUrl } from "@/lib/site-url";
 
 export const Route = createFileRoute("/")({
   loader: async () => {
-    const [categories, all] = await Promise.all([
+    const [categories, all, closingSoon, regions] = await Promise.all([
       listCategories(),
       listOpportunities(),
+      listClosingSoon(5),
+      listRegions().catch(() => [] as Region[]),
     ]);
     const featured = all.filter((o) => o.featured).slice(0, 3);
     const trending = all.filter((o) => o.trending).slice(0, 5);
-    return { categories, all, featured, trending };
+    return { categories, all, featured, trending, closingSoon, regions };
   },
   head: () => ({
     meta: [
@@ -47,15 +51,24 @@ export const Route = createFileRoute("/")({
   component: HomePage,
 });
 
-const popularTags = ["Fully funded", "Women in STEM", "Africa", "PhD 2026", "Climate tech", "Europe"];
+const popularTags: { label: string; search: Record<string, string | boolean | undefined> }[] = [
+  { label: "Fully funded", search: { fundingType: "fully_funded" } },
+  { label: "Open now", search: { status: "open" } },
+  { label: "Africa", search: { region: "africa" } },
+  { label: "PhD", search: { level: "phd" } },
+  { label: "Europe", search: { region: "europe" } },
+  { label: "Verified", search: { verified: true } },
+];
 
 function HomePage() {
   const navigate = useNavigate();
-  const { categories, all, featured, trending } = Route.useLoaderData() as {
+  const { categories, all, featured, trending, closingSoon, regions } = Route.useLoaderData() as {
     categories: Category[];
     all: Opportunity[];
     featured: Opportunity[];
     trending: Opportunity[];
+    closingSoon: Opportunity[];
+    regions: Region[];
   };
   const catMap = buildCategoryMap(categories);
   const latest = all.slice(0, 8);
@@ -111,20 +124,32 @@ function HomePage() {
             </div>
           </form>
 
-          <div className="mt-5 flex flex-wrap gap-2 items-center">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-muted/60 mr-1">
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <span className="mr-1 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-muted/60">
               Popular:
             </span>
             {popularTags.map((tag) => (
               <Link
-                key={tag}
+                key={tag.label}
                 to="/opportunities"
-                search={{ q: tag.toLowerCase() }}
-                className="px-3 py-1 bg-bridge-soft font-mono text-[10px] font-bold uppercase text-navy hover:bg-navy hover:text-white transition-colors"
+                search={tag.search}
+                className="bg-bridge-soft px-3 py-1 font-mono text-[10px] font-bold uppercase text-navy transition-colors hover:bg-navy hover:text-white"
               >
-                {tag}
+                {tag.label}
               </Link>
             ))}
+            <Link
+              to="/saved"
+              className="px-3 py-1 font-mono text-[10px] font-bold uppercase text-bridge hover:underline"
+            >
+              Saved
+            </Link>
+            <Link
+              to="/deadlines"
+              className="px-3 py-1 font-mono text-[10px] font-bold uppercase text-bridge hover:underline"
+            >
+              Deadlines
+            </Link>
           </div>
         </div>
       </section>
@@ -132,6 +157,41 @@ function HomePage() {
       <div className="container-prose pb-12">
         <AdSlot format="leaderboard" />
       </div>
+
+      {closingSoon.length > 0 && (
+        <section className="container-prose border-t border-rule py-12">
+          <div className="mb-8 flex items-end justify-between gap-4">
+            <div>
+              <span className="eyebrow text-bridge">Closing soon</span>
+              <h2 className="mt-2 font-display text-3xl font-bold text-navy md:text-4xl">
+                Deadlines you should not miss
+              </h2>
+            </div>
+            <Link
+              to="/deadlines"
+              className="hidden items-center gap-2 font-mono text-xs font-bold uppercase tracking-widest text-navy hover:text-bridge sm:inline-flex"
+            >
+              Full calendar <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
+          <ul className="divide-y divide-rule border border-rule bg-surface">
+            {closingSoon.map((op) => (
+              <li key={op.slug}>
+                <Link
+                  to="/opportunity/$slug"
+                  params={{ slug: op.slug }}
+                  className="flex flex-col gap-1 px-4 py-4 transition-colors hover:bg-paper sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <span className="font-semibold text-navy">{op.title}</span>
+                  <span className="font-mono text-xs font-bold text-danger">
+                    {op.deadlineIsRolling ? "Rolling" : deadlineLabel(op.deadline)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {featured.length > 0 && (
         <section className="container-prose py-12 border-t border-rule">
@@ -155,10 +215,37 @@ function HomePage() {
         </section>
       )}
 
-      <section className="container-prose py-16 border-t border-rule">
+      {regions.length > 0 && (
+        <section className="container-prose border-t border-rule py-16">
+          <div className="mb-10">
+            <span className="eyebrow text-bridge">Browse by region</span>
+            <h2 className="mt-2 font-display text-3xl font-bold text-navy md:text-4xl">
+              Where will you go next?
+            </h2>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {regions
+              .filter((r) => r.slug !== "global")
+              .map((r) => (
+                <Link
+                  key={r.slug}
+                  to="/region/$slug"
+                  params={{ slug: r.slug }}
+                  className="rounded-xl border border-rule bg-surface px-4 py-2 text-sm font-semibold text-navy transition-colors hover:border-bridge hover:text-bridge"
+                >
+                  {r.name}
+                </Link>
+              ))}
+          </div>
+        </section>
+      )}
+
+      <section className="container-prose border-t border-rule py-16">
         <div className="mb-10">
           <span className="eyebrow text-bridge">Browse by category</span>
-          <h2 className="mt-2 font-serif text-3xl md:text-4xl font-bold text-navy">Twelve paths. One global bridge.</h2>
+          <h2 className="mt-2 font-display text-3xl font-bold text-navy md:text-4xl">
+            Twelve paths. One global bridge.
+          </h2>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-px bg-rule">
           {categories.map((cat) => {

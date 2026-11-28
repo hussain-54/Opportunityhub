@@ -1,14 +1,39 @@
 import { supabase } from "@/integrations/supabase/client";
 import { resolveImage } from "./images";
-import type { Opportunity, Category, BlogPost } from "@/data/opportunities";
+import type { Opportunity, Category, BlogPost, OpportunityFaq } from "@/data/opportunities";
 import { BRAND_EDITORS } from "@/lib/brand";
+import { daysUntil } from "@/lib/format";
+import { listCountries, listRegions, type Country, type Region } from "@/lib/taxonomy";
+
+const OPPORTUNITY_SELECT = `
+  *,
+  countries:host_country_id(name, slug, iso2, region_id, regions(slug)),
+  opportunity_levels(degree_levels(slug, name))
+`;
+
+const OPPORTUNITY_DETAIL_SELECT = `
+  ${OPPORTUNITY_SELECT},
+  opportunity_faqs(question, answer, sort_order)
+`;
 
 function mapOpportunity(r: any): Opportunity {
   const levels = Array.isArray(r.opportunity_levels)
     ? r.opportunity_levels
-        .map((row: any) => row?.degree_levels?.slug ?? row?.level_id)
+        .map((row: any) => row?.degree_levels)
         .filter(Boolean)
+    : [];
+
+  const faqs: OpportunityFaq[] | undefined = Array.isArray(r.opportunity_faqs)
+    ? [...r.opportunity_faqs]
+        .sort((a: any, b: any) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+        .map((f: any) => ({
+          question: f.question,
+          answer: f.answer,
+          sortOrder: f.sort_order ?? 0,
+        }))
     : undefined;
+
+  const host = r.countries ?? null;
 
   return {
     slug: r.slug,
@@ -16,7 +41,7 @@ function mapOpportunity(r: any): Opportunity {
     excerpt: r.excerpt ?? "",
     image: resolveImage(r.image),
     category: r.category_slug,
-    country: r.country ?? "",
+    country: host?.name ?? r.country ?? "",
     deadline: r.deadline ?? "",
     funding: r.funding ?? "",
     fundingAmount: r.funding_amount ?? undefined,
@@ -37,7 +62,12 @@ function mapOpportunity(r: any): Opportunity {
     trending: r.trending ?? false,
     status: r.status ?? (r.published ? "published" : "draft"),
     hostCountryId: r.host_country_id ?? undefined,
-    degreeLevels: levels,
+    hostCountrySlug: host?.slug ?? undefined,
+    hostCountryIso2: host?.iso2 ?? undefined,
+    regionSlug: host?.regions?.slug ?? undefined,
+    degreeLevels: levels.map((l: any) => l.slug).filter(Boolean),
+    degreeLevelLabels: levels.map((l: any) => l.name).filter(Boolean),
+    faqs,
     publishedAt: r.published_at ?? r.created_at,
     readingMinutes: r.reading_minutes ?? 5,
     saveCount: r.save_count ?? 0,
@@ -67,6 +97,26 @@ function mapBlogPost(r: any): BlogPost {
   };
 }
 
+async function queryOpportunities(
+  select: string,
+  opts?: {
+    published?: boolean;
+    category?: string;
+    featured?: boolean;
+    trending?: boolean;
+    limit?: number;
+  },
+) {
+  let q = supabase.from("opportunities").select(select);
+  if (opts?.published !== false) q = q.eq("published", true);
+  if (opts?.category) q = q.eq("category_slug", opts.category);
+  if (opts?.featured) q = q.eq("featured", true);
+  if (opts?.trending) q = q.eq("trending", true);
+  q = q.order("published_at", { ascending: false });
+  if (opts?.limit) q = q.limit(opts.limit);
+  return q;
+}
+
 export async function listCategories(): Promise<Category[]> {
   const { data, error } = await supabase
     .from("categories")
@@ -94,27 +144,71 @@ export async function listOpportunities(opts?: {
   trending?: boolean;
   limit?: number;
 }): Promise<Opportunity[]> {
-  let q = supabase.from("opportunities").select("*");
-  if (opts?.published !== false) q = q.eq("published", true);
-  if (opts?.category) q = q.eq("category_slug", opts.category);
-  if (opts?.featured) q = q.eq("featured", true);
-  if (opts?.trending) q = q.eq("trending", true);
-  q = q.order("published_at", { ascending: false });
-  if (opts?.limit) q = q.limit(opts.limit);
-  const { data, error } = await q;
-  if (error) throw error;
-  return (data ?? []).map(mapOpportunity);
+  const rich = await queryOpportunities(OPPORTUNITY_SELECT, opts);
+  if (!rich.error) return (rich.data ?? []).map(mapOpportunity);
+
+  // Fallback when Phase 2 joins are not available yet
+  const plain = await queryOpportunities("*", opts);
+  if (plain.error) throw plain.error;
+  return (plain.data ?? []).map(mapOpportunity);
 }
 
 export async function getOpportunityBySlug(
   slug: string,
   opts?: { published?: boolean },
 ): Promise<Opportunity | null> {
-  let q = supabase.from("opportunities").select("*").eq("slug", slug);
-  if (opts?.published !== false) q = q.eq("published", true);
-  const { data, error } = await q.maybeSingle();
+  let rich = supabase.from("opportunities").select(OPPORTUNITY_DETAIL_SELECT).eq("slug", slug);
+  if (opts?.published !== false) rich = rich.eq("published", true);
+  const richResult = await rich.maybeSingle();
+  if (!richResult.error && richResult.data) return mapOpportunity(richResult.data);
+
+  let plain = supabase.from("opportunities").select("*").eq("slug", slug);
+  if (opts?.published !== false) plain = plain.eq("published", true);
+  const { data, error } = await plain.maybeSingle();
   if (error) throw error;
   return data ? mapOpportunity(data) : null;
+}
+
+export async function listClosingSoon(limit = 8): Promise<Opportunity[]> {
+  const all = await listOpportunities();
+  return all
+    .filter((o) => {
+      if (o.deadlineIsRolling) return true;
+      const days = daysUntil(o.deadline);
+      return !Number.isNaN(days) && days >= 0 && days <= 30;
+    })
+    .sort((a, b) => {
+      if (a.deadlineIsRolling && !b.deadlineIsRolling) return 1;
+      if (!a.deadlineIsRolling && b.deadlineIsRolling) return -1;
+      return daysUntil(a.deadline) - daysUntil(b.deadline);
+    })
+    .slice(0, limit);
+}
+
+export async function listOpportunitiesForRegion(regionSlug: string): Promise<{
+  region: Region | null;
+  opportunities: Opportunity[];
+}> {
+  const regions = await listRegions().catch(() => [] as Region[]);
+  const region = regions.find((r) => r.slug === regionSlug) ?? null;
+  const all = await listOpportunities();
+  const opportunities = all.filter((o) => o.regionSlug === regionSlug);
+  return { region, opportunities };
+}
+
+export async function listOpportunitiesForCountry(countrySlug: string): Promise<{
+  country: Country | null;
+  opportunities: Opportunity[];
+}> {
+  const countries = await listCountries().catch(() => [] as Country[]);
+  const country = countries.find((c) => c.slug === countrySlug) ?? null;
+  const all = await listOpportunities();
+  const opportunities = all.filter((o) => {
+    if (o.hostCountrySlug === countrySlug) return true;
+    if (country && o.country.toLowerCase() === country.name.toLowerCase()) return true;
+    return false;
+  });
+  return { country, opportunities };
 }
 
 export async function listBlogPosts(opts?: { published?: boolean; limit?: number }): Promise<BlogPost[]> {

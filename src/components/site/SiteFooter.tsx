@@ -10,6 +10,7 @@ const companyLinks = [
   { to: "/submit" as const, label: "Submit opportunity" },
   { to: "/blog" as const, label: BRAND_JOURNAL },
   { to: "/deadlines" as const, label: "Deadlines" },
+  { to: "/saved" as const, label: "Saved" },
   { to: "/subscribe" as const, label: "Newsletter" },
   { to: "/contact" as const, label: "Contact" },
 ];
@@ -44,6 +45,21 @@ export function SiteFooter() {
             <li>
               <Link to="/opportunities" className="text-white/75 transition-colors hover:text-sky">
                 All opportunities
+              </Link>
+            </li>
+            <li>
+              <Link to="/region/$slug" params={{ slug: "europe" }} className="text-white/75 transition-colors hover:text-sky">
+                Europe
+              </Link>
+            </li>
+            <li>
+              <Link to="/region/$slug" params={{ slug: "africa" }} className="text-white/75 transition-colors hover:text-sky">
+                Africa
+              </Link>
+            </li>
+            <li>
+              <Link to="/region/$slug" params={{ slug: "asia" }} className="text-white/75 transition-colors hover:text-sky">
+                Asia
               </Link>
             </li>
             {cats.slice(0, 6).map((c) => (
