@@ -49,21 +49,23 @@ Run in Supabase SQL editor **in order** on a new project:
 5. `supabase/migrations/005_futurebridge_platform.sql` — taxonomies, bookmarks, reports, richer opportunities
 6. `supabase/migrations/006_phase5_ops.sql` — ads, partners, settings, redirects, audit, newsletters, contact
 7. `supabase/migrations/007_orgs_pages.sql` — organizations + CMS pages
+8. `supabase/migrations/008_seed_support.sql` — seed/verification columns
+9. `supabase/migrations/009_bootstrap_admin.sql` — safe first super_admin bootstrap
+10. `supabase/migrations/010_mfa_recovery_codes.sql` — MFA recovery code hashes
 
 If core tables already exist, skip `001` and apply only the missing later files.
 
-## First super admin
+## First super admin (required)
 
-1. Sign up at `/auth`
-2. Promote in SQL:
+Do **not** use an open first-signup race. Follow [`docs/SETUP.md`](docs/SETUP.md):
 
-```sql
-update public.profiles
-set role = 'super_admin'
-where email = 'your@email.com';
-```
+1. Set `ADMIN_BASE_PATH` (via `npm run admin:path:rotate`) and `BOOTSTRAP_ADMIN_EMAIL` in **Vercel + `.env.local` only**.
+2. Keep `ALLOW_FIRST_USER_BOOTSTRAP=false`.
+3. Apply migration `009`, then `npm run bootstrap:sync`.
+4. Create/confirm the bootstrap account, sign in at `/${ADMIN_BASE_PATH}/login`, enroll MFA.
+5. **Turn off public signups** in the Supabase Auth dashboard for production.
 
-Roles: `super_admin`, `admin`, `editor`, `author`, `user`. Admin UI requires `admin` or `super_admin`.
+Roles: `super_admin`, `admin`, `editor`, `author`, `user`. Admin console requires `admin`/`super_admin` **and** MFA AAL2. Visitors use `/account/login`. Legacy `/admin` returns 404.
 
 ## Scripts
 
@@ -74,6 +76,8 @@ npm run preview      # preview .output
 npm run lint         # eslint
 npm run test         # unit tests (vitest)
 npm run test:e2e     # Playwright smoke (starts dev server)
+npm run admin:path:rotate
+npm run bootstrap:sync
 ```
 
 Import drafts from CSV/JSON:
@@ -104,22 +108,25 @@ Authorize with header `Authorization: Bearer $CRON_SECRET` or `?secret=$CRON_SEC
 ## Editorial workflow
 
 1. Public submit → `/submit` → `opportunity_submissions`
-2. Admin review → `/admin/submissions` → create draft
-3. Edit/publish → `/admin/opportunities` (Tiptap, taxonomies, FAQs)
-4. Reports → `/admin/reports`; media → `/admin/media`
+2. Admin review → `/${ADMIN_BASE_PATH}/submissions` → create draft
+3. Edit/publish → `/${ADMIN_BASE_PATH}/opportunities` (Tiptap, taxonomies, FAQs)
+4. Reports / media under the same private console path
 
 ## Security notes
 
+See [`docs/SECURITY.md`](docs/SECURITY.md) and [`docs/security-hardening-report.md`](docs/security-hardening-report.md).
+
 - Public reads are RLS-scoped; admin writes require `is_admin()`
+- Private admin path is **not** a security control — MFA + RLS are
 - Service role key never ships to the browser
 - HTML from editors/ads is sanitized before render
-- Security headers (CSP, frame deny, nosniff, referrer) applied in `src/server.ts`
-- Client honeypot/cooldown on public forms — pair with edge rate limits in production
+- Security headers applied in `src/server.ts`
+- Auth rate limits via Upstash (`REQUIRE_UPSTASH=true` in production)
 
 ## Tests
 
-- Unit: roles, deadline status, validators, HTML sanitize (`src/**/*.test.ts`)
-- E2E smoke: home, opportunities, subscribe, submit, admin auth gate, robots/sitemap (`e2e/`)
+- Unit: roles, deadline status, validators, HTML sanitize, admin path, safeFetch (`src/**/*.test.ts`)
+- E2E: smoke + `e2e/admin-path.spec.ts` (probe 404s, secret login)
 
 ```bash
 npx playwright install chromium   # once

@@ -2,13 +2,43 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
-import { withSecurityHeaders } from "./lib/security-headers";
+import {
+  getAdminBasePath,
+  isProbeAdminPath,
+  isSecretAdminRequest,
+  rewriteInternalToSecret,
+  rewriteSecretToInternal,
+  resolveAdminBasePath,
+  INTERNAL_ADMIN_PREFIX,
+} from "./lib/admin-path";
+import { withSecurityHeaders, withAdminSecurityHeaders } from "./lib/security-headers";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
 };
 
 let serverEntryPromise: Promise<ServerEntry> | undefined;
+let bootChecked = false;
+
+function ensureBootEnv() {
+  if (bootChecked) return;
+  bootChecked = true;
+  if (process.env.NODE_ENV === "production") {
+    getAdminBasePath();
+    // Phase B: set REQUIRE_UPSTASH=true (or provide Redis env) to hard-fail without Redis
+    if (
+      process.env.REQUIRE_UPSTASH === "true" ||
+      process.env.UPSTASH_REDIS_REST_URL ||
+      process.env.UPSTASH_REDIS_REST_TOKEN
+    ) {
+      if (!process.env.UPSTASH_REDIS_REST_URL || !process.env.UPSTASH_REDIS_REST_TOKEN) {
+        throw new Error(
+          "UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are required when Redis is enabled",
+        );
+      }
+    }
+  }
+}
 
 async function getServerEntry(): Promise<ServerEntry> {
   if (!serverEntryPromise) {
@@ -19,8 +49,6 @@ async function getServerEntry(): Promise<ServerEntry> {
   return serverEntryPromise;
 }
 
-// h3 swallows in-handler throws into a normal 500 Response with body
-// {"unhandled":true,"message":"HTTPError"} — try/catch alone never fires for those.
 async function normalizeCatastrophicSsrResponse(response: Response): Promise<Response> {
   if (response.status < 500) return response;
   const contentType = response.headers.get("content-type") ?? "";
@@ -38,10 +66,31 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
   });
 }
 
+/** Identical plain 404 — same body as public not-found style page. */
+function plain404(): Response {
+  return new Response(renderErrorPage(404), {
+    status: 404,
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "x-robots-tag": "noindex, nofollow, noarchive",
+    },
+  });
+}
+
 async function tryRedirect(request: Request): Promise<Response | null> {
   try {
     const url = new URL(request.url);
-    if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/admin")) return null;
+    if (
+      url.pathname.startsWith("/api/") ||
+      url.pathname.startsWith(INTERNAL_ADMIN_PREFIX) ||
+      url.pathname.startsWith("/admin")
+    ) {
+      return null;
+    }
+    const base = resolveAdminBasePath();
+    if (isSecretAdminRequest(url.pathname, base)) return null;
+
     const { getSupabaseEnv, createSupabaseFetch } = await import("./integrations/supabase/fetch");
     const { createClient } = await import("@supabase/supabase-js");
     const { url: sbUrl, anonKey } = getSupabaseEnv();
@@ -66,15 +115,69 @@ async function tryRedirect(request: Request): Promise<Response | null> {
   }
 }
 
+function rewriteRequestUrl(request: Request, newPathname: string): Request {
+  const url = new URL(request.url);
+  url.pathname = newPathname;
+  return new Request(url.toString(), request);
+}
+
+function mapLocationHeader(response: Response, base: string): Response {
+  const loc = response.headers.get("location");
+  if (!loc) return response;
+  try {
+    const abs = new URL(loc, "http://local.invalid");
+    if (abs.pathname.startsWith(INTERNAL_ADMIN_PREFIX)) {
+      const mapped = rewriteInternalToSecret(abs.pathname, base) + abs.search + abs.hash;
+      const headers = new Headers(response.headers);
+      headers.set("location", mapped);
+      return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers,
+      });
+    }
+  } catch {
+    /* ignore */
+  }
+  return response;
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
-      const redirected = await tryRedirect(request);
-      if (redirected) return withSecurityHeaders(redirected);
+      ensureBootEnv();
+      const url = new URL(request.url);
+      const pathname = url.pathname;
+
+      // Direct probes and raw internal path → identical 404
+      if (isProbeAdminPath(pathname)) {
+        return withSecurityHeaders(plain404());
+      }
+
+      const base = resolveAdminBasePath();
+      let effectiveRequest = request;
+      let isAdminTraffic = false;
+
+      if (isSecretAdminRequest(pathname, base)) {
+        isAdminTraffic = true;
+        const internalPath = rewriteSecretToInternal(pathname, base);
+        effectiveRequest = rewriteRequestUrl(request, internalPath);
+      }
+
+      const redirected = await tryRedirect(effectiveRequest);
+      if (redirected) {
+        return withSecurityHeaders(mapLocationHeader(redirected, base));
+      }
+
       const handler = await getServerEntry();
-      const response = await handler.fetch(request, env, ctx);
-      const normalized = await normalizeCatastrophicSsrResponse(response);
-      return withSecurityHeaders(normalized);
+      let response = await handler.fetch(effectiveRequest, env, ctx);
+      response = await normalizeCatastrophicSsrResponse(response);
+      response = mapLocationHeader(response, base);
+
+      if (isAdminTraffic) {
+        return withAdminSecurityHeaders(response);
+      }
+      return withSecurityHeaders(response);
     } catch (error) {
       console.error(error);
       return withSecurityHeaders(

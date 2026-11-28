@@ -1,11 +1,23 @@
-export function renderErrorPage(): string {
+export function renderErrorPage(status?: number): string {
+  const is404 = status === 404;
+  const title = is404 ? "Page not found — FutureBridge" : "This page didn't load — FutureBridge";
+  const heading = is404 ? "Page not found" : "This page didn't load";
+  const message = is404
+    ? "The page you requested does not exist or is no longer available."
+    : "Something went wrong on our end. You can try refreshing or head back home.";
+  const actions = is404
+    ? `<a class="primary" href="/">Go home</a>`
+    : `<button class="primary" onclick="location.reload()">Try again</button>
+        <a class="secondary" href="/">Go home</a>`;
+
   return `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>This page didn't load — FutureBridge</title>
+    <title>${title}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0B1F3A" />
+    <meta name="robots" content="noindex,nofollow" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Sora:wght@700&display=swap" rel="stylesheet" />
@@ -22,11 +34,10 @@ export function renderErrorPage(): string {
   </head>
   <body>
     <div class="card">
-      <h1>This page didn't load</h1>
-      <p>Something went wrong on our end. You can try refreshing or head back home.</p>
+      <h1>${heading}</h1>
+      <p>${message}</p>
       <div class="actions">
-        <button class="primary" onclick="location.reload()">Try again</button>
-        <a class="secondary" href="/">Go home</a>
+        ${actions}
       </div>
     </div>
   </body>

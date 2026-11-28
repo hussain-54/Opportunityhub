@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { ChevronDown, Menu, Search, Shield, X } from "lucide-react";
+import { ChevronDown, Menu, Search, X } from "lucide-react";
 import { useEffect, useId, useState } from "react";
-import { useAuth } from "@/lib/use-auth";
 import { BrandLogo } from "@/components/site/BrandLogo";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { cn } from "@/lib/utils";
@@ -75,7 +74,6 @@ function NavLink({
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  const { isAdmin } = useAuth();
   const moreId = useId();
 
   useEffect(() => {
@@ -163,16 +161,6 @@ export function SiteHeader() {
             Saved
           </Link>
           <ThemeToggle />
-          {isAdmin && (
-            <Link
-              to="/admin"
-              aria-label="Admin"
-              title="Admin"
-              className="hidden h-10 w-10 place-items-center rounded-xl text-bridge transition-colors hover:bg-bridge-soft sm:grid"
-            >
-              <Shield className="h-4 w-4" />
-            </Link>
-          )}
           <Link
             to="/subscribe"
             className="hidden items-center rounded-xl bg-bridge px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition-colors duration-150 hover:bg-navy sm:inline-flex"

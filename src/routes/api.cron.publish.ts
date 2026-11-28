@@ -1,14 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { runPublishCron } from "@/lib/cron-publish";
+import { timingSafeEqualString } from "@/lib/timing-safe";
 
 function authorized(request: Request): boolean {
-  const secret = process.env.CRON_SECRET;
+  const secret = process.env.CRON_SECRET || "";
+  const previous = process.env.CRON_SECRET_PREVIOUS || "";
   if (!secret) return false;
   const header = request.headers.get("authorization") || "";
-  const bearer = header.startsWith("Bearer ") ? header.slice(7) : "";
+  const bearer = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
   const query = new URL(request.url).searchParams.get("secret") || "";
-  return bearer === secret || query === secret;
+  const candidate = bearer || query;
+  if (!candidate) return false;
+  if (timingSafeEqualString(candidate, secret)) return true;
+  if (previous && timingSafeEqualString(candidate, previous)) return true;
+  return false;
 }
 
 export const Route = createFileRoute("/api/cron/publish")({

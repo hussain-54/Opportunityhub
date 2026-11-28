@@ -11,7 +11,6 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
-import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BlogRouteImport } from './routes/blog'
 import { Route as ContactRouteImport } from './routes/contact'
@@ -19,46 +18,55 @@ import { Route as CookiesRouteImport } from './routes/cookies'
 import { Route as DeadlinesRouteImport } from './routes/deadlines'
 import { Route as DisclaimerRouteImport } from './routes/disclaimer'
 import { Route as FeedDotxmlRouteImport } from './routes/feed[.]xml'
+import { Route as InternalAdminRouteImport } from './routes/internal-admin'
 import { Route as OpportunitiesRouteImport } from './routes/opportunities'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SavedRouteImport } from './routes/saved'
+import { Route as SecurityRouteImport } from './routes/security'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SubmitRouteImport } from './routes/submit'
 import { Route as SubscribeRouteImport } from './routes/subscribe'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as UnsubscribeRouteImport } from './routes/unsubscribe'
-import { Route as AdminIndexRouteImport } from './routes/admin.index'
-import { Route as AdminAdsRouteImport } from './routes/admin.ads'
-import { Route as AdminAnalyticsRouteImport } from './routes/admin.analytics'
-import { Route as AdminAuditRouteImport } from './routes/admin.audit'
-import { Route as AdminBlogRouteImport } from './routes/admin.blog'
-import { Route as AdminCategoriesRouteImport } from './routes/admin.categories'
-import { Route as AdminContactRouteImport } from './routes/admin.contact'
-import { Route as AdminCountriesRouteImport } from './routes/admin.countries'
-import { Route as AdminDegreeLevelsRouteImport } from './routes/admin.degree-levels'
-import { Route as AdminFieldsOfStudyRouteImport } from './routes/admin.fields-of-study'
-import { Route as AdminMediaRouteImport } from './routes/admin.media'
-import { Route as AdminNewslettersRouteImport } from './routes/admin.newsletters'
-import { Route as AdminOpportunitiesRouteImport } from './routes/admin.opportunities'
-import { Route as AdminOrganizationsRouteImport } from './routes/admin.organizations'
-import { Route as AdminPagesRouteImport } from './routes/admin.pages'
-import { Route as AdminPartnersRouteImport } from './routes/admin.partners'
-import { Route as AdminRedirectsRouteImport } from './routes/admin.redirects'
-import { Route as AdminRegionsRouteImport } from './routes/admin.regions'
-import { Route as AdminReportsRouteImport } from './routes/admin.reports'
-import { Route as AdminSeoRouteImport } from './routes/admin.seo'
-import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
-import { Route as AdminSubmissionsRouteImport } from './routes/admin.submissions'
-import { Route as AdminSubscribersRouteImport } from './routes/admin.subscribers'
-import { Route as AdminUsersRouteImport } from './routes/admin.users'
+import { Route as AccountLoginRouteImport } from './routes/account.login'
+import { Route as ApiHealthRouteImport } from './routes/api.health'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as CategorySlugRouteImport } from './routes/category.$slug'
 import { Route as CountrySlugRouteImport } from './routes/country.$slug'
+import { Route as InternalAdminIndexRouteImport } from './routes/internal-admin.index'
+import { Route as InternalAdminAdsRouteImport } from './routes/internal-admin.ads'
+import { Route as InternalAdminAnalyticsRouteImport } from './routes/internal-admin.analytics'
+import { Route as InternalAdminAuditRouteImport } from './routes/internal-admin.audit'
+import { Route as InternalAdminBlogRouteImport } from './routes/internal-admin.blog'
+import { Route as InternalAdminCategoriesRouteImport } from './routes/internal-admin.categories'
+import { Route as InternalAdminContactRouteImport } from './routes/internal-admin.contact'
+import { Route as InternalAdminCountriesRouteImport } from './routes/internal-admin.countries'
+import { Route as InternalAdminDegreeLevelsRouteImport } from './routes/internal-admin.degree-levels'
+import { Route as InternalAdminFieldsOfStudyRouteImport } from './routes/internal-admin.fields-of-study'
+import { Route as InternalAdminLoginRouteImport } from './routes/internal-admin.login'
+import { Route as InternalAdminMediaRouteImport } from './routes/internal-admin.media'
+import { Route as InternalAdminMfaRouteImport } from './routes/internal-admin.mfa'
+import { Route as InternalAdminNewslettersRouteImport } from './routes/internal-admin.newsletters'
+import { Route as InternalAdminOpportunitiesRouteImport } from './routes/internal-admin.opportunities'
+import { Route as InternalAdminOrganizationsRouteImport } from './routes/internal-admin.organizations'
+import { Route as InternalAdminPagesRouteImport } from './routes/internal-admin.pages'
+import { Route as InternalAdminPartnersRouteImport } from './routes/internal-admin.partners'
+import { Route as InternalAdminRedirectsRouteImport } from './routes/internal-admin.redirects'
+import { Route as InternalAdminRegionsRouteImport } from './routes/internal-admin.regions'
+import { Route as InternalAdminReportsRouteImport } from './routes/internal-admin.reports'
+import { Route as InternalAdminSeoRouteImport } from './routes/internal-admin.seo'
+import { Route as InternalAdminSettingsRouteImport } from './routes/internal-admin.settings'
+import { Route as InternalAdminSubmissionsRouteImport } from './routes/internal-admin.submissions'
+import { Route as InternalAdminSubscribersRouteImport } from './routes/internal-admin.subscribers'
+import { Route as InternalAdminUsersRouteImport } from './routes/internal-admin.users'
 import { Route as OpportunitySlugRouteImport } from './routes/opportunity.$slug'
 import { Route as OrganizationSlugRouteImport } from './routes/organization.$slug'
 import { Route as RegionSlugRouteImport } from './routes/region.$slug'
+import { Route as ApiAdminMfaRecoveryRouteImport } from './routes/api.admin.mfa-recovery'
+import { Route as ApiAuthPrecheckRouteImport } from './routes/api.auth.precheck'
 import { Route as ApiCronPublishRouteImport } from './routes/api.cron.publish'
+import { Route as ApiHealthDeepRouteImport } from './routes/api.health.deep'
 import { Route as ApiNewslettersTestSendRouteImport } from './routes/api.newsletters.test-send'
 import { Route as ApiOgSlugRouteImport } from './routes/api.og.$slug'
 import { Route as ApiSeoCheckLinksRouteImport } from './routes/api.seo.check-links'
@@ -72,11 +80,6 @@ const IndexRoute = IndexRouteImport.update({
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminRoute = AdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -114,6 +117,11 @@ const FeedDotxmlRoute = FeedDotxmlRouteImport.update({
   path: '/feed.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InternalAdminRoute = InternalAdminRouteImport.update({
+  id: '/internal-admin',
+  path: '/internal-admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OpportunitiesRoute = OpportunitiesRouteImport.update({
   id: '/opportunities',
   path: '/opportunities',
@@ -132,6 +140,11 @@ const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
 const SavedRoute = SavedRouteImport.update({
   id: '/saved',
   path: '/saved',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SecurityRoute = SecurityRouteImport.update({
+  id: '/security',
+  path: '/security',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -159,125 +172,15 @@ const UnsubscribeRoute = UnsubscribeRouteImport.update({
   path: '/unsubscribe',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminIndexRoute = AdminIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AdminRoute,
+const AccountLoginRoute = AccountLoginRouteImport.update({
+  id: '/account/login',
+  path: '/account/login',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AdminAdsRoute = AdminAdsRouteImport.update({
-  id: '/ads',
-  path: '/ads',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminAnalyticsRoute = AdminAnalyticsRouteImport.update({
-  id: '/analytics',
-  path: '/analytics',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminAuditRoute = AdminAuditRouteImport.update({
-  id: '/audit',
-  path: '/audit',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminBlogRoute = AdminBlogRouteImport.update({
-  id: '/blog',
-  path: '/blog',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminCategoriesRoute = AdminCategoriesRouteImport.update({
-  id: '/categories',
-  path: '/categories',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminContactRoute = AdminContactRouteImport.update({
-  id: '/contact',
-  path: '/contact',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminCountriesRoute = AdminCountriesRouteImport.update({
-  id: '/countries',
-  path: '/countries',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminDegreeLevelsRoute = AdminDegreeLevelsRouteImport.update({
-  id: '/degree-levels',
-  path: '/degree-levels',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminFieldsOfStudyRoute = AdminFieldsOfStudyRouteImport.update({
-  id: '/fields-of-study',
-  path: '/fields-of-study',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminMediaRoute = AdminMediaRouteImport.update({
-  id: '/media',
-  path: '/media',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminNewslettersRoute = AdminNewslettersRouteImport.update({
-  id: '/newsletters',
-  path: '/newsletters',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminOpportunitiesRoute = AdminOpportunitiesRouteImport.update({
-  id: '/opportunities',
-  path: '/opportunities',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminOrganizationsRoute = AdminOrganizationsRouteImport.update({
-  id: '/organizations',
-  path: '/organizations',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminPagesRoute = AdminPagesRouteImport.update({
-  id: '/pages',
-  path: '/pages',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminPartnersRoute = AdminPartnersRouteImport.update({
-  id: '/partners',
-  path: '/partners',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminRedirectsRoute = AdminRedirectsRouteImport.update({
-  id: '/redirects',
-  path: '/redirects',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminRegionsRoute = AdminRegionsRouteImport.update({
-  id: '/regions',
-  path: '/regions',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminReportsRoute = AdminReportsRouteImport.update({
-  id: '/reports',
-  path: '/reports',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminSeoRoute = AdminSeoRouteImport.update({
-  id: '/seo',
-  path: '/seo',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminSettingsRoute = AdminSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminSubmissionsRoute = AdminSubmissionsRouteImport.update({
-  id: '/submissions',
-  path: '/submissions',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminSubscribersRoute = AdminSubscribersRouteImport.update({
-  id: '/subscribers',
-  path: '/subscribers',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminUsersRoute = AdminUsersRouteImport.update({
-  id: '/users',
-  path: '/users',
-  getParentRoute: () => AdminRoute,
+const ApiHealthRoute = ApiHealthRouteImport.update({
+  id: '/api/health',
+  path: '/api/health',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const BlogSlugRoute = BlogSlugRouteImport.update({
   id: '/$slug',
@@ -294,6 +197,143 @@ const CountrySlugRoute = CountrySlugRouteImport.update({
   path: '/country/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InternalAdminIndexRoute = InternalAdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => InternalAdminRoute,
+} as any)
+const InternalAdminAdsRoute = InternalAdminAdsRouteImport.update({
+  id: '/ads',
+  path: '/ads',
+  getParentRoute: () => InternalAdminRoute,
+} as any)
+const InternalAdminAnalyticsRoute = InternalAdminAnalyticsRouteImport.update({
+  id: '/analytics',
+  path: '/analytics',
+  getParentRoute: () => InternalAdminRoute,
+} as any)
+const InternalAdminAuditRoute = InternalAdminAuditRouteImport.update({
+  id: '/audit',
+  path: '/audit',
+  getParentRoute: () => InternalAdminRoute,
+} as any)
+const InternalAdminBlogRoute = InternalAdminBlogRouteImport.update({
+  id: '/blog',
+  path: '/blog',
+  getParentRoute: () => InternalAdminRoute,
+} as any)
+const InternalAdminCategoriesRoute = InternalAdminCategoriesRouteImport.update({
+  id: '/categories',
+  path: '/categories',
+  getParentRoute: () => InternalAdminRoute,
+} as any)
+const InternalAdminContactRoute = InternalAdminContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
+  getParentRoute: () => InternalAdminRoute,
+} as any)
+const InternalAdminCountriesRoute = InternalAdminCountriesRouteImport.update({
+  id: '/countries',
+  path: '/countries',
+  getParentRoute: () => InternalAdminRoute,
+} as any)
+const InternalAdminDegreeLevelsRoute =
+  InternalAdminDegreeLevelsRouteImport.update({
+    id: '/degree-levels',
+    path: '/degree-levels',
+    getParentRoute: () => InternalAdminRoute,
+  } as any)
+const InternalAdminFieldsOfStudyRoute =
+  InternalAdminFieldsOfStudyRouteImport.update({
+    id: '/fields-of-study',
+    path: '/fields-of-study',
+    getParentRoute: () => InternalAdminRoute,
+  } as any)
+const InternalAdminLoginRoute = InternalAdminLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => InternalAdminRoute,
+} as any)
+const InternalAdminMediaRoute = InternalAdminMediaRouteImport.update({
+  id: '/media',
+  path: '/media',
+  getParentRoute: () => InternalAdminRoute,
+} as any)
+const InternalAdminMfaRoute = InternalAdminMfaRouteImport.update({
+  id: '/mfa',
+  path: '/mfa',
+  getParentRoute: () => InternalAdminRoute,
+} as any)
+const InternalAdminNewslettersRoute =
+  InternalAdminNewslettersRouteImport.update({
+    id: '/newsletters',
+    path: '/newsletters',
+    getParentRoute: () => InternalAdminRoute,
+  } as any)
+const InternalAdminOpportunitiesRoute =
+  InternalAdminOpportunitiesRouteImport.update({
+    id: '/opportunities',
+    path: '/opportunities',
+    getParentRoute: () => InternalAdminRoute,
+  } as any)
+const InternalAdminOrganizationsRoute =
+  InternalAdminOrganizationsRouteImport.update({
+    id: '/organizations',
+    path: '/organizations',
+    getParentRoute: () => InternalAdminRoute,
+  } as any)
+const InternalAdminPagesRoute = InternalAdminPagesRouteImport.update({
+  id: '/pages',
+  path: '/pages',
+  getParentRoute: () => InternalAdminRoute,
+} as any)
+const InternalAdminPartnersRoute = InternalAdminPartnersRouteImport.update({
+  id: '/partners',
+  path: '/partners',
+  getParentRoute: () => InternalAdminRoute,
+} as any)
+const InternalAdminRedirectsRoute = InternalAdminRedirectsRouteImport.update({
+  id: '/redirects',
+  path: '/redirects',
+  getParentRoute: () => InternalAdminRoute,
+} as any)
+const InternalAdminRegionsRoute = InternalAdminRegionsRouteImport.update({
+  id: '/regions',
+  path: '/regions',
+  getParentRoute: () => InternalAdminRoute,
+} as any)
+const InternalAdminReportsRoute = InternalAdminReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => InternalAdminRoute,
+} as any)
+const InternalAdminSeoRoute = InternalAdminSeoRouteImport.update({
+  id: '/seo',
+  path: '/seo',
+  getParentRoute: () => InternalAdminRoute,
+} as any)
+const InternalAdminSettingsRoute = InternalAdminSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => InternalAdminRoute,
+} as any)
+const InternalAdminSubmissionsRoute =
+  InternalAdminSubmissionsRouteImport.update({
+    id: '/submissions',
+    path: '/submissions',
+    getParentRoute: () => InternalAdminRoute,
+  } as any)
+const InternalAdminSubscribersRoute =
+  InternalAdminSubscribersRouteImport.update({
+    id: '/subscribers',
+    path: '/subscribers',
+    getParentRoute: () => InternalAdminRoute,
+  } as any)
+const InternalAdminUsersRoute = InternalAdminUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => InternalAdminRoute,
+} as any)
 const OpportunitySlugRoute = OpportunitySlugRouteImport.update({
   id: '/opportunity/$slug',
   path: '/opportunity/$slug',
@@ -309,10 +349,25 @@ const RegionSlugRoute = RegionSlugRouteImport.update({
   path: '/region/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminMfaRecoveryRoute = ApiAdminMfaRecoveryRouteImport.update({
+  id: '/api/admin/mfa-recovery',
+  path: '/api/admin/mfa-recovery',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthPrecheckRoute = ApiAuthPrecheckRouteImport.update({
+  id: '/api/auth/precheck',
+  path: '/api/auth/precheck',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiCronPublishRoute = ApiCronPublishRouteImport.update({
   id: '/api/cron/publish',
   path: '/api/cron/publish',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ApiHealthDeepRoute = ApiHealthDeepRouteImport.update({
+  id: '/deep',
+  path: '/deep',
+  getParentRoute: () => ApiHealthRoute,
 } as any)
 const ApiNewslettersTestSendRoute = ApiNewslettersTestSendRouteImport.update({
   id: '/api/newsletters/test-send',
@@ -338,7 +393,6 @@ const ApiTurnstileVerifyRoute = ApiTurnstileVerifyRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
-  '/admin': typeof AdminRouteWithChildren
   '/auth': typeof AuthRoute
   '/blog': typeof BlogRouteWithChildren
   '/contact': typeof ContactRoute
@@ -346,46 +400,55 @@ export interface FileRoutesByFullPath {
   '/deadlines': typeof DeadlinesRoute
   '/disclaimer': typeof DisclaimerRoute
   '/feed.xml': typeof FeedDotxmlRoute
+  '/internal-admin': typeof InternalAdminRouteWithChildren
   '/opportunities': typeof OpportunitiesRoute
   '/privacy': typeof PrivacyRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/saved': typeof SavedRoute
+  '/security': typeof SecurityRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/submit': typeof SubmitRoute
   '/subscribe': typeof SubscribeRoute
   '/terms': typeof TermsRoute
   '/unsubscribe': typeof UnsubscribeRoute
-  '/admin/ads': typeof AdminAdsRoute
-  '/admin/analytics': typeof AdminAnalyticsRoute
-  '/admin/audit': typeof AdminAuditRoute
-  '/admin/blog': typeof AdminBlogRoute
-  '/admin/categories': typeof AdminCategoriesRoute
-  '/admin/contact': typeof AdminContactRoute
-  '/admin/countries': typeof AdminCountriesRoute
-  '/admin/degree-levels': typeof AdminDegreeLevelsRoute
-  '/admin/fields-of-study': typeof AdminFieldsOfStudyRoute
-  '/admin/media': typeof AdminMediaRoute
-  '/admin/newsletters': typeof AdminNewslettersRoute
-  '/admin/opportunities': typeof AdminOpportunitiesRoute
-  '/admin/organizations': typeof AdminOrganizationsRoute
-  '/admin/pages': typeof AdminPagesRoute
-  '/admin/partners': typeof AdminPartnersRoute
-  '/admin/redirects': typeof AdminRedirectsRoute
-  '/admin/regions': typeof AdminRegionsRoute
-  '/admin/reports': typeof AdminReportsRoute
-  '/admin/seo': typeof AdminSeoRoute
-  '/admin/settings': typeof AdminSettingsRoute
-  '/admin/submissions': typeof AdminSubmissionsRoute
-  '/admin/subscribers': typeof AdminSubscribersRoute
-  '/admin/users': typeof AdminUsersRoute
+  '/account/login': typeof AccountLoginRoute
+  '/api/health': typeof ApiHealthRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
   '/category/$slug': typeof CategorySlugRoute
   '/country/$slug': typeof CountrySlugRoute
+  '/internal-admin/ads': typeof InternalAdminAdsRoute
+  '/internal-admin/analytics': typeof InternalAdminAnalyticsRoute
+  '/internal-admin/audit': typeof InternalAdminAuditRoute
+  '/internal-admin/blog': typeof InternalAdminBlogRoute
+  '/internal-admin/categories': typeof InternalAdminCategoriesRoute
+  '/internal-admin/contact': typeof InternalAdminContactRoute
+  '/internal-admin/countries': typeof InternalAdminCountriesRoute
+  '/internal-admin/degree-levels': typeof InternalAdminDegreeLevelsRoute
+  '/internal-admin/fields-of-study': typeof InternalAdminFieldsOfStudyRoute
+  '/internal-admin/login': typeof InternalAdminLoginRoute
+  '/internal-admin/media': typeof InternalAdminMediaRoute
+  '/internal-admin/mfa': typeof InternalAdminMfaRoute
+  '/internal-admin/newsletters': typeof InternalAdminNewslettersRoute
+  '/internal-admin/opportunities': typeof InternalAdminOpportunitiesRoute
+  '/internal-admin/organizations': typeof InternalAdminOrganizationsRoute
+  '/internal-admin/pages': typeof InternalAdminPagesRoute
+  '/internal-admin/partners': typeof InternalAdminPartnersRoute
+  '/internal-admin/redirects': typeof InternalAdminRedirectsRoute
+  '/internal-admin/regions': typeof InternalAdminRegionsRoute
+  '/internal-admin/reports': typeof InternalAdminReportsRoute
+  '/internal-admin/seo': typeof InternalAdminSeoRoute
+  '/internal-admin/settings': typeof InternalAdminSettingsRoute
+  '/internal-admin/submissions': typeof InternalAdminSubmissionsRoute
+  '/internal-admin/subscribers': typeof InternalAdminSubscribersRoute
+  '/internal-admin/users': typeof InternalAdminUsersRoute
   '/opportunity/$slug': typeof OpportunitySlugRoute
   '/organization/$slug': typeof OrganizationSlugRoute
   '/region/$slug': typeof RegionSlugRoute
-  '/admin/': typeof AdminIndexRoute
+  '/internal-admin/': typeof InternalAdminIndexRoute
+  '/api/admin/mfa-recovery': typeof ApiAdminMfaRecoveryRoute
+  '/api/auth/precheck': typeof ApiAuthPrecheckRoute
   '/api/cron/publish': typeof ApiCronPublishRoute
+  '/api/health/deep': typeof ApiHealthDeepRoute
   '/api/newsletters/test-send': typeof ApiNewslettersTestSendRoute
   '/api/og/$slug': typeof ApiOgSlugRoute
   '/api/seo/check-links': typeof ApiSeoCheckLinksRoute
@@ -405,42 +468,50 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/saved': typeof SavedRoute
+  '/security': typeof SecurityRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/submit': typeof SubmitRoute
   '/subscribe': typeof SubscribeRoute
   '/terms': typeof TermsRoute
   '/unsubscribe': typeof UnsubscribeRoute
-  '/admin/ads': typeof AdminAdsRoute
-  '/admin/analytics': typeof AdminAnalyticsRoute
-  '/admin/audit': typeof AdminAuditRoute
-  '/admin/blog': typeof AdminBlogRoute
-  '/admin/categories': typeof AdminCategoriesRoute
-  '/admin/contact': typeof AdminContactRoute
-  '/admin/countries': typeof AdminCountriesRoute
-  '/admin/degree-levels': typeof AdminDegreeLevelsRoute
-  '/admin/fields-of-study': typeof AdminFieldsOfStudyRoute
-  '/admin/media': typeof AdminMediaRoute
-  '/admin/newsletters': typeof AdminNewslettersRoute
-  '/admin/opportunities': typeof AdminOpportunitiesRoute
-  '/admin/organizations': typeof AdminOrganizationsRoute
-  '/admin/pages': typeof AdminPagesRoute
-  '/admin/partners': typeof AdminPartnersRoute
-  '/admin/redirects': typeof AdminRedirectsRoute
-  '/admin/regions': typeof AdminRegionsRoute
-  '/admin/reports': typeof AdminReportsRoute
-  '/admin/seo': typeof AdminSeoRoute
-  '/admin/settings': typeof AdminSettingsRoute
-  '/admin/submissions': typeof AdminSubmissionsRoute
-  '/admin/subscribers': typeof AdminSubscribersRoute
-  '/admin/users': typeof AdminUsersRoute
+  '/account/login': typeof AccountLoginRoute
+  '/api/health': typeof ApiHealthRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
   '/category/$slug': typeof CategorySlugRoute
   '/country/$slug': typeof CountrySlugRoute
+  '/internal-admin/ads': typeof InternalAdminAdsRoute
+  '/internal-admin/analytics': typeof InternalAdminAnalyticsRoute
+  '/internal-admin/audit': typeof InternalAdminAuditRoute
+  '/internal-admin/blog': typeof InternalAdminBlogRoute
+  '/internal-admin/categories': typeof InternalAdminCategoriesRoute
+  '/internal-admin/contact': typeof InternalAdminContactRoute
+  '/internal-admin/countries': typeof InternalAdminCountriesRoute
+  '/internal-admin/degree-levels': typeof InternalAdminDegreeLevelsRoute
+  '/internal-admin/fields-of-study': typeof InternalAdminFieldsOfStudyRoute
+  '/internal-admin/login': typeof InternalAdminLoginRoute
+  '/internal-admin/media': typeof InternalAdminMediaRoute
+  '/internal-admin/mfa': typeof InternalAdminMfaRoute
+  '/internal-admin/newsletters': typeof InternalAdminNewslettersRoute
+  '/internal-admin/opportunities': typeof InternalAdminOpportunitiesRoute
+  '/internal-admin/organizations': typeof InternalAdminOrganizationsRoute
+  '/internal-admin/pages': typeof InternalAdminPagesRoute
+  '/internal-admin/partners': typeof InternalAdminPartnersRoute
+  '/internal-admin/redirects': typeof InternalAdminRedirectsRoute
+  '/internal-admin/regions': typeof InternalAdminRegionsRoute
+  '/internal-admin/reports': typeof InternalAdminReportsRoute
+  '/internal-admin/seo': typeof InternalAdminSeoRoute
+  '/internal-admin/settings': typeof InternalAdminSettingsRoute
+  '/internal-admin/submissions': typeof InternalAdminSubmissionsRoute
+  '/internal-admin/subscribers': typeof InternalAdminSubscribersRoute
+  '/internal-admin/users': typeof InternalAdminUsersRoute
   '/opportunity/$slug': typeof OpportunitySlugRoute
   '/organization/$slug': typeof OrganizationSlugRoute
   '/region/$slug': typeof RegionSlugRoute
-  '/admin': typeof AdminIndexRoute
+  '/internal-admin': typeof InternalAdminIndexRoute
+  '/api/admin/mfa-recovery': typeof ApiAdminMfaRecoveryRoute
+  '/api/auth/precheck': typeof ApiAuthPrecheckRoute
   '/api/cron/publish': typeof ApiCronPublishRoute
+  '/api/health/deep': typeof ApiHealthDeepRoute
   '/api/newsletters/test-send': typeof ApiNewslettersTestSendRoute
   '/api/og/$slug': typeof ApiOgSlugRoute
   '/api/seo/check-links': typeof ApiSeoCheckLinksRoute
@@ -450,7 +521,6 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
-  '/admin': typeof AdminRouteWithChildren
   '/auth': typeof AuthRoute
   '/blog': typeof BlogRouteWithChildren
   '/contact': typeof ContactRoute
@@ -458,46 +528,55 @@ export interface FileRoutesById {
   '/deadlines': typeof DeadlinesRoute
   '/disclaimer': typeof DisclaimerRoute
   '/feed.xml': typeof FeedDotxmlRoute
+  '/internal-admin': typeof InternalAdminRouteWithChildren
   '/opportunities': typeof OpportunitiesRoute
   '/privacy': typeof PrivacyRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/saved': typeof SavedRoute
+  '/security': typeof SecurityRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/submit': typeof SubmitRoute
   '/subscribe': typeof SubscribeRoute
   '/terms': typeof TermsRoute
   '/unsubscribe': typeof UnsubscribeRoute
-  '/admin/ads': typeof AdminAdsRoute
-  '/admin/analytics': typeof AdminAnalyticsRoute
-  '/admin/audit': typeof AdminAuditRoute
-  '/admin/blog': typeof AdminBlogRoute
-  '/admin/categories': typeof AdminCategoriesRoute
-  '/admin/contact': typeof AdminContactRoute
-  '/admin/countries': typeof AdminCountriesRoute
-  '/admin/degree-levels': typeof AdminDegreeLevelsRoute
-  '/admin/fields-of-study': typeof AdminFieldsOfStudyRoute
-  '/admin/media': typeof AdminMediaRoute
-  '/admin/newsletters': typeof AdminNewslettersRoute
-  '/admin/opportunities': typeof AdminOpportunitiesRoute
-  '/admin/organizations': typeof AdminOrganizationsRoute
-  '/admin/pages': typeof AdminPagesRoute
-  '/admin/partners': typeof AdminPartnersRoute
-  '/admin/redirects': typeof AdminRedirectsRoute
-  '/admin/regions': typeof AdminRegionsRoute
-  '/admin/reports': typeof AdminReportsRoute
-  '/admin/seo': typeof AdminSeoRoute
-  '/admin/settings': typeof AdminSettingsRoute
-  '/admin/submissions': typeof AdminSubmissionsRoute
-  '/admin/subscribers': typeof AdminSubscribersRoute
-  '/admin/users': typeof AdminUsersRoute
+  '/account/login': typeof AccountLoginRoute
+  '/api/health': typeof ApiHealthRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
   '/category/$slug': typeof CategorySlugRoute
   '/country/$slug': typeof CountrySlugRoute
+  '/internal-admin/ads': typeof InternalAdminAdsRoute
+  '/internal-admin/analytics': typeof InternalAdminAnalyticsRoute
+  '/internal-admin/audit': typeof InternalAdminAuditRoute
+  '/internal-admin/blog': typeof InternalAdminBlogRoute
+  '/internal-admin/categories': typeof InternalAdminCategoriesRoute
+  '/internal-admin/contact': typeof InternalAdminContactRoute
+  '/internal-admin/countries': typeof InternalAdminCountriesRoute
+  '/internal-admin/degree-levels': typeof InternalAdminDegreeLevelsRoute
+  '/internal-admin/fields-of-study': typeof InternalAdminFieldsOfStudyRoute
+  '/internal-admin/login': typeof InternalAdminLoginRoute
+  '/internal-admin/media': typeof InternalAdminMediaRoute
+  '/internal-admin/mfa': typeof InternalAdminMfaRoute
+  '/internal-admin/newsletters': typeof InternalAdminNewslettersRoute
+  '/internal-admin/opportunities': typeof InternalAdminOpportunitiesRoute
+  '/internal-admin/organizations': typeof InternalAdminOrganizationsRoute
+  '/internal-admin/pages': typeof InternalAdminPagesRoute
+  '/internal-admin/partners': typeof InternalAdminPartnersRoute
+  '/internal-admin/redirects': typeof InternalAdminRedirectsRoute
+  '/internal-admin/regions': typeof InternalAdminRegionsRoute
+  '/internal-admin/reports': typeof InternalAdminReportsRoute
+  '/internal-admin/seo': typeof InternalAdminSeoRoute
+  '/internal-admin/settings': typeof InternalAdminSettingsRoute
+  '/internal-admin/submissions': typeof InternalAdminSubmissionsRoute
+  '/internal-admin/subscribers': typeof InternalAdminSubscribersRoute
+  '/internal-admin/users': typeof InternalAdminUsersRoute
   '/opportunity/$slug': typeof OpportunitySlugRoute
   '/organization/$slug': typeof OrganizationSlugRoute
   '/region/$slug': typeof RegionSlugRoute
-  '/admin/': typeof AdminIndexRoute
+  '/internal-admin/': typeof InternalAdminIndexRoute
+  '/api/admin/mfa-recovery': typeof ApiAdminMfaRecoveryRoute
+  '/api/auth/precheck': typeof ApiAuthPrecheckRoute
   '/api/cron/publish': typeof ApiCronPublishRoute
+  '/api/health/deep': typeof ApiHealthDeepRoute
   '/api/newsletters/test-send': typeof ApiNewslettersTestSendRoute
   '/api/og/$slug': typeof ApiOgSlugRoute
   '/api/seo/check-links': typeof ApiSeoCheckLinksRoute
@@ -508,7 +587,6 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/about'
-    | '/admin'
     | '/auth'
     | '/blog'
     | '/contact'
@@ -516,46 +594,55 @@ export interface FileRouteTypes {
     | '/deadlines'
     | '/disclaimer'
     | '/feed.xml'
+    | '/internal-admin'
     | '/opportunities'
     | '/privacy'
     | '/robots.txt'
     | '/saved'
+    | '/security'
     | '/sitemap.xml'
     | '/submit'
     | '/subscribe'
     | '/terms'
     | '/unsubscribe'
-    | '/admin/ads'
-    | '/admin/analytics'
-    | '/admin/audit'
-    | '/admin/blog'
-    | '/admin/categories'
-    | '/admin/contact'
-    | '/admin/countries'
-    | '/admin/degree-levels'
-    | '/admin/fields-of-study'
-    | '/admin/media'
-    | '/admin/newsletters'
-    | '/admin/opportunities'
-    | '/admin/organizations'
-    | '/admin/pages'
-    | '/admin/partners'
-    | '/admin/redirects'
-    | '/admin/regions'
-    | '/admin/reports'
-    | '/admin/seo'
-    | '/admin/settings'
-    | '/admin/submissions'
-    | '/admin/subscribers'
-    | '/admin/users'
+    | '/account/login'
+    | '/api/health'
     | '/blog/$slug'
     | '/category/$slug'
     | '/country/$slug'
+    | '/internal-admin/ads'
+    | '/internal-admin/analytics'
+    | '/internal-admin/audit'
+    | '/internal-admin/blog'
+    | '/internal-admin/categories'
+    | '/internal-admin/contact'
+    | '/internal-admin/countries'
+    | '/internal-admin/degree-levels'
+    | '/internal-admin/fields-of-study'
+    | '/internal-admin/login'
+    | '/internal-admin/media'
+    | '/internal-admin/mfa'
+    | '/internal-admin/newsletters'
+    | '/internal-admin/opportunities'
+    | '/internal-admin/organizations'
+    | '/internal-admin/pages'
+    | '/internal-admin/partners'
+    | '/internal-admin/redirects'
+    | '/internal-admin/regions'
+    | '/internal-admin/reports'
+    | '/internal-admin/seo'
+    | '/internal-admin/settings'
+    | '/internal-admin/submissions'
+    | '/internal-admin/subscribers'
+    | '/internal-admin/users'
     | '/opportunity/$slug'
     | '/organization/$slug'
     | '/region/$slug'
-    | '/admin/'
+    | '/internal-admin/'
+    | '/api/admin/mfa-recovery'
+    | '/api/auth/precheck'
     | '/api/cron/publish'
+    | '/api/health/deep'
     | '/api/newsletters/test-send'
     | '/api/og/$slug'
     | '/api/seo/check-links'
@@ -575,42 +662,50 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/robots.txt'
     | '/saved'
+    | '/security'
     | '/sitemap.xml'
     | '/submit'
     | '/subscribe'
     | '/terms'
     | '/unsubscribe'
-    | '/admin/ads'
-    | '/admin/analytics'
-    | '/admin/audit'
-    | '/admin/blog'
-    | '/admin/categories'
-    | '/admin/contact'
-    | '/admin/countries'
-    | '/admin/degree-levels'
-    | '/admin/fields-of-study'
-    | '/admin/media'
-    | '/admin/newsletters'
-    | '/admin/opportunities'
-    | '/admin/organizations'
-    | '/admin/pages'
-    | '/admin/partners'
-    | '/admin/redirects'
-    | '/admin/regions'
-    | '/admin/reports'
-    | '/admin/seo'
-    | '/admin/settings'
-    | '/admin/submissions'
-    | '/admin/subscribers'
-    | '/admin/users'
+    | '/account/login'
+    | '/api/health'
     | '/blog/$slug'
     | '/category/$slug'
     | '/country/$slug'
+    | '/internal-admin/ads'
+    | '/internal-admin/analytics'
+    | '/internal-admin/audit'
+    | '/internal-admin/blog'
+    | '/internal-admin/categories'
+    | '/internal-admin/contact'
+    | '/internal-admin/countries'
+    | '/internal-admin/degree-levels'
+    | '/internal-admin/fields-of-study'
+    | '/internal-admin/login'
+    | '/internal-admin/media'
+    | '/internal-admin/mfa'
+    | '/internal-admin/newsletters'
+    | '/internal-admin/opportunities'
+    | '/internal-admin/organizations'
+    | '/internal-admin/pages'
+    | '/internal-admin/partners'
+    | '/internal-admin/redirects'
+    | '/internal-admin/regions'
+    | '/internal-admin/reports'
+    | '/internal-admin/seo'
+    | '/internal-admin/settings'
+    | '/internal-admin/submissions'
+    | '/internal-admin/subscribers'
+    | '/internal-admin/users'
     | '/opportunity/$slug'
     | '/organization/$slug'
     | '/region/$slug'
-    | '/admin'
+    | '/internal-admin'
+    | '/api/admin/mfa-recovery'
+    | '/api/auth/precheck'
     | '/api/cron/publish'
+    | '/api/health/deep'
     | '/api/newsletters/test-send'
     | '/api/og/$slug'
     | '/api/seo/check-links'
@@ -619,7 +714,6 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/about'
-    | '/admin'
     | '/auth'
     | '/blog'
     | '/contact'
@@ -627,46 +721,55 @@ export interface FileRouteTypes {
     | '/deadlines'
     | '/disclaimer'
     | '/feed.xml'
+    | '/internal-admin'
     | '/opportunities'
     | '/privacy'
     | '/robots.txt'
     | '/saved'
+    | '/security'
     | '/sitemap.xml'
     | '/submit'
     | '/subscribe'
     | '/terms'
     | '/unsubscribe'
-    | '/admin/ads'
-    | '/admin/analytics'
-    | '/admin/audit'
-    | '/admin/blog'
-    | '/admin/categories'
-    | '/admin/contact'
-    | '/admin/countries'
-    | '/admin/degree-levels'
-    | '/admin/fields-of-study'
-    | '/admin/media'
-    | '/admin/newsletters'
-    | '/admin/opportunities'
-    | '/admin/organizations'
-    | '/admin/pages'
-    | '/admin/partners'
-    | '/admin/redirects'
-    | '/admin/regions'
-    | '/admin/reports'
-    | '/admin/seo'
-    | '/admin/settings'
-    | '/admin/submissions'
-    | '/admin/subscribers'
-    | '/admin/users'
+    | '/account/login'
+    | '/api/health'
     | '/blog/$slug'
     | '/category/$slug'
     | '/country/$slug'
+    | '/internal-admin/ads'
+    | '/internal-admin/analytics'
+    | '/internal-admin/audit'
+    | '/internal-admin/blog'
+    | '/internal-admin/categories'
+    | '/internal-admin/contact'
+    | '/internal-admin/countries'
+    | '/internal-admin/degree-levels'
+    | '/internal-admin/fields-of-study'
+    | '/internal-admin/login'
+    | '/internal-admin/media'
+    | '/internal-admin/mfa'
+    | '/internal-admin/newsletters'
+    | '/internal-admin/opportunities'
+    | '/internal-admin/organizations'
+    | '/internal-admin/pages'
+    | '/internal-admin/partners'
+    | '/internal-admin/redirects'
+    | '/internal-admin/regions'
+    | '/internal-admin/reports'
+    | '/internal-admin/seo'
+    | '/internal-admin/settings'
+    | '/internal-admin/submissions'
+    | '/internal-admin/subscribers'
+    | '/internal-admin/users'
     | '/opportunity/$slug'
     | '/organization/$slug'
     | '/region/$slug'
-    | '/admin/'
+    | '/internal-admin/'
+    | '/api/admin/mfa-recovery'
+    | '/api/auth/precheck'
     | '/api/cron/publish'
+    | '/api/health/deep'
     | '/api/newsletters/test-send'
     | '/api/og/$slug'
     | '/api/seo/check-links'
@@ -676,7 +779,6 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
-  AdminRoute: typeof AdminRouteWithChildren
   AuthRoute: typeof AuthRoute
   BlogRoute: typeof BlogRouteWithChildren
   ContactRoute: typeof ContactRoute
@@ -684,20 +786,26 @@ export interface RootRouteChildren {
   DeadlinesRoute: typeof DeadlinesRoute
   DisclaimerRoute: typeof DisclaimerRoute
   FeedDotxmlRoute: typeof FeedDotxmlRoute
+  InternalAdminRoute: typeof InternalAdminRouteWithChildren
   OpportunitiesRoute: typeof OpportunitiesRoute
   PrivacyRoute: typeof PrivacyRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SavedRoute: typeof SavedRoute
+  SecurityRoute: typeof SecurityRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SubmitRoute: typeof SubmitRoute
   SubscribeRoute: typeof SubscribeRoute
   TermsRoute: typeof TermsRoute
   UnsubscribeRoute: typeof UnsubscribeRoute
+  AccountLoginRoute: typeof AccountLoginRoute
+  ApiHealthRoute: typeof ApiHealthRouteWithChildren
   CategorySlugRoute: typeof CategorySlugRoute
   CountrySlugRoute: typeof CountrySlugRoute
   OpportunitySlugRoute: typeof OpportunitySlugRoute
   OrganizationSlugRoute: typeof OrganizationSlugRoute
   RegionSlugRoute: typeof RegionSlugRoute
+  ApiAdminMfaRecoveryRoute: typeof ApiAdminMfaRecoveryRoute
+  ApiAuthPrecheckRoute: typeof ApiAuthPrecheckRoute
   ApiCronPublishRoute: typeof ApiCronPublishRoute
   ApiNewslettersTestSendRoute: typeof ApiNewslettersTestSendRoute
   ApiOgSlugRoute: typeof ApiOgSlugRoute
@@ -719,13 +827,6 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/about'
       preLoaderRoute: typeof AboutRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin': {
-      id: '/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -777,6 +878,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FeedDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/internal-admin': {
+      id: '/internal-admin'
+      path: '/internal-admin'
+      fullPath: '/internal-admin'
+      preLoaderRoute: typeof InternalAdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/opportunities': {
       id: '/opportunities'
       path: '/opportunities'
@@ -803,6 +911,13 @@ declare module '@tanstack/react-router' {
       path: '/saved'
       fullPath: '/saved'
       preLoaderRoute: typeof SavedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/security': {
+      id: '/security'
+      path: '/security'
+      fullPath: '/security'
+      preLoaderRoute: typeof SecurityRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -840,173 +955,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UnsubscribeRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/': {
-      id: '/admin/'
-      path: '/'
-      fullPath: '/admin/'
-      preLoaderRoute: typeof AdminIndexRouteImport
-      parentRoute: typeof AdminRoute
+    '/account/login': {
+      id: '/account/login'
+      path: '/account/login'
+      fullPath: '/account/login'
+      preLoaderRoute: typeof AccountLoginRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/admin/ads': {
-      id: '/admin/ads'
-      path: '/ads'
-      fullPath: '/admin/ads'
-      preLoaderRoute: typeof AdminAdsRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/analytics': {
-      id: '/admin/analytics'
-      path: '/analytics'
-      fullPath: '/admin/analytics'
-      preLoaderRoute: typeof AdminAnalyticsRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/audit': {
-      id: '/admin/audit'
-      path: '/audit'
-      fullPath: '/admin/audit'
-      preLoaderRoute: typeof AdminAuditRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/blog': {
-      id: '/admin/blog'
-      path: '/blog'
-      fullPath: '/admin/blog'
-      preLoaderRoute: typeof AdminBlogRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/categories': {
-      id: '/admin/categories'
-      path: '/categories'
-      fullPath: '/admin/categories'
-      preLoaderRoute: typeof AdminCategoriesRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/contact': {
-      id: '/admin/contact'
-      path: '/contact'
-      fullPath: '/admin/contact'
-      preLoaderRoute: typeof AdminContactRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/countries': {
-      id: '/admin/countries'
-      path: '/countries'
-      fullPath: '/admin/countries'
-      preLoaderRoute: typeof AdminCountriesRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/degree-levels': {
-      id: '/admin/degree-levels'
-      path: '/degree-levels'
-      fullPath: '/admin/degree-levels'
-      preLoaderRoute: typeof AdminDegreeLevelsRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/fields-of-study': {
-      id: '/admin/fields-of-study'
-      path: '/fields-of-study'
-      fullPath: '/admin/fields-of-study'
-      preLoaderRoute: typeof AdminFieldsOfStudyRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/media': {
-      id: '/admin/media'
-      path: '/media'
-      fullPath: '/admin/media'
-      preLoaderRoute: typeof AdminMediaRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/newsletters': {
-      id: '/admin/newsletters'
-      path: '/newsletters'
-      fullPath: '/admin/newsletters'
-      preLoaderRoute: typeof AdminNewslettersRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/opportunities': {
-      id: '/admin/opportunities'
-      path: '/opportunities'
-      fullPath: '/admin/opportunities'
-      preLoaderRoute: typeof AdminOpportunitiesRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/organizations': {
-      id: '/admin/organizations'
-      path: '/organizations'
-      fullPath: '/admin/organizations'
-      preLoaderRoute: typeof AdminOrganizationsRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/pages': {
-      id: '/admin/pages'
-      path: '/pages'
-      fullPath: '/admin/pages'
-      preLoaderRoute: typeof AdminPagesRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/partners': {
-      id: '/admin/partners'
-      path: '/partners'
-      fullPath: '/admin/partners'
-      preLoaderRoute: typeof AdminPartnersRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/redirects': {
-      id: '/admin/redirects'
-      path: '/redirects'
-      fullPath: '/admin/redirects'
-      preLoaderRoute: typeof AdminRedirectsRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/regions': {
-      id: '/admin/regions'
-      path: '/regions'
-      fullPath: '/admin/regions'
-      preLoaderRoute: typeof AdminRegionsRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/reports': {
-      id: '/admin/reports'
-      path: '/reports'
-      fullPath: '/admin/reports'
-      preLoaderRoute: typeof AdminReportsRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/seo': {
-      id: '/admin/seo'
-      path: '/seo'
-      fullPath: '/admin/seo'
-      preLoaderRoute: typeof AdminSeoRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/settings': {
-      id: '/admin/settings'
-      path: '/settings'
-      fullPath: '/admin/settings'
-      preLoaderRoute: typeof AdminSettingsRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/submissions': {
-      id: '/admin/submissions'
-      path: '/submissions'
-      fullPath: '/admin/submissions'
-      preLoaderRoute: typeof AdminSubmissionsRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/subscribers': {
-      id: '/admin/subscribers'
-      path: '/subscribers'
-      fullPath: '/admin/subscribers'
-      preLoaderRoute: typeof AdminSubscribersRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/users': {
-      id: '/admin/users'
-      path: '/users'
-      fullPath: '/admin/users'
-      preLoaderRoute: typeof AdminUsersRouteImport
-      parentRoute: typeof AdminRoute
+    '/api/health': {
+      id: '/api/health'
+      path: '/api/health'
+      fullPath: '/api/health'
+      preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/blog/$slug': {
       id: '/blog/$slug'
@@ -1029,6 +990,188 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CountrySlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/internal-admin/': {
+      id: '/internal-admin/'
+      path: '/'
+      fullPath: '/internal-admin/'
+      preLoaderRoute: typeof InternalAdminIndexRouteImport
+      parentRoute: typeof InternalAdminRoute
+    }
+    '/internal-admin/ads': {
+      id: '/internal-admin/ads'
+      path: '/ads'
+      fullPath: '/internal-admin/ads'
+      preLoaderRoute: typeof InternalAdminAdsRouteImport
+      parentRoute: typeof InternalAdminRoute
+    }
+    '/internal-admin/analytics': {
+      id: '/internal-admin/analytics'
+      path: '/analytics'
+      fullPath: '/internal-admin/analytics'
+      preLoaderRoute: typeof InternalAdminAnalyticsRouteImport
+      parentRoute: typeof InternalAdminRoute
+    }
+    '/internal-admin/audit': {
+      id: '/internal-admin/audit'
+      path: '/audit'
+      fullPath: '/internal-admin/audit'
+      preLoaderRoute: typeof InternalAdminAuditRouteImport
+      parentRoute: typeof InternalAdminRoute
+    }
+    '/internal-admin/blog': {
+      id: '/internal-admin/blog'
+      path: '/blog'
+      fullPath: '/internal-admin/blog'
+      preLoaderRoute: typeof InternalAdminBlogRouteImport
+      parentRoute: typeof InternalAdminRoute
+    }
+    '/internal-admin/categories': {
+      id: '/internal-admin/categories'
+      path: '/categories'
+      fullPath: '/internal-admin/categories'
+      preLoaderRoute: typeof InternalAdminCategoriesRouteImport
+      parentRoute: typeof InternalAdminRoute
+    }
+    '/internal-admin/contact': {
+      id: '/internal-admin/contact'
+      path: '/contact'
+      fullPath: '/internal-admin/contact'
+      preLoaderRoute: typeof InternalAdminContactRouteImport
+      parentRoute: typeof InternalAdminRoute
+    }
+    '/internal-admin/countries': {
+      id: '/internal-admin/countries'
+      path: '/countries'
+      fullPath: '/internal-admin/countries'
+      preLoaderRoute: typeof InternalAdminCountriesRouteImport
+      parentRoute: typeof InternalAdminRoute
+    }
+    '/internal-admin/degree-levels': {
+      id: '/internal-admin/degree-levels'
+      path: '/degree-levels'
+      fullPath: '/internal-admin/degree-levels'
+      preLoaderRoute: typeof InternalAdminDegreeLevelsRouteImport
+      parentRoute: typeof InternalAdminRoute
+    }
+    '/internal-admin/fields-of-study': {
+      id: '/internal-admin/fields-of-study'
+      path: '/fields-of-study'
+      fullPath: '/internal-admin/fields-of-study'
+      preLoaderRoute: typeof InternalAdminFieldsOfStudyRouteImport
+      parentRoute: typeof InternalAdminRoute
+    }
+    '/internal-admin/login': {
+      id: '/internal-admin/login'
+      path: '/login'
+      fullPath: '/internal-admin/login'
+      preLoaderRoute: typeof InternalAdminLoginRouteImport
+      parentRoute: typeof InternalAdminRoute
+    }
+    '/internal-admin/media': {
+      id: '/internal-admin/media'
+      path: '/media'
+      fullPath: '/internal-admin/media'
+      preLoaderRoute: typeof InternalAdminMediaRouteImport
+      parentRoute: typeof InternalAdminRoute
+    }
+    '/internal-admin/mfa': {
+      id: '/internal-admin/mfa'
+      path: '/mfa'
+      fullPath: '/internal-admin/mfa'
+      preLoaderRoute: typeof InternalAdminMfaRouteImport
+      parentRoute: typeof InternalAdminRoute
+    }
+    '/internal-admin/newsletters': {
+      id: '/internal-admin/newsletters'
+      path: '/newsletters'
+      fullPath: '/internal-admin/newsletters'
+      preLoaderRoute: typeof InternalAdminNewslettersRouteImport
+      parentRoute: typeof InternalAdminRoute
+    }
+    '/internal-admin/opportunities': {
+      id: '/internal-admin/opportunities'
+      path: '/opportunities'
+      fullPath: '/internal-admin/opportunities'
+      preLoaderRoute: typeof InternalAdminOpportunitiesRouteImport
+      parentRoute: typeof InternalAdminRoute
+    }
+    '/internal-admin/organizations': {
+      id: '/internal-admin/organizations'
+      path: '/organizations'
+      fullPath: '/internal-admin/organizations'
+      preLoaderRoute: typeof InternalAdminOrganizationsRouteImport
+      parentRoute: typeof InternalAdminRoute
+    }
+    '/internal-admin/pages': {
+      id: '/internal-admin/pages'
+      path: '/pages'
+      fullPath: '/internal-admin/pages'
+      preLoaderRoute: typeof InternalAdminPagesRouteImport
+      parentRoute: typeof InternalAdminRoute
+    }
+    '/internal-admin/partners': {
+      id: '/internal-admin/partners'
+      path: '/partners'
+      fullPath: '/internal-admin/partners'
+      preLoaderRoute: typeof InternalAdminPartnersRouteImport
+      parentRoute: typeof InternalAdminRoute
+    }
+    '/internal-admin/redirects': {
+      id: '/internal-admin/redirects'
+      path: '/redirects'
+      fullPath: '/internal-admin/redirects'
+      preLoaderRoute: typeof InternalAdminRedirectsRouteImport
+      parentRoute: typeof InternalAdminRoute
+    }
+    '/internal-admin/regions': {
+      id: '/internal-admin/regions'
+      path: '/regions'
+      fullPath: '/internal-admin/regions'
+      preLoaderRoute: typeof InternalAdminRegionsRouteImport
+      parentRoute: typeof InternalAdminRoute
+    }
+    '/internal-admin/reports': {
+      id: '/internal-admin/reports'
+      path: '/reports'
+      fullPath: '/internal-admin/reports'
+      preLoaderRoute: typeof InternalAdminReportsRouteImport
+      parentRoute: typeof InternalAdminRoute
+    }
+    '/internal-admin/seo': {
+      id: '/internal-admin/seo'
+      path: '/seo'
+      fullPath: '/internal-admin/seo'
+      preLoaderRoute: typeof InternalAdminSeoRouteImport
+      parentRoute: typeof InternalAdminRoute
+    }
+    '/internal-admin/settings': {
+      id: '/internal-admin/settings'
+      path: '/settings'
+      fullPath: '/internal-admin/settings'
+      preLoaderRoute: typeof InternalAdminSettingsRouteImport
+      parentRoute: typeof InternalAdminRoute
+    }
+    '/internal-admin/submissions': {
+      id: '/internal-admin/submissions'
+      path: '/submissions'
+      fullPath: '/internal-admin/submissions'
+      preLoaderRoute: typeof InternalAdminSubmissionsRouteImport
+      parentRoute: typeof InternalAdminRoute
+    }
+    '/internal-admin/subscribers': {
+      id: '/internal-admin/subscribers'
+      path: '/subscribers'
+      fullPath: '/internal-admin/subscribers'
+      preLoaderRoute: typeof InternalAdminSubscribersRouteImport
+      parentRoute: typeof InternalAdminRoute
+    }
+    '/internal-admin/users': {
+      id: '/internal-admin/users'
+      path: '/users'
+      fullPath: '/internal-admin/users'
+      preLoaderRoute: typeof InternalAdminUsersRouteImport
+      parentRoute: typeof InternalAdminRoute
+    }
     '/opportunity/$slug': {
       id: '/opportunity/$slug'
       path: '/opportunity/$slug'
@@ -1050,12 +1193,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegionSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin/mfa-recovery': {
+      id: '/api/admin/mfa-recovery'
+      path: '/api/admin/mfa-recovery'
+      fullPath: '/api/admin/mfa-recovery'
+      preLoaderRoute: typeof ApiAdminMfaRecoveryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/precheck': {
+      id: '/api/auth/precheck'
+      path: '/api/auth/precheck'
+      fullPath: '/api/auth/precheck'
+      preLoaderRoute: typeof ApiAuthPrecheckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/cron/publish': {
       id: '/api/cron/publish'
       path: '/api/cron/publish'
       fullPath: '/api/cron/publish'
       preLoaderRoute: typeof ApiCronPublishRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/health/deep': {
+      id: '/api/health/deep'
+      path: '/deep'
+      fullPath: '/api/health/deep'
+      preLoaderRoute: typeof ApiHealthDeepRouteImport
+      parentRoute: typeof ApiHealthRoute
     }
     '/api/newsletters/test-send': {
       id: '/api/newsletters/test-send'
@@ -1088,62 +1252,6 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AdminRouteChildren {
-  AdminAdsRoute: typeof AdminAdsRoute
-  AdminAnalyticsRoute: typeof AdminAnalyticsRoute
-  AdminAuditRoute: typeof AdminAuditRoute
-  AdminBlogRoute: typeof AdminBlogRoute
-  AdminCategoriesRoute: typeof AdminCategoriesRoute
-  AdminContactRoute: typeof AdminContactRoute
-  AdminCountriesRoute: typeof AdminCountriesRoute
-  AdminDegreeLevelsRoute: typeof AdminDegreeLevelsRoute
-  AdminFieldsOfStudyRoute: typeof AdminFieldsOfStudyRoute
-  AdminMediaRoute: typeof AdminMediaRoute
-  AdminNewslettersRoute: typeof AdminNewslettersRoute
-  AdminOpportunitiesRoute: typeof AdminOpportunitiesRoute
-  AdminOrganizationsRoute: typeof AdminOrganizationsRoute
-  AdminPagesRoute: typeof AdminPagesRoute
-  AdminPartnersRoute: typeof AdminPartnersRoute
-  AdminRedirectsRoute: typeof AdminRedirectsRoute
-  AdminRegionsRoute: typeof AdminRegionsRoute
-  AdminReportsRoute: typeof AdminReportsRoute
-  AdminSeoRoute: typeof AdminSeoRoute
-  AdminSettingsRoute: typeof AdminSettingsRoute
-  AdminSubmissionsRoute: typeof AdminSubmissionsRoute
-  AdminSubscribersRoute: typeof AdminSubscribersRoute
-  AdminUsersRoute: typeof AdminUsersRoute
-  AdminIndexRoute: typeof AdminIndexRoute
-}
-
-const AdminRouteChildren: AdminRouteChildren = {
-  AdminAdsRoute: AdminAdsRoute,
-  AdminAnalyticsRoute: AdminAnalyticsRoute,
-  AdminAuditRoute: AdminAuditRoute,
-  AdminBlogRoute: AdminBlogRoute,
-  AdminCategoriesRoute: AdminCategoriesRoute,
-  AdminContactRoute: AdminContactRoute,
-  AdminCountriesRoute: AdminCountriesRoute,
-  AdminDegreeLevelsRoute: AdminDegreeLevelsRoute,
-  AdminFieldsOfStudyRoute: AdminFieldsOfStudyRoute,
-  AdminMediaRoute: AdminMediaRoute,
-  AdminNewslettersRoute: AdminNewslettersRoute,
-  AdminOpportunitiesRoute: AdminOpportunitiesRoute,
-  AdminOrganizationsRoute: AdminOrganizationsRoute,
-  AdminPagesRoute: AdminPagesRoute,
-  AdminPartnersRoute: AdminPartnersRoute,
-  AdminRedirectsRoute: AdminRedirectsRoute,
-  AdminRegionsRoute: AdminRegionsRoute,
-  AdminReportsRoute: AdminReportsRoute,
-  AdminSeoRoute: AdminSeoRoute,
-  AdminSettingsRoute: AdminSettingsRoute,
-  AdminSubmissionsRoute: AdminSubmissionsRoute,
-  AdminSubscribersRoute: AdminSubscribersRoute,
-  AdminUsersRoute: AdminUsersRoute,
-  AdminIndexRoute: AdminIndexRoute,
-}
-
-const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
-
 interface BlogRouteChildren {
   BlogSlugRoute: typeof BlogSlugRoute
 }
@@ -1154,10 +1262,83 @@ const BlogRouteChildren: BlogRouteChildren = {
 
 const BlogRouteWithChildren = BlogRoute._addFileChildren(BlogRouteChildren)
 
+interface InternalAdminRouteChildren {
+  InternalAdminAdsRoute: typeof InternalAdminAdsRoute
+  InternalAdminAnalyticsRoute: typeof InternalAdminAnalyticsRoute
+  InternalAdminAuditRoute: typeof InternalAdminAuditRoute
+  InternalAdminBlogRoute: typeof InternalAdminBlogRoute
+  InternalAdminCategoriesRoute: typeof InternalAdminCategoriesRoute
+  InternalAdminContactRoute: typeof InternalAdminContactRoute
+  InternalAdminCountriesRoute: typeof InternalAdminCountriesRoute
+  InternalAdminDegreeLevelsRoute: typeof InternalAdminDegreeLevelsRoute
+  InternalAdminFieldsOfStudyRoute: typeof InternalAdminFieldsOfStudyRoute
+  InternalAdminLoginRoute: typeof InternalAdminLoginRoute
+  InternalAdminMediaRoute: typeof InternalAdminMediaRoute
+  InternalAdminMfaRoute: typeof InternalAdminMfaRoute
+  InternalAdminNewslettersRoute: typeof InternalAdminNewslettersRoute
+  InternalAdminOpportunitiesRoute: typeof InternalAdminOpportunitiesRoute
+  InternalAdminOrganizationsRoute: typeof InternalAdminOrganizationsRoute
+  InternalAdminPagesRoute: typeof InternalAdminPagesRoute
+  InternalAdminPartnersRoute: typeof InternalAdminPartnersRoute
+  InternalAdminRedirectsRoute: typeof InternalAdminRedirectsRoute
+  InternalAdminRegionsRoute: typeof InternalAdminRegionsRoute
+  InternalAdminReportsRoute: typeof InternalAdminReportsRoute
+  InternalAdminSeoRoute: typeof InternalAdminSeoRoute
+  InternalAdminSettingsRoute: typeof InternalAdminSettingsRoute
+  InternalAdminSubmissionsRoute: typeof InternalAdminSubmissionsRoute
+  InternalAdminSubscribersRoute: typeof InternalAdminSubscribersRoute
+  InternalAdminUsersRoute: typeof InternalAdminUsersRoute
+  InternalAdminIndexRoute: typeof InternalAdminIndexRoute
+}
+
+const InternalAdminRouteChildren: InternalAdminRouteChildren = {
+  InternalAdminAdsRoute: InternalAdminAdsRoute,
+  InternalAdminAnalyticsRoute: InternalAdminAnalyticsRoute,
+  InternalAdminAuditRoute: InternalAdminAuditRoute,
+  InternalAdminBlogRoute: InternalAdminBlogRoute,
+  InternalAdminCategoriesRoute: InternalAdminCategoriesRoute,
+  InternalAdminContactRoute: InternalAdminContactRoute,
+  InternalAdminCountriesRoute: InternalAdminCountriesRoute,
+  InternalAdminDegreeLevelsRoute: InternalAdminDegreeLevelsRoute,
+  InternalAdminFieldsOfStudyRoute: InternalAdminFieldsOfStudyRoute,
+  InternalAdminLoginRoute: InternalAdminLoginRoute,
+  InternalAdminMediaRoute: InternalAdminMediaRoute,
+  InternalAdminMfaRoute: InternalAdminMfaRoute,
+  InternalAdminNewslettersRoute: InternalAdminNewslettersRoute,
+  InternalAdminOpportunitiesRoute: InternalAdminOpportunitiesRoute,
+  InternalAdminOrganizationsRoute: InternalAdminOrganizationsRoute,
+  InternalAdminPagesRoute: InternalAdminPagesRoute,
+  InternalAdminPartnersRoute: InternalAdminPartnersRoute,
+  InternalAdminRedirectsRoute: InternalAdminRedirectsRoute,
+  InternalAdminRegionsRoute: InternalAdminRegionsRoute,
+  InternalAdminReportsRoute: InternalAdminReportsRoute,
+  InternalAdminSeoRoute: InternalAdminSeoRoute,
+  InternalAdminSettingsRoute: InternalAdminSettingsRoute,
+  InternalAdminSubmissionsRoute: InternalAdminSubmissionsRoute,
+  InternalAdminSubscribersRoute: InternalAdminSubscribersRoute,
+  InternalAdminUsersRoute: InternalAdminUsersRoute,
+  InternalAdminIndexRoute: InternalAdminIndexRoute,
+}
+
+const InternalAdminRouteWithChildren = InternalAdminRoute._addFileChildren(
+  InternalAdminRouteChildren,
+)
+
+interface ApiHealthRouteChildren {
+  ApiHealthDeepRoute: typeof ApiHealthDeepRoute
+}
+
+const ApiHealthRouteChildren: ApiHealthRouteChildren = {
+  ApiHealthDeepRoute: ApiHealthDeepRoute,
+}
+
+const ApiHealthRouteWithChildren = ApiHealthRoute._addFileChildren(
+  ApiHealthRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
-  AdminRoute: AdminRouteWithChildren,
   AuthRoute: AuthRoute,
   BlogRoute: BlogRouteWithChildren,
   ContactRoute: ContactRoute,
@@ -1165,20 +1346,26 @@ const rootRouteChildren: RootRouteChildren = {
   DeadlinesRoute: DeadlinesRoute,
   DisclaimerRoute: DisclaimerRoute,
   FeedDotxmlRoute: FeedDotxmlRoute,
+  InternalAdminRoute: InternalAdminRouteWithChildren,
   OpportunitiesRoute: OpportunitiesRoute,
   PrivacyRoute: PrivacyRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SavedRoute: SavedRoute,
+  SecurityRoute: SecurityRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SubmitRoute: SubmitRoute,
   SubscribeRoute: SubscribeRoute,
   TermsRoute: TermsRoute,
   UnsubscribeRoute: UnsubscribeRoute,
+  AccountLoginRoute: AccountLoginRoute,
+  ApiHealthRoute: ApiHealthRouteWithChildren,
   CategorySlugRoute: CategorySlugRoute,
   CountrySlugRoute: CountrySlugRoute,
   OpportunitySlugRoute: OpportunitySlugRoute,
   OrganizationSlugRoute: OrganizationSlugRoute,
   RegionSlugRoute: RegionSlugRoute,
+  ApiAdminMfaRecoveryRoute: ApiAdminMfaRecoveryRoute,
+  ApiAuthPrecheckRoute: ApiAuthPrecheckRoute,
   ApiCronPublishRoute: ApiCronPublishRoute,
   ApiNewslettersTestSendRoute: ApiNewslettersTestSendRoute,
   ApiOgSlugRoute: ApiOgSlugRoute,
@@ -1188,3 +1375,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

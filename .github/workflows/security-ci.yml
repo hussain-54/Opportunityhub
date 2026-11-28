@@ -1,0 +1,31 @@
+name: Security CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - name: Fail if service role leaked into source
+        run: |
+          if grep -R --include='*.ts' --include='*.tsx' --include='*.js' --include='*.mjs' -E 'eyJhbGciOi' src scripts 2>/dev/null; then
+            echo "Possible JWT/service material in source"
+            exit 1
+          fi
+          if grep -R --include='*.ts' --include='*.tsx' -E 'VITE_.*ADMIN_BASE_PATH|ADMIN_BASE_PATH\s*=' src | grep -v admin-path | grep -v env.ts | grep -v '.example'; then
+            echo "ADMIN_BASE_PATH must not be baked into client env"
+            exit 1
+          fi
+      - name: npm audit (high+)
+        run: npm audit --omit=dev --audit-level=high || true

@@ -1,4 +1,3 @@
-import { useNavigate } from "@tanstack/react-router";
 import {
   CommandDialog,
   CommandEmpty,
@@ -8,45 +7,45 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
+import { publicAdminHref } from "@/lib/admin-base-context";
 
 type AdminCommandMenuProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  adminBase: string;
 };
 
 const NAV = [
-  { to: "/admin", label: "Dashboard" },
-  { to: "/admin/analytics", label: "Analytics" },
-  { to: "/admin/opportunities", label: "Opportunities" },
-  { to: "/admin/submissions", label: "Submissions" },
-  { to: "/admin/reports", label: "Reports" },
-  { to: "/admin/media", label: "Media" },
-  { to: "/admin/categories", label: "Categories" },
-  { to: "/admin/regions", label: "Regions" },
-  { to: "/admin/countries", label: "Countries" },
-  { to: "/admin/degree-levels", label: "Degree levels" },
-  { to: "/admin/fields-of-study", label: "Fields of study" },
-  { to: "/admin/subscribers", label: "Subscribers" },
-  { to: "/admin/newsletters", label: "Newsletters" },
-  { to: "/admin/ads", label: "Ads" },
-  { to: "/admin/partners", label: "Partners" },
-  { to: "/admin/organizations", label: "Organizations" },
-  { to: "/admin/pages", label: "Pages" },
-  { to: "/admin/redirects", label: "Redirects" },
-  { to: "/admin/seo", label: "SEO" },
-  { to: "/admin/users", label: "Users" },
-  { to: "/admin/contact", label: "Contact" },
-  { to: "/admin/settings", label: "Settings" },
-  { to: "/admin/audit", label: "Audit log" },
-  { to: "/admin/blog", label: "Journal" },
+  { path: "", label: "Dashboard" },
+  { path: "analytics", label: "Analytics" },
+  { path: "opportunities", label: "Opportunities" },
+  { path: "submissions", label: "Submissions" },
+  { path: "reports", label: "Reports" },
+  { path: "media", label: "Media" },
+  { path: "categories", label: "Categories" },
+  { path: "regions", label: "Regions" },
+  { path: "countries", label: "Countries" },
+  { path: "degree-levels", label: "Degree levels" },
+  { path: "fields-of-study", label: "Fields of study" },
+  { path: "subscribers", label: "Subscribers" },
+  { path: "newsletters", label: "Newsletters" },
+  { path: "ads", label: "Ads" },
+  { path: "partners", label: "Partners" },
+  { path: "organizations", label: "Organizations" },
+  { path: "pages", label: "Pages" },
+  { path: "redirects", label: "Redirects" },
+  { path: "seo", label: "SEO" },
+  { path: "users", label: "Users" },
+  { path: "contact", label: "Contact" },
+  { path: "settings", label: "Settings" },
+  { path: "audit", label: "Audit log" },
+  { path: "blog", label: "Journal" },
 ] as const;
 
-export function AdminCommandMenu({ open, onOpenChange }: AdminCommandMenuProps) {
-  const navigate = useNavigate();
-
-  function go(to: (typeof NAV)[number]["to"]) {
+export function AdminCommandMenu({ open, onOpenChange, adminBase }: AdminCommandMenuProps) {
+  function go(path: string) {
     onOpenChange(false);
-    void navigate({ to });
+    window.location.assign(publicAdminHref(adminBase, path));
   }
 
   return (
@@ -59,10 +58,7 @@ export function AdminCommandMenu({ open, onOpenChange }: AdminCommandMenuProps) 
             value="new opportunity"
             onSelect={() => {
               onOpenChange(false);
-              void navigate({ to: "/admin/opportunities" });
-              window.setTimeout(() => {
-                window.dispatchEvent(new Event("admin:new-opportunity"));
-              }, 50);
+              window.location.assign(publicAdminHref(adminBase, "opportunities") + "?new=1");
             }}
           >
             New opportunity
@@ -71,7 +67,7 @@ export function AdminCommandMenu({ open, onOpenChange }: AdminCommandMenuProps) 
         <CommandSeparator />
         <CommandGroup heading="Navigate">
           {NAV.map((item) => (
-            <CommandItem key={item.to} value={item.label} onSelect={() => go(item.to)}>
+            <CommandItem key={item.path || "home"} value={item.label} onSelect={() => go(item.path)}>
               {item.label}
             </CommandItem>
           ))}

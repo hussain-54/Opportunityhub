@@ -24,9 +24,14 @@ test.describe("FutureBridge smoke", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   });
 
-  test("admin redirects unauthenticated users to auth", async ({ page }) => {
-    await page.goto("/admin");
-    await expect(page).toHaveURL(/\/auth/);
+  test("legacy /admin is not found", async ({ page }) => {
+    const res = await page.goto("/admin");
+    expect(res?.status()).toBe(404);
+  });
+
+  test("legacy /auth redirects to account login", async ({ page }) => {
+    await page.goto("/auth");
+    await expect(page).toHaveURL(/\/account\/login/);
   });
 
   test("robots, sitemap, and rss respond", async ({ request }) => {

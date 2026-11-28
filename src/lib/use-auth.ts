@@ -8,6 +8,7 @@ export type { UserRole };
 export function useAuth() {
   const [session, setSession] = useState<Session | null>(null);
   const [role, setRole] = useState<UserRole | null>(null);
+  const [aal, setAal] = useState<"aal1" | "aal2" | null>(null);
   const [loading, setLoading] = useState(true);
 
   async function loadProfile(userId: string) {
@@ -26,6 +27,19 @@ export function useAuth() {
     setRole(normalizeRole(data?.role));
   }
 
+  async function loadAal() {
+    try {
+      const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (error || !data) {
+        setAal("aal1");
+        return;
+      }
+      setAal(data.currentLevel === "aal2" ? "aal2" : "aal1");
+    } catch {
+      setAal("aal1");
+    }
+  }
+
   useEffect(() => {
     let mounted = true;
 
@@ -37,9 +51,10 @@ export function useAuth() {
       setSession(currentSession);
 
       if (currentSession?.user?.id) {
-        await loadProfile(currentSession.user.id);
+        await Promise.all([loadProfile(currentSession.user.id), loadAal()]);
       } else {
         setRole(null);
+        setAal(null);
       }
 
       if (mounted) setLoading(false);
@@ -50,9 +65,11 @@ export function useAuth() {
     const { data: sub } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession ?? null);
       if (nextSession?.user?.id) {
-        loadProfile(nextSession.user.id);
+        void loadProfile(nextSession.user.id);
+        void loadAal();
       } else {
         setRole(null);
+        setAal(null);
       }
     });
 
@@ -69,6 +86,7 @@ export function useAuth() {
     user: session?.user ?? null,
     email,
     role,
+    aal,
     loading,
     isAdmin: isAdminRole(role),
     isStaff: isStaffRole(role),

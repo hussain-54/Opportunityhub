@@ -40,3 +40,17 @@ export function withSecurityHeaders(response: Response): Response {
     headers,
   });
 }
+
+/** Extra headers for admin console responses. */
+export function withAdminSecurityHeaders(response: Response): Response {
+  const headers = new Headers(response.headers);
+  applySecurityHeaders(headers);
+  headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+  headers.set("Cache-Control", "no-store, max-age=0");
+  headers.set("Pragma", "no-cache");
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
