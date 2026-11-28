@@ -20,6 +20,7 @@ import { Route as DeadlinesRouteImport } from './routes/deadlines'
 import { Route as DisclaimerRouteImport } from './routes/disclaimer'
 import { Route as OpportunitiesRouteImport } from './routes/opportunities'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SavedRouteImport } from './routes/saved'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SubmitRouteImport } from './routes/submit'
@@ -27,15 +28,22 @@ import { Route as SubscribeRouteImport } from './routes/subscribe'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as UnsubscribeRouteImport } from './routes/unsubscribe'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminAdsRouteImport } from './routes/admin.ads'
+import { Route as AdminAuditRouteImport } from './routes/admin.audit'
 import { Route as AdminBlogRouteImport } from './routes/admin.blog'
 import { Route as AdminCategoriesRouteImport } from './routes/admin.categories'
+import { Route as AdminContactRouteImport } from './routes/admin.contact'
 import { Route as AdminCountriesRouteImport } from './routes/admin.countries'
 import { Route as AdminDegreeLevelsRouteImport } from './routes/admin.degree-levels'
 import { Route as AdminFieldsOfStudyRouteImport } from './routes/admin.fields-of-study'
 import { Route as AdminMediaRouteImport } from './routes/admin.media'
+import { Route as AdminNewslettersRouteImport } from './routes/admin.newsletters'
 import { Route as AdminOpportunitiesRouteImport } from './routes/admin.opportunities'
+import { Route as AdminPartnersRouteImport } from './routes/admin.partners'
+import { Route as AdminRedirectsRouteImport } from './routes/admin.redirects'
 import { Route as AdminRegionsRouteImport } from './routes/admin.regions'
 import { Route as AdminReportsRouteImport } from './routes/admin.reports'
+import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminSubmissionsRouteImport } from './routes/admin.submissions'
 import { Route as AdminSubscribersRouteImport } from './routes/admin.subscribers'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
@@ -43,6 +51,8 @@ import { Route as CategorySlugRouteImport } from './routes/category.$slug'
 import { Route as CountrySlugRouteImport } from './routes/country.$slug'
 import { Route as OpportunitySlugRouteImport } from './routes/opportunity.$slug'
 import { Route as RegionSlugRouteImport } from './routes/region.$slug'
+import { Route as ApiCronPublishRouteImport } from './routes/api.cron.publish'
+import { Route as ApiOgSlugRouteImport } from './routes/api.og.$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -99,6 +109,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
   path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SavedRoute = SavedRouteImport.update({
   id: '/saved',
   path: '/saved',
@@ -134,6 +149,16 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminAdsRoute = AdminAdsRouteImport.update({
+  id: '/ads',
+  path: '/ads',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAuditRoute = AdminAuditRouteImport.update({
+  id: '/audit',
+  path: '/audit',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminBlogRoute = AdminBlogRouteImport.update({
   id: '/blog',
   path: '/blog',
@@ -142,6 +167,11 @@ const AdminBlogRoute = AdminBlogRouteImport.update({
 const AdminCategoriesRoute = AdminCategoriesRouteImport.update({
   id: '/categories',
   path: '/categories',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminContactRoute = AdminContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminCountriesRoute = AdminCountriesRouteImport.update({
@@ -164,9 +194,24 @@ const AdminMediaRoute = AdminMediaRouteImport.update({
   path: '/media',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminNewslettersRoute = AdminNewslettersRouteImport.update({
+  id: '/newsletters',
+  path: '/newsletters',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminOpportunitiesRoute = AdminOpportunitiesRouteImport.update({
   id: '/opportunities',
   path: '/opportunities',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPartnersRoute = AdminPartnersRouteImport.update({
+  id: '/partners',
+  path: '/partners',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminRedirectsRoute = AdminRedirectsRouteImport.update({
+  id: '/redirects',
+  path: '/redirects',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminRegionsRoute = AdminRegionsRouteImport.update({
@@ -177,6 +222,11 @@ const AdminRegionsRoute = AdminRegionsRouteImport.update({
 const AdminReportsRoute = AdminReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminSettingsRoute = AdminSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminSubmissionsRoute = AdminSubmissionsRouteImport.update({
@@ -214,6 +264,16 @@ const RegionSlugRoute = RegionSlugRouteImport.update({
   path: '/region/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCronPublishRoute = ApiCronPublishRouteImport.update({
+  id: '/api/cron/publish',
+  path: '/api/cron/publish',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiOgSlugRoute = ApiOgSlugRouteImport.update({
+  id: '/api/og/$slug',
+  path: '/api/og/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -227,21 +287,29 @@ export interface FileRoutesByFullPath {
   '/disclaimer': typeof DisclaimerRoute
   '/opportunities': typeof OpportunitiesRoute
   '/privacy': typeof PrivacyRoute
+  '/robots.txt': typeof RobotsDottxtRoute
   '/saved': typeof SavedRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/submit': typeof SubmitRoute
   '/subscribe': typeof SubscribeRoute
   '/terms': typeof TermsRoute
   '/unsubscribe': typeof UnsubscribeRoute
+  '/admin/ads': typeof AdminAdsRoute
+  '/admin/audit': typeof AdminAuditRoute
   '/admin/blog': typeof AdminBlogRoute
   '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/contact': typeof AdminContactRoute
   '/admin/countries': typeof AdminCountriesRoute
   '/admin/degree-levels': typeof AdminDegreeLevelsRoute
   '/admin/fields-of-study': typeof AdminFieldsOfStudyRoute
   '/admin/media': typeof AdminMediaRoute
+  '/admin/newsletters': typeof AdminNewslettersRoute
   '/admin/opportunities': typeof AdminOpportunitiesRoute
+  '/admin/partners': typeof AdminPartnersRoute
+  '/admin/redirects': typeof AdminRedirectsRoute
   '/admin/regions': typeof AdminRegionsRoute
   '/admin/reports': typeof AdminReportsRoute
+  '/admin/settings': typeof AdminSettingsRoute
   '/admin/submissions': typeof AdminSubmissionsRoute
   '/admin/subscribers': typeof AdminSubscribersRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -250,6 +318,8 @@ export interface FileRoutesByFullPath {
   '/opportunity/$slug': typeof OpportunitySlugRoute
   '/region/$slug': typeof RegionSlugRoute
   '/admin/': typeof AdminIndexRoute
+  '/api/cron/publish': typeof ApiCronPublishRoute
+  '/api/og/$slug': typeof ApiOgSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -262,21 +332,29 @@ export interface FileRoutesByTo {
   '/disclaimer': typeof DisclaimerRoute
   '/opportunities': typeof OpportunitiesRoute
   '/privacy': typeof PrivacyRoute
+  '/robots.txt': typeof RobotsDottxtRoute
   '/saved': typeof SavedRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/submit': typeof SubmitRoute
   '/subscribe': typeof SubscribeRoute
   '/terms': typeof TermsRoute
   '/unsubscribe': typeof UnsubscribeRoute
+  '/admin/ads': typeof AdminAdsRoute
+  '/admin/audit': typeof AdminAuditRoute
   '/admin/blog': typeof AdminBlogRoute
   '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/contact': typeof AdminContactRoute
   '/admin/countries': typeof AdminCountriesRoute
   '/admin/degree-levels': typeof AdminDegreeLevelsRoute
   '/admin/fields-of-study': typeof AdminFieldsOfStudyRoute
   '/admin/media': typeof AdminMediaRoute
+  '/admin/newsletters': typeof AdminNewslettersRoute
   '/admin/opportunities': typeof AdminOpportunitiesRoute
+  '/admin/partners': typeof AdminPartnersRoute
+  '/admin/redirects': typeof AdminRedirectsRoute
   '/admin/regions': typeof AdminRegionsRoute
   '/admin/reports': typeof AdminReportsRoute
+  '/admin/settings': typeof AdminSettingsRoute
   '/admin/submissions': typeof AdminSubmissionsRoute
   '/admin/subscribers': typeof AdminSubscribersRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -285,6 +363,8 @@ export interface FileRoutesByTo {
   '/opportunity/$slug': typeof OpportunitySlugRoute
   '/region/$slug': typeof RegionSlugRoute
   '/admin': typeof AdminIndexRoute
+  '/api/cron/publish': typeof ApiCronPublishRoute
+  '/api/og/$slug': typeof ApiOgSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -299,21 +379,29 @@ export interface FileRoutesById {
   '/disclaimer': typeof DisclaimerRoute
   '/opportunities': typeof OpportunitiesRoute
   '/privacy': typeof PrivacyRoute
+  '/robots.txt': typeof RobotsDottxtRoute
   '/saved': typeof SavedRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/submit': typeof SubmitRoute
   '/subscribe': typeof SubscribeRoute
   '/terms': typeof TermsRoute
   '/unsubscribe': typeof UnsubscribeRoute
+  '/admin/ads': typeof AdminAdsRoute
+  '/admin/audit': typeof AdminAuditRoute
   '/admin/blog': typeof AdminBlogRoute
   '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/contact': typeof AdminContactRoute
   '/admin/countries': typeof AdminCountriesRoute
   '/admin/degree-levels': typeof AdminDegreeLevelsRoute
   '/admin/fields-of-study': typeof AdminFieldsOfStudyRoute
   '/admin/media': typeof AdminMediaRoute
+  '/admin/newsletters': typeof AdminNewslettersRoute
   '/admin/opportunities': typeof AdminOpportunitiesRoute
+  '/admin/partners': typeof AdminPartnersRoute
+  '/admin/redirects': typeof AdminRedirectsRoute
   '/admin/regions': typeof AdminRegionsRoute
   '/admin/reports': typeof AdminReportsRoute
+  '/admin/settings': typeof AdminSettingsRoute
   '/admin/submissions': typeof AdminSubmissionsRoute
   '/admin/subscribers': typeof AdminSubscribersRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -322,6 +410,8 @@ export interface FileRoutesById {
   '/opportunity/$slug': typeof OpportunitySlugRoute
   '/region/$slug': typeof RegionSlugRoute
   '/admin/': typeof AdminIndexRoute
+  '/api/cron/publish': typeof ApiCronPublishRoute
+  '/api/og/$slug': typeof ApiOgSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -337,21 +427,29 @@ export interface FileRouteTypes {
     | '/disclaimer'
     | '/opportunities'
     | '/privacy'
+    | '/robots.txt'
     | '/saved'
     | '/sitemap.xml'
     | '/submit'
     | '/subscribe'
     | '/terms'
     | '/unsubscribe'
+    | '/admin/ads'
+    | '/admin/audit'
     | '/admin/blog'
     | '/admin/categories'
+    | '/admin/contact'
     | '/admin/countries'
     | '/admin/degree-levels'
     | '/admin/fields-of-study'
     | '/admin/media'
+    | '/admin/newsletters'
     | '/admin/opportunities'
+    | '/admin/partners'
+    | '/admin/redirects'
     | '/admin/regions'
     | '/admin/reports'
+    | '/admin/settings'
     | '/admin/submissions'
     | '/admin/subscribers'
     | '/blog/$slug'
@@ -360,6 +458,8 @@ export interface FileRouteTypes {
     | '/opportunity/$slug'
     | '/region/$slug'
     | '/admin/'
+    | '/api/cron/publish'
+    | '/api/og/$slug'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -372,21 +472,29 @@ export interface FileRouteTypes {
     | '/disclaimer'
     | '/opportunities'
     | '/privacy'
+    | '/robots.txt'
     | '/saved'
     | '/sitemap.xml'
     | '/submit'
     | '/subscribe'
     | '/terms'
     | '/unsubscribe'
+    | '/admin/ads'
+    | '/admin/audit'
     | '/admin/blog'
     | '/admin/categories'
+    | '/admin/contact'
     | '/admin/countries'
     | '/admin/degree-levels'
     | '/admin/fields-of-study'
     | '/admin/media'
+    | '/admin/newsletters'
     | '/admin/opportunities'
+    | '/admin/partners'
+    | '/admin/redirects'
     | '/admin/regions'
     | '/admin/reports'
+    | '/admin/settings'
     | '/admin/submissions'
     | '/admin/subscribers'
     | '/blog/$slug'
@@ -395,6 +503,8 @@ export interface FileRouteTypes {
     | '/opportunity/$slug'
     | '/region/$slug'
     | '/admin'
+    | '/api/cron/publish'
+    | '/api/og/$slug'
   id:
     | '__root__'
     | '/'
@@ -408,21 +518,29 @@ export interface FileRouteTypes {
     | '/disclaimer'
     | '/opportunities'
     | '/privacy'
+    | '/robots.txt'
     | '/saved'
     | '/sitemap.xml'
     | '/submit'
     | '/subscribe'
     | '/terms'
     | '/unsubscribe'
+    | '/admin/ads'
+    | '/admin/audit'
     | '/admin/blog'
     | '/admin/categories'
+    | '/admin/contact'
     | '/admin/countries'
     | '/admin/degree-levels'
     | '/admin/fields-of-study'
     | '/admin/media'
+    | '/admin/newsletters'
     | '/admin/opportunities'
+    | '/admin/partners'
+    | '/admin/redirects'
     | '/admin/regions'
     | '/admin/reports'
+    | '/admin/settings'
     | '/admin/submissions'
     | '/admin/subscribers'
     | '/blog/$slug'
@@ -431,6 +549,8 @@ export interface FileRouteTypes {
     | '/opportunity/$slug'
     | '/region/$slug'
     | '/admin/'
+    | '/api/cron/publish'
+    | '/api/og/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -445,6 +565,7 @@ export interface RootRouteChildren {
   DisclaimerRoute: typeof DisclaimerRoute
   OpportunitiesRoute: typeof OpportunitiesRoute
   PrivacyRoute: typeof PrivacyRoute
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
   SavedRoute: typeof SavedRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SubmitRoute: typeof SubmitRoute
@@ -455,6 +576,8 @@ export interface RootRouteChildren {
   CountrySlugRoute: typeof CountrySlugRoute
   OpportunitySlugRoute: typeof OpportunitySlugRoute
   RegionSlugRoute: typeof RegionSlugRoute
+  ApiCronPublishRoute: typeof ApiCronPublishRoute
+  ApiOgSlugRoute: typeof ApiOgSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -536,6 +659,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/saved': {
       id: '/saved'
       path: '/saved'
@@ -585,6 +715,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/ads': {
+      id: '/admin/ads'
+      path: '/ads'
+      fullPath: '/admin/ads'
+      preLoaderRoute: typeof AdminAdsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/audit': {
+      id: '/admin/audit'
+      path: '/audit'
+      fullPath: '/admin/audit'
+      preLoaderRoute: typeof AdminAuditRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/blog': {
       id: '/admin/blog'
       path: '/blog'
@@ -597,6 +741,13 @@ declare module '@tanstack/react-router' {
       path: '/categories'
       fullPath: '/admin/categories'
       preLoaderRoute: typeof AdminCategoriesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/contact': {
+      id: '/admin/contact'
+      path: '/contact'
+      fullPath: '/admin/contact'
+      preLoaderRoute: typeof AdminContactRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/countries': {
@@ -627,11 +778,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminMediaRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/newsletters': {
+      id: '/admin/newsletters'
+      path: '/newsletters'
+      fullPath: '/admin/newsletters'
+      preLoaderRoute: typeof AdminNewslettersRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/opportunities': {
       id: '/admin/opportunities'
       path: '/opportunities'
       fullPath: '/admin/opportunities'
       preLoaderRoute: typeof AdminOpportunitiesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/partners': {
+      id: '/admin/partners'
+      path: '/partners'
+      fullPath: '/admin/partners'
+      preLoaderRoute: typeof AdminPartnersRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/redirects': {
+      id: '/admin/redirects'
+      path: '/redirects'
+      fullPath: '/admin/redirects'
+      preLoaderRoute: typeof AdminRedirectsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/regions': {
@@ -646,6 +818,13 @@ declare module '@tanstack/react-router' {
       path: '/reports'
       fullPath: '/admin/reports'
       preLoaderRoute: typeof AdminReportsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/settings': {
+      id: '/admin/settings'
+      path: '/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AdminSettingsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/submissions': {
@@ -697,34 +876,62 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegionSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/cron/publish': {
+      id: '/api/cron/publish'
+      path: '/api/cron/publish'
+      fullPath: '/api/cron/publish'
+      preLoaderRoute: typeof ApiCronPublishRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/og/$slug': {
+      id: '/api/og/$slug'
+      path: '/api/og/$slug'
+      fullPath: '/api/og/$slug'
+      preLoaderRoute: typeof ApiOgSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 interface AdminRouteChildren {
+  AdminAdsRoute: typeof AdminAdsRoute
+  AdminAuditRoute: typeof AdminAuditRoute
   AdminBlogRoute: typeof AdminBlogRoute
   AdminCategoriesRoute: typeof AdminCategoriesRoute
+  AdminContactRoute: typeof AdminContactRoute
   AdminCountriesRoute: typeof AdminCountriesRoute
   AdminDegreeLevelsRoute: typeof AdminDegreeLevelsRoute
   AdminFieldsOfStudyRoute: typeof AdminFieldsOfStudyRoute
   AdminMediaRoute: typeof AdminMediaRoute
+  AdminNewslettersRoute: typeof AdminNewslettersRoute
   AdminOpportunitiesRoute: typeof AdminOpportunitiesRoute
+  AdminPartnersRoute: typeof AdminPartnersRoute
+  AdminRedirectsRoute: typeof AdminRedirectsRoute
   AdminRegionsRoute: typeof AdminRegionsRoute
   AdminReportsRoute: typeof AdminReportsRoute
+  AdminSettingsRoute: typeof AdminSettingsRoute
   AdminSubmissionsRoute: typeof AdminSubmissionsRoute
   AdminSubscribersRoute: typeof AdminSubscribersRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminAdsRoute: AdminAdsRoute,
+  AdminAuditRoute: AdminAuditRoute,
   AdminBlogRoute: AdminBlogRoute,
   AdminCategoriesRoute: AdminCategoriesRoute,
+  AdminContactRoute: AdminContactRoute,
   AdminCountriesRoute: AdminCountriesRoute,
   AdminDegreeLevelsRoute: AdminDegreeLevelsRoute,
   AdminFieldsOfStudyRoute: AdminFieldsOfStudyRoute,
   AdminMediaRoute: AdminMediaRoute,
+  AdminNewslettersRoute: AdminNewslettersRoute,
   AdminOpportunitiesRoute: AdminOpportunitiesRoute,
+  AdminPartnersRoute: AdminPartnersRoute,
+  AdminRedirectsRoute: AdminRedirectsRoute,
   AdminRegionsRoute: AdminRegionsRoute,
   AdminReportsRoute: AdminReportsRoute,
+  AdminSettingsRoute: AdminSettingsRoute,
   AdminSubmissionsRoute: AdminSubmissionsRoute,
   AdminSubscribersRoute: AdminSubscribersRoute,
   AdminIndexRoute: AdminIndexRoute,
@@ -754,6 +961,7 @@ const rootRouteChildren: RootRouteChildren = {
   DisclaimerRoute: DisclaimerRoute,
   OpportunitiesRoute: OpportunitiesRoute,
   PrivacyRoute: PrivacyRoute,
+  RobotsDottxtRoute: RobotsDottxtRoute,
   SavedRoute: SavedRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SubmitRoute: SubmitRoute,
@@ -764,6 +972,8 @@ const rootRouteChildren: RootRouteChildren = {
   CountrySlugRoute: CountrySlugRoute,
   OpportunitySlugRoute: OpportunitySlugRoute,
   RegionSlugRoute: RegionSlugRoute,
+  ApiCronPublishRoute: ApiCronPublishRoute,
+  ApiOgSlugRoute: ApiOgSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

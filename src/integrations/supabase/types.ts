@@ -734,6 +734,280 @@ export type Database = {
           },
         ]
       }
+      ad_slots: {
+        Row: {
+          clicks: number
+          created_at: string
+          ends_at: string | null
+          html: string | null
+          id: string
+          image_url: string | null
+          impressions: number
+          is_active: boolean
+          placement: string
+          sort_order: number
+          starts_at: string | null
+          target_url: string | null
+          title: string | null
+          updated_at: string
+        }
+        Insert: {
+          clicks?: number
+          created_at?: string
+          ends_at?: string | null
+          html?: string | null
+          id?: string
+          image_url?: string | null
+          impressions?: number
+          is_active?: boolean
+          placement: string
+          sort_order?: number
+          starts_at?: string | null
+          target_url?: string | null
+          title?: string | null
+          updated_at?: string
+        }
+        Update: {
+          clicks?: number
+          created_at?: string
+          ends_at?: string | null
+          html?: string | null
+          id?: string
+          image_url?: string | null
+          impressions?: number
+          is_active?: boolean
+          placement?: string
+          sort_order?: number
+          starts_at?: string | null
+          target_url?: string | null
+          title?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      partners: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          logo_url: string | null
+          name: string
+          sort_order: number
+          website_url: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          logo_url?: string | null
+          name: string
+          sort_order?: number
+          website_url?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          logo_url?: string | null
+          name?: string
+          sort_order?: number
+          website_url?: string | null
+        }
+        Relationships: []
+      }
+      site_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          value: Json
+        }
+        Insert: {
+          key: string
+          updated_at?: string
+          value: Json
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: Json
+        }
+        Relationships: []
+      }
+      redirects: {
+        Row: {
+          created_at: string
+          from_path: string
+          id: string
+          status_code: number
+          to_path: string
+        }
+        Insert: {
+          created_at?: string
+          from_path: string
+          id?: string
+          status_code?: number
+          to_path: string
+        }
+        Update: {
+          created_at?: string
+          from_path?: string
+          id?: string
+          status_code?: number
+          to_path?: string
+        }
+        Relationships: []
+      }
+      audit_logs: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          diff: Json | null
+          entity: string
+          entity_id: string | null
+          id: string
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          diff?: Json | null
+          entity: string
+          entity_id?: string | null
+          id?: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          diff?: Json | null
+          entity?: string
+          entity_id?: string | null
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_logs_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      newsletters: {
+        Row: {
+          content_html: string
+          created_at: string
+          created_by: string | null
+          error_message: string | null
+          id: string
+          preview_text: string | null
+          recipient_count: number
+          scheduled_for: string | null
+          sent_at: string | null
+          status: Database["public"]["Enums"]["newsletter_status"]
+          subject: string
+          updated_at: string
+        }
+        Insert: {
+          content_html?: string
+          created_at?: string
+          created_by?: string | null
+          error_message?: string | null
+          id?: string
+          preview_text?: string | null
+          recipient_count?: number
+          scheduled_for?: string | null
+          sent_at?: string | null
+          status?: Database["public"]["Enums"]["newsletter_status"]
+          subject: string
+          updated_at?: string
+        }
+        Update: {
+          content_html?: string
+          created_at?: string
+          created_by?: string | null
+          error_message?: string | null
+          id?: string
+          preview_text?: string | null
+          recipient_count?: number
+          scheduled_for?: string | null
+          sent_at?: string | null
+          status?: Database["public"]["Enums"]["newsletter_status"]
+          subject?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "newsletters_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contact_messages: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          message: string
+          name: string
+          status: string
+          subject: string | null
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          message: string
+          name: string
+          status?: string
+          subject?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          message?: string
+          name?: string
+          status?: string
+          subject?: string | null
+        }
+        Relationships: []
+      }
+      events: {
+        Row: {
+          created_at: string
+          entity: string | null
+          entity_id: string | null
+          id: number
+          meta: Json | null
+          query: string | null
+          type: string
+        }
+        Insert: {
+          created_at?: string
+          entity?: string | null
+          entity_id?: string | null
+          id?: number
+          meta?: Json | null
+          query?: string | null
+          type: string
+        }
+        Update: {
+          created_at?: string
+          entity?: string | null
+          entity_id?: string | null
+          id?: number
+          meta?: Json | null
+          query?: string | null
+          type?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -741,10 +1015,12 @@ export type Database = {
     Functions: {
       is_admin: { Args: never; Returns: boolean }
       is_staff: { Args: never; Returns: boolean }
+      track_ad: { Args: { p_id: string; p_kind: string }; Returns: undefined }
       unsubscribe_newsletter: { Args: { p_email: string }; Returns: boolean }
     }
     Enums: {
       content_status: "draft" | "in_review" | "scheduled" | "published" | "archived"
+      newsletter_status: "draft" | "scheduled" | "sending" | "sent" | "failed"
       funding_type:
         | "fully_funded"
         | "partially_funded"
@@ -890,6 +1166,7 @@ export const Constants = {
         "self_funded",
         "unspecified",
       ],
+      newsletter_status: ["draft", "scheduled", "sending", "sent", "failed"],
       report_status: ["open", "reviewing", "resolved", "dismissed"],
       user_role: ["super_admin", "admin", "editor", "author", "user"],
     },

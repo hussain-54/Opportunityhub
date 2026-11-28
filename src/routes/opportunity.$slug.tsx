@@ -39,8 +39,14 @@ export const Route = createFileRoute("/opportunity/$slug")({
         { property: "og:description", content: op.excerpt },
         { property: "og:type", content: "article" },
         { property: "og:url", content: absoluteUrl(`/opportunity/${params.slug}`) },
-        { property: "og:image", content: op.image },
-        { name: "twitter:image", content: op.image },
+        {
+          property: "og:image",
+          content: op.image || absoluteUrl(`/api/og/${params.slug}`),
+        },
+        {
+          name: "twitter:image",
+          content: op.image || absoluteUrl(`/api/og/${params.slug}`),
+        },
         { name: "twitter:title", content: op.title },
         { name: "twitter:description", content: op.excerpt },
         ...(cat ? [{ name: "article:section", content: cat.label }] : []),

@@ -37,9 +37,39 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
   });
 }
 
+async function tryRedirect(request: Request): Promise<Response | null> {
+  try {
+    const url = new URL(request.url);
+    if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/admin")) return null;
+    const { getSupabaseEnv, createSupabaseFetch } = await import("./integrations/supabase/fetch");
+    const { createClient } = await import("@supabase/supabase-js");
+    const { url: sbUrl, anonKey } = getSupabaseEnv();
+    if (!sbUrl || !anonKey) return null;
+    const path = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, "") : url.pathname;
+    const supabase = createClient(sbUrl, anonKey, {
+      global: { fetch: createSupabaseFetch(anonKey) },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data } = await supabase
+      .from("redirects")
+      .select("to_path, status_code")
+      .eq("from_path", path)
+      .maybeSingle();
+    if (!data?.to_path) return null;
+    const location = data.to_path.startsWith("http")
+      ? data.to_path
+      : `${url.origin}${data.to_path.startsWith("/") ? data.to_path : `/${data.to_path}`}`;
+    return Response.redirect(location, data.status_code || 301);
+  } catch {
+    return null;
+  }
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      const redirected = await tryRedirect(request);
+      if (redirected) return redirected;
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { FileText, FolderTree, Newspaper, ExternalLink, Inbox, Users, Flag, ImageIcon, Globe2 } from "lucide-react";
+import { FileText, FolderTree, Newspaper, ExternalLink, Inbox, Users, Flag, ImageIcon, Globe2, Mail, Megaphone } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/admin/")({
@@ -17,6 +17,8 @@ function AdminDashboard() {
     openReports: 0,
     media: 0,
     countries: 0,
+    openContact: 0,
+    activeAds: 0,
   });
 
   useEffect(() => {
@@ -32,7 +34,9 @@ function AdminDashboard() {
       supabase.from("reports").select("*", { count: "exact", head: true }).eq("status", "open"),
       supabase.from("media").select("*", { count: "exact", head: true }),
       supabase.from("countries").select("*", { count: "exact", head: true }),
-    ]).then(([o, c, b, s, n, r, m, co]) => {
+      supabase.from("contact_messages").select("*", { count: "exact", head: true }).eq("status", "open"),
+      supabase.from("ad_slots").select("*", { count: "exact", head: true }).eq("is_active", true),
+    ]).then(([o, c, b, s, n, r, m, co, cm, ads]) => {
       setCounts({
         opportunities: o.count ?? 0,
         categories: c.count ?? 0,
@@ -42,6 +46,8 @@ function AdminDashboard() {
         openReports: r.count ?? 0,
         media: m.count ?? 0,
         countries: co.count ?? 0,
+        openContact: cm.count ?? 0,
+        activeAds: ads.count ?? 0,
       });
     });
   }, []);
@@ -50,6 +56,8 @@ function AdminDashboard() {
     { to: "/admin/opportunities", label: "Opportunities", count: counts.opportunities, Icon: FileText },
     { to: "/admin/submissions", label: "Pending submissions", count: counts.pendingSubmissions, Icon: Inbox },
     { to: "/admin/reports", label: "Open reports", count: counts.openReports, Icon: Flag },
+    { to: "/admin/contact", label: "Open contact", count: counts.openContact, Icon: Mail },
+    { to: "/admin/ads", label: "Active ads", count: counts.activeAds, Icon: Megaphone },
     { to: "/admin/media", label: "Media", count: counts.media, Icon: ImageIcon },
     { to: "/admin/countries", label: "Countries", count: counts.countries, Icon: Globe2 },
     { to: "/admin/subscribers", label: "Subscribers", count: counts.subscribers, Icon: Users },

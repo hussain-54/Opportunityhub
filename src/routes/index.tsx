@@ -6,6 +6,7 @@ import { SiteLayout } from "@/components/site/SiteLayout";
 import { OpportunityCard } from "@/components/site/OpportunityCard";
 import { AdSlot } from "@/components/site/AdSlot";
 import { Newsletter } from "@/components/site/Newsletter";
+import { Partners } from "@/components/site/Partners";
 import { listCategories, listOpportunities, listClosingSoon, buildCategoryMap } from "@/lib/content";
 import { listRegions } from "@/lib/taxonomy";
 import type { Category, Opportunity } from "@/data/opportunities";
@@ -351,6 +352,7 @@ function HomePage() {
       </section>
 
       <Newsletter />
+      <Partners />
 
       <section className="container-prose py-16 border-t border-rule">
         <div className="max-w-3xl mx-auto text-center">

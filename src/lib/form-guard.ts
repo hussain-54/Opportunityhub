@@ -34,4 +34,5 @@ export const FORM_KEYS = {
   newsletter: "fb_nl_last",
   submit: "fb_submit_last",
   unsubscribe: "fb_unsub_last",
+  contact: "fb_contact_last",
 } as const;
