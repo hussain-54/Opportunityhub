@@ -2,6 +2,7 @@ import { useState, type ChangeEvent } from "react";
 import { toast } from "sonner";
 import { uploadImage } from "@/lib/admin-utils";
 import { resolveImage } from "@/lib/images";
+import { MediaPickerButton } from "@/components/admin/MediaPicker";
 
 interface Props {
   value: string;
@@ -37,6 +38,7 @@ export function ImageUploader({ value, onChange }: Props) {
           placeholder="https://… or seed filename"
           className="flex-1 min-w-[200px] border border-rule px-3 py-2 outline-none text-sm focus:border-navy"
         />
+        <MediaPickerButton onPick={onChange} />
         <label className="cursor-pointer bg-navy px-4 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-white hover:bg-orange transition-colors">
           {busy ? "Uploading…" : "Upload"}
           <input type="file" accept="image/*" onChange={onFile} disabled={busy} className="hidden" />

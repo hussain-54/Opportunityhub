@@ -56,8 +56,10 @@ import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as CategorySlugRouteImport } from './routes/category.$slug'
 import { Route as CountrySlugRouteImport } from './routes/country.$slug'
 import { Route as OpportunitySlugRouteImport } from './routes/opportunity.$slug'
+import { Route as OrganizationSlugRouteImport } from './routes/organization.$slug'
 import { Route as RegionSlugRouteImport } from './routes/region.$slug'
 import { Route as ApiCronPublishRouteImport } from './routes/api.cron.publish'
+import { Route as ApiNewslettersTestSendRouteImport } from './routes/api.newsletters.test-send'
 import { Route as ApiOgSlugRouteImport } from './routes/api.og.$slug'
 import { Route as ApiSeoCheckLinksRouteImport } from './routes/api.seo.check-links'
 import { Route as ApiTurnstileVerifyRouteImport } from './routes/api.turnstile.verify'
@@ -297,6 +299,11 @@ const OpportunitySlugRoute = OpportunitySlugRouteImport.update({
   path: '/opportunity/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OrganizationSlugRoute = OrganizationSlugRouteImport.update({
+  id: '/organization/$slug',
+  path: '/organization/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RegionSlugRoute = RegionSlugRouteImport.update({
   id: '/region/$slug',
   path: '/region/$slug',
@@ -305,6 +312,11 @@ const RegionSlugRoute = RegionSlugRouteImport.update({
 const ApiCronPublishRoute = ApiCronPublishRouteImport.update({
   id: '/api/cron/publish',
   path: '/api/cron/publish',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiNewslettersTestSendRoute = ApiNewslettersTestSendRouteImport.update({
+  id: '/api/newsletters/test-send',
+  path: '/api/newsletters/test-send',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiOgSlugRoute = ApiOgSlugRouteImport.update({
@@ -370,9 +382,11 @@ export interface FileRoutesByFullPath {
   '/category/$slug': typeof CategorySlugRoute
   '/country/$slug': typeof CountrySlugRoute
   '/opportunity/$slug': typeof OpportunitySlugRoute
+  '/organization/$slug': typeof OrganizationSlugRoute
   '/region/$slug': typeof RegionSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/api/cron/publish': typeof ApiCronPublishRoute
+  '/api/newsletters/test-send': typeof ApiNewslettersTestSendRoute
   '/api/og/$slug': typeof ApiOgSlugRoute
   '/api/seo/check-links': typeof ApiSeoCheckLinksRoute
   '/api/turnstile/verify': typeof ApiTurnstileVerifyRoute
@@ -423,9 +437,11 @@ export interface FileRoutesByTo {
   '/category/$slug': typeof CategorySlugRoute
   '/country/$slug': typeof CountrySlugRoute
   '/opportunity/$slug': typeof OpportunitySlugRoute
+  '/organization/$slug': typeof OrganizationSlugRoute
   '/region/$slug': typeof RegionSlugRoute
   '/admin': typeof AdminIndexRoute
   '/api/cron/publish': typeof ApiCronPublishRoute
+  '/api/newsletters/test-send': typeof ApiNewslettersTestSendRoute
   '/api/og/$slug': typeof ApiOgSlugRoute
   '/api/seo/check-links': typeof ApiSeoCheckLinksRoute
   '/api/turnstile/verify': typeof ApiTurnstileVerifyRoute
@@ -478,9 +494,11 @@ export interface FileRoutesById {
   '/category/$slug': typeof CategorySlugRoute
   '/country/$slug': typeof CountrySlugRoute
   '/opportunity/$slug': typeof OpportunitySlugRoute
+  '/organization/$slug': typeof OrganizationSlugRoute
   '/region/$slug': typeof RegionSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/api/cron/publish': typeof ApiCronPublishRoute
+  '/api/newsletters/test-send': typeof ApiNewslettersTestSendRoute
   '/api/og/$slug': typeof ApiOgSlugRoute
   '/api/seo/check-links': typeof ApiSeoCheckLinksRoute
   '/api/turnstile/verify': typeof ApiTurnstileVerifyRoute
@@ -534,9 +552,11 @@ export interface FileRouteTypes {
     | '/category/$slug'
     | '/country/$slug'
     | '/opportunity/$slug'
+    | '/organization/$slug'
     | '/region/$slug'
     | '/admin/'
     | '/api/cron/publish'
+    | '/api/newsletters/test-send'
     | '/api/og/$slug'
     | '/api/seo/check-links'
     | '/api/turnstile/verify'
@@ -587,9 +607,11 @@ export interface FileRouteTypes {
     | '/category/$slug'
     | '/country/$slug'
     | '/opportunity/$slug'
+    | '/organization/$slug'
     | '/region/$slug'
     | '/admin'
     | '/api/cron/publish'
+    | '/api/newsletters/test-send'
     | '/api/og/$slug'
     | '/api/seo/check-links'
     | '/api/turnstile/verify'
@@ -641,9 +663,11 @@ export interface FileRouteTypes {
     | '/category/$slug'
     | '/country/$slug'
     | '/opportunity/$slug'
+    | '/organization/$slug'
     | '/region/$slug'
     | '/admin/'
     | '/api/cron/publish'
+    | '/api/newsletters/test-send'
     | '/api/og/$slug'
     | '/api/seo/check-links'
     | '/api/turnstile/verify'
@@ -672,8 +696,10 @@ export interface RootRouteChildren {
   CategorySlugRoute: typeof CategorySlugRoute
   CountrySlugRoute: typeof CountrySlugRoute
   OpportunitySlugRoute: typeof OpportunitySlugRoute
+  OrganizationSlugRoute: typeof OrganizationSlugRoute
   RegionSlugRoute: typeof RegionSlugRoute
   ApiCronPublishRoute: typeof ApiCronPublishRoute
+  ApiNewslettersTestSendRoute: typeof ApiNewslettersTestSendRoute
   ApiOgSlugRoute: typeof ApiOgSlugRoute
   ApiSeoCheckLinksRoute: typeof ApiSeoCheckLinksRoute
   ApiTurnstileVerifyRoute: typeof ApiTurnstileVerifyRoute
@@ -1010,6 +1036,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OpportunitySlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/organization/$slug': {
+      id: '/organization/$slug'
+      path: '/organization/$slug'
+      fullPath: '/organization/$slug'
+      preLoaderRoute: typeof OrganizationSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/region/$slug': {
       id: '/region/$slug'
       path: '/region/$slug'
@@ -1022,6 +1055,13 @@ declare module '@tanstack/react-router' {
       path: '/api/cron/publish'
       fullPath: '/api/cron/publish'
       preLoaderRoute: typeof ApiCronPublishRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/newsletters/test-send': {
+      id: '/api/newsletters/test-send'
+      path: '/api/newsletters/test-send'
+      fullPath: '/api/newsletters/test-send'
+      preLoaderRoute: typeof ApiNewslettersTestSendRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/og/$slug': {
@@ -1137,8 +1177,10 @@ const rootRouteChildren: RootRouteChildren = {
   CategorySlugRoute: CategorySlugRoute,
   CountrySlugRoute: CountrySlugRoute,
   OpportunitySlugRoute: OpportunitySlugRoute,
+  OrganizationSlugRoute: OrganizationSlugRoute,
   RegionSlugRoute: RegionSlugRoute,
   ApiCronPublishRoute: ApiCronPublishRoute,
+  ApiNewslettersTestSendRoute: ApiNewslettersTestSendRoute,
   ApiOgSlugRoute: ApiOgSlugRoute,
   ApiSeoCheckLinksRoute: ApiSeoCheckLinksRoute,
   ApiTurnstileVerifyRoute: ApiTurnstileVerifyRoute,
@@ -1146,13 +1188,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

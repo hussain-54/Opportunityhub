@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { Pencil, Plus, Send } from "lucide-react";
+import { Pencil, Plus, Send, Mail } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminModal, AdminText, AdminSelect } from "@/components/admin/AdminFields";
 import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
@@ -170,6 +170,43 @@ function NewsletterEditor({
     await save();
   }
 
+  async function sendTest() {
+    if (!v.subject?.trim()) {
+      toast.error("Subject required");
+      return;
+    }
+    const to = user?.email;
+    if (!to) {
+      toast.error("Sign in with an email to receive the test.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) throw new Error("Not authenticated");
+      const res = await fetch("/api/newsletters/test-send", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          to,
+          subject: v.subject,
+          html: v.content_html || "",
+        }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: string; id?: string };
+      if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
+      toast.success(`Test sent to ${to}`);
+    } catch (err: any) {
+      toast.error(err?.message ?? "Test send failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <AdminModal title={isNew ? "New newsletter" : "Edit newsletter"} onClose={onClose} wide>
       <form onSubmit={onSubmit} className="space-y-4">
@@ -214,6 +251,14 @@ function NewsletterEditor({
             className="inline-flex items-center gap-2 rounded-xl border border-rule px-4 py-2 text-sm font-semibold text-navy hover:border-bridge disabled:opacity-60"
           >
             <Send className="h-4 w-4" /> Schedule send
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void sendTest()}
+            className="inline-flex items-center gap-2 rounded-xl border border-rule px-4 py-2 text-sm font-semibold text-navy hover:border-bridge disabled:opacity-60"
+          >
+            <Mail className="h-4 w-4" /> Send test to me
           </button>
         </div>
       </form>

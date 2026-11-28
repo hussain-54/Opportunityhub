@@ -102,6 +102,18 @@ export async function runPublishCron(): Promise<CronResult> {
         continue;
       }
 
+      const { data: siteSetting } = await supabase
+        .from("site_settings")
+        .select("value")
+        .eq("key", "site")
+        .maybeSingle();
+      const newsletterFrom =
+        siteSetting?.value &&
+        typeof siteSetting.value === "object" &&
+        typeof (siteSetting.value as { newsletter_from?: unknown }).newsletter_from === "string"
+          ? (siteSetting.value as { newsletter_from: string }).newsletter_from
+          : undefined;
+
       const emails = (subs ?? []).map((s) => s.email).filter(Boolean);
       let sentCount = 0;
       for (const email of emails) {
@@ -111,6 +123,7 @@ export async function runPublishCron(): Promise<CronResult> {
           to: email,
           subject: campaign.subject,
           html,
+          from: newsletterFrom,
         });
         if (result.error) {
           errors.push(`send ${email}: ${result.error}`);

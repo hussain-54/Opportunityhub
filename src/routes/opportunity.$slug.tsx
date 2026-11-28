@@ -228,7 +228,23 @@ function OpportunityDetail() {
                     op.deadlineIsRolling ? "Rolling" : op.deadline ? formatDate(op.deadline) : "TBA"
                   }
                 />
-                <Fact icon={<Building2 className="h-4 w-4" />} label="Organizer" value={op.organizer} />
+                <Fact
+                  icon={<Building2 className="h-4 w-4" />}
+                  label="Organizer"
+                  value={
+                    op.organizationSlug ? (
+                      <Link
+                        to="/organization/$slug"
+                        params={{ slug: op.organizationSlug }}
+                        className="hover:text-bridge hover:underline"
+                      >
+                        {op.organizationName || op.organizer}
+                      </Link>
+                    ) : (
+                      op.organizer
+                    )
+                  }
+                />
                 {(op.degreeLevelLabels?.length || op.degreeLevels?.length) && (
                   <Fact
                     icon={<GraduationCap className="h-4 w-4" />}
@@ -448,7 +464,7 @@ function OpportunityDetail() {
   );
 }
 
-function Fact({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+function Fact({ icon, label, value }: { icon: React.ReactNode; label: string; value: React.ReactNode }) {
   return (
     <div>
       <div className="flex items-center gap-2 text-bridge mb-2">{icon}</div>

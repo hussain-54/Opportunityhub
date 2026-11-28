@@ -8,6 +8,7 @@ import { listCountries, listRegions, type Country, type Region } from "@/lib/tax
 const OPPORTUNITY_SELECT = `
   *,
   countries:host_country_id(name, slug, iso2, region_id, regions(slug)),
+  organizations:organization_id(id, name, slug, logo_url),
   opportunity_levels(degree_levels(slug, name))
 `;
 
@@ -34,6 +35,7 @@ function mapOpportunity(r: any): Opportunity {
     : undefined;
 
   const host = r.countries ?? null;
+  const org = r.organizations ?? null;
 
   return {
     slug: r.slug,
@@ -47,7 +49,11 @@ function mapOpportunity(r: any): Opportunity {
     fundingAmount: r.funding_amount ?? undefined,
     fundingType: r.funding_type ?? "unspecified",
     fundingDetails: r.funding_details ?? undefined,
-    organizer: r.organizer ?? "",
+    organizer: org?.name ?? r.organizer ?? "",
+    organizationId: org?.id ?? r.organization_id ?? undefined,
+    organizationSlug: org?.slug ?? undefined,
+    organizationName: org?.name ?? undefined,
+    organizationLogoUrl: org?.logo_url ?? undefined,
     eligibility: r.eligibility ?? [],
     benefits: r.benefits ?? [],
     documents: r.documents ?? [],
@@ -235,4 +241,75 @@ export async function getBlogPostBySlug(
 
 export function buildCategoryMap(cats: Category[]): Record<string, Category> {
   return Object.fromEntries(cats.map((c) => [c.slug, c]));
+}
+
+export type OrganizationPublic = {
+  id: string;
+  name: string;
+  slug: string;
+  logoUrl?: string;
+  websiteUrl?: string;
+  description?: string;
+  country?: string;
+};
+
+function mapOrganization(r: any): OrganizationPublic {
+  return {
+    id: r.id,
+    name: r.name,
+    slug: r.slug,
+    logoUrl: r.logo_url ?? undefined,
+    websiteUrl: r.website_url ?? undefined,
+    description: r.description ?? undefined,
+    country: r.country ?? undefined,
+  };
+}
+
+export async function getOrganizationBySlug(slug: string): Promise<OrganizationPublic | null> {
+  const { data, error } = await supabase
+    .from("organizations")
+    .select("*")
+    .eq("slug", slug)
+    .eq("is_active", true)
+    .maybeSingle();
+  if (error) {
+    if (error.code === "PGRST205") return null;
+    throw error;
+  }
+  return data ? mapOrganization(data) : null;
+}
+
+export async function listActiveOrganizations(): Promise<OrganizationPublic[]> {
+  const { data, error } = await supabase
+    .from("organizations")
+    .select("*")
+    .eq("is_active", true)
+    .order("name");
+  if (error) {
+    if (error.code === "PGRST205") return [];
+    throw error;
+  }
+  return (data ?? []).map(mapOrganization);
+}
+
+export async function listOpportunitiesByOrganization(organizationId: string): Promise<Opportunity[]> {
+  const rich = await supabase
+    .from("opportunities")
+    .select(OPPORTUNITY_SELECT)
+    .eq("published", true)
+    .eq("organization_id", organizationId)
+    .order("published_at", { ascending: false });
+  if (!rich.error) return (rich.data ?? []).map(mapOpportunity);
+
+  const plain = await supabase
+    .from("opportunities")
+    .select("*")
+    .eq("published", true)
+    .eq("organization_id", organizationId)
+    .order("published_at", { ascending: false });
+  if (plain.error) {
+    if (plain.error.code === "PGRST205" || plain.error.message?.includes("organization_id")) return [];
+    throw plain.error;
+  }
+  return (plain.data ?? []).map(mapOpportunity);
 }

@@ -1,8 +1,11 @@
 import type { ReactNode } from "react";
 import { SiteHeader } from "./SiteHeader";
 import { SiteFooter } from "./SiteFooter";
+import { useSiteSettings } from "@/lib/site-settings";
 
 export function SiteLayout({ children }: { children: ReactNode }) {
+  const { settings } = useSiteSettings();
+
   return (
     <div className="flex min-h-screen flex-col bg-paper text-ink">
       <a
@@ -11,6 +14,11 @@ export function SiteLayout({ children }: { children: ReactNode }) {
       >
         Skip to content
       </a>
+      {settings.maintenance_mode && (
+        <div className="bg-navy px-4 py-2 text-center font-mono text-[10px] font-bold uppercase tracking-widest text-white">
+          Maintenance mode is on — public content may be limited for crawlers.
+        </div>
+      )}
       <SiteHeader />
       <main id="main-content" className="flex-1" tabIndex={-1}>
         {children}

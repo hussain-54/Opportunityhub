@@ -33,6 +33,10 @@ export interface Opportunity {
   fundingType?: FundingType;
   fundingDetails?: string;
   organizer: string;
+  organizationId?: string;
+  organizationSlug?: string;
+  organizationName?: string;
+  organizationLogoUrl?: string;
   eligibility: string[];
   benefits: string[];
   documents: string[];

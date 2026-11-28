@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { assertFormCooldown, FORM_KEYS, isHoneypotFilled, markFormSubmitted } from "@/lib/form-guard";
 import { assertTurnstileClient } from "@/lib/turnstile";
 import { TurnstileField } from "@/components/site/TurnstileField";
+import { useSiteSettings } from "@/lib/site-settings";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({
@@ -25,6 +26,8 @@ export const Route = createFileRoute("/contact")({
 });
 
 function ContactPage() {
+  const { settings } = useSiteSettings();
+  const contactEmail = settings.contact_email || "hello@futurebridge.app";
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [subject, setSubject] = useState("");
@@ -81,8 +84,8 @@ function ContactPage() {
         <h1 className="mt-3 font-display text-4xl font-bold tracking-tight text-navy md:text-5xl">Contact</h1>
         <p className="mt-4 max-w-2xl text-base text-ink-muted">
           For corrections, partnership inquiries, or media requests, use the form below or email{" "}
-          <a className="font-medium text-bridge underline-offset-2 hover:underline" href="mailto:hello@futurebridge.app">
-            hello@futurebridge.app
+          <a className="font-medium text-bridge underline-offset-2 hover:underline" href={`mailto:${contactEmail}`}>
+            {contactEmail}
           </a>
           .
         </p>

@@ -84,7 +84,7 @@ SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node scripts/import-opportunities
 
 ## Cron
 
-Vercel cron (see `vercel.json`) hits `/api/cron/publish` hourly.
+Vercel cron (see `vercel.json`) hits `/api/cron/publish` daily at 08:00 UTC (Hobby-plan compatible).
 
 - Publishes opportunities with `status=scheduled` and `scheduled_for <= now`
 - Archives published non-rolling opportunities past their deadline

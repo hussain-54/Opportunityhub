@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
-import { listCategories, listOpportunities, listBlogPosts } from "@/lib/content";
+import { listActiveOrganizations, listCategories, listOpportunities, listBlogPosts } from "@/lib/content";
 import { listCountries, listRegions } from "@/lib/taxonomy";
 import { getSiteUrl } from "@/lib/site-url";
 
@@ -16,12 +16,13 @@ export const Route = createFileRoute("/sitemap.xml")({
     handlers: {
       GET: async () => {
         const base = getSiteUrl();
-        const [categories, opportunities, blogPosts, regions, countries] = await Promise.all([
+        const [categories, opportunities, blogPosts, regions, countries, organizations] = await Promise.all([
           listCategories().catch(() => []),
           listOpportunities().catch(() => []),
           listBlogPosts().catch(() => []),
           listRegions().catch(() => []),
           listCountries().catch(() => []),
+          listActiveOrganizations().catch(() => []),
         ]);
 
         const entries: SitemapEntry[] = [
@@ -37,6 +38,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           ...categories.map((c) => ({ path: `/category/${c.slug}`, changefreq: "daily" as const, priority: "0.8" })),
           ...regions.map((r) => ({ path: `/region/${r.slug}`, changefreq: "weekly" as const, priority: "0.7" })),
           ...countries.map((c) => ({ path: `/country/${c.slug}`, changefreq: "weekly" as const, priority: "0.6" })),
+          ...organizations.map((o) => ({ path: `/organization/${o.slug}`, changefreq: "weekly" as const, priority: "0.6" })),
           ...opportunities.map((o) => ({ path: `/opportunity/${o.slug}`, lastmod: o.publishedAt, changefreq: "weekly" as const, priority: "0.8" })),
           ...blogPosts.map((b) => ({ path: `/blog/${b.slug}`, lastmod: b.publishedAt, changefreq: "monthly" as const, priority: "0.6" })),
         ];
