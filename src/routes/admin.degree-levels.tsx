@@ -5,6 +5,8 @@ import { Pencil, Trash2, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { slugify } from "@/lib/admin-utils";
 import { AdminModal, AdminText } from "@/components/admin/AdminFields";
+import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
+import { useConfirmDanger } from "@/components/admin/ConfirmDanger";
 
 export const Route = createFileRoute("/admin/degree-levels")({
   component: AdminDegreeLevels,
@@ -13,6 +15,7 @@ export const Route = createFileRoute("/admin/degree-levels")({
 type Row = { id: string; name: string; slug: string; sort_order: number };
 
 function AdminDegreeLevels() {
+  const confirmDanger = useConfirmDanger();
   const [rows, setRows] = useState<Row[]>([]);
   const [editing, setEditing] = useState<Partial<Row> | null>(null);
   const [loading, setLoading] = useState(true);
@@ -29,7 +32,11 @@ function AdminDegreeLevels() {
   }, []);
 
   async function onDelete(id: string) {
-    if (!confirm("Delete this degree level?")) return;
+    const ok = await confirmDanger({
+      title: "Delete this degree level?",
+      description: "This cannot be undone.",
+    });
+    if (!ok) return;
     const { error } = await supabase.from("degree_levels").delete().eq("id", id);
     if (error) return toast.error(error.message);
     toast.success("Deleted.");
@@ -49,7 +56,7 @@ function AdminDegreeLevels() {
         </button>
       </div>
       {loading ? (
-        <p className="text-ink-muted">Loading…</p>
+        <AdminListSkeleton />
       ) : (
         <div className="overflow-x-auto border border-rule bg-white">
           <table className="w-full text-sm">

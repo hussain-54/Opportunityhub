@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import { Search, Trash2, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatDate } from "@/lib/format";
+import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
+import { useConfirmDanger } from "@/components/admin/ConfirmDanger";
 
 export const Route = createFileRoute("/admin/subscribers")({
   component: AdminSubscribers,
@@ -18,6 +20,7 @@ interface Subscriber {
 }
 
 function AdminSubscribers() {
+  const confirmDanger = useConfirmDanger();
   const [rows, setRows] = useState<Subscriber[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
@@ -53,7 +56,12 @@ function AdminSubscribers() {
   }, [rows, query]);
 
   async function onDelete(id: string, email: string) {
-    if (!confirm(`Remove ${email} from the briefing list?`)) return;
+    const ok = await confirmDanger({
+      title: "Remove subscriber?",
+      description: `Remove ${email} from the briefing list?`,
+      confirmLabel: "Remove",
+    });
+    if (!ok) return;
     const { error } = await supabase.from("newsletter_subscribers").delete().eq("id", id);
     if (error) {
       toast.error(error.message);
@@ -112,7 +120,7 @@ function AdminSubscribers() {
       </div>
 
       {loading ? (
-        <p className="text-ink-muted">Loading…</p>
+        <AdminListSkeleton />
       ) : filtered.length === 0 ? (
         <div className="border border-rule bg-white p-12 text-center">
           <Users className="mx-auto h-8 w-8 text-bridge" />

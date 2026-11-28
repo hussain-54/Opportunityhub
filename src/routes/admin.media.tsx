@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { ImageUploader } from "@/components/admin/ImageUploader";
+import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
+import { useConfirmDanger } from "@/components/admin/ConfirmDanger";
 
 export const Route = createFileRoute("/admin/media")({
   component: AdminMedia,
@@ -20,6 +22,7 @@ type Row = {
 };
 
 function AdminMedia() {
+  const confirmDanger = useConfirmDanger();
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploaded, setUploaded] = useState("");
@@ -37,7 +40,11 @@ function AdminMedia() {
   }, []);
 
   async function onDelete(row: Row) {
-    if (!confirm("Delete this media record?")) return;
+    const ok = await confirmDanger({
+      title: "Delete this media record?",
+      description: "This cannot be undone.",
+    });
+    if (!ok) return;
     const { error } = await supabase.from("media").delete().eq("id", row.id);
     if (error) return toast.error(error.message);
     toast.success("Deleted.");
@@ -65,7 +72,7 @@ function AdminMedia() {
       </div>
 
       {loading ? (
-        <p className="text-ink-muted">Loading…</p>
+        <AdminListSkeleton />
       ) : rows.length === 0 ? (
         <p className="text-ink-muted">No media records yet.</p>
       ) : (

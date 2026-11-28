@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Pencil, Plus, Send } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminModal, AdminText, AdminSelect } from "@/components/admin/AdminFields";
+import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { writeAuditLog } from "@/lib/ops";
 import { useAuth } from "@/lib/use-auth";
@@ -69,7 +70,7 @@ function AdminNewsletters() {
         </button>
       </div>
       {loading ? (
-        <p className="text-ink-muted">Loading…</p>
+        <AdminListSkeleton />
       ) : rows.length === 0 ? (
         <p className="text-ink-muted">No campaigns yet.</p>
       ) : (

@@ -10,6 +10,8 @@ import {
   type UserRole,
 } from "@/lib/roles";
 import { writeAuditLog } from "@/lib/ops";
+import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
+import { useConfirmDanger } from "@/components/admin/ConfirmDanger";
 
 export const Route = createFileRoute("/admin/users")({
   component: AdminUsers,
@@ -24,6 +26,7 @@ type Row = {
 };
 
 function AdminUsers() {
+  const confirmDanger = useConfirmDanger();
   const { user, role: actorRole } = useAuth();
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,7 +49,12 @@ function AdminUsers() {
 
   async function changeRole(row: Row, next: UserRole) {
     if (row.id === user?.id && next !== row.role) {
-      if (!confirm("Change your own role? You may lose admin access.")) return;
+      const ok = await confirmDanger({
+        title: "Change your own role?",
+        description: "You may lose admin access.",
+        confirmLabel: "Change role",
+      });
+      if (!ok) return;
     }
     if (row.role === "super_admin" && !isSuperAdminRole(actorRole)) {
       toast.error("Only a super admin can change another super admin.");
@@ -93,7 +101,7 @@ function AdminUsers() {
       </div>
 
       {loading ? (
-        <p className="text-ink-muted">Loading…</p>
+        <AdminListSkeleton />
       ) : (
         <div className="overflow-x-auto border border-rule bg-white">
           <table className="w-full text-sm">

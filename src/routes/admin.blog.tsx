@@ -1,10 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Pencil, Trash2, Plus, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { ImageUploader } from "@/components/admin/ImageUploader";
 import { slugify, parseLines } from "@/lib/admin-utils";
+import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
+import { useConfirmDanger } from "@/components/admin/ConfirmDanger";
+import { useAdminSaveHotkey } from "@/hooks/use-admin-save-hotkey";
+import { useUnsavedWarning } from "@/hooks/use-unsaved-warning";
 
 export const Route = createFileRoute("/admin/blog")({
   component: AdminBlog,
@@ -31,6 +35,7 @@ const empty = (): Partial<Row> => ({
 });
 
 function AdminBlog() {
+  const confirmDanger = useConfirmDanger();
   const [rows, setRows] = useState<Row[]>([]);
   const [editing, setEditing] = useState<Partial<Row> | null>(null);
   const [loading, setLoading] = useState(true);
@@ -44,7 +49,11 @@ function AdminBlog() {
   useEffect(() => { load(); }, []);
 
   async function onDelete(id: string) {
-    if (!confirm("Delete this post?")) return;
+    const ok = await confirmDanger({
+      title: "Delete this post?",
+      description: "This cannot be undone.",
+    });
+    if (!ok) return;
     const { error } = await supabase.from("blog_posts").delete().eq("id", id);
     if (error) return toast.error(error.message);
     toast.success("Deleted.");
@@ -60,7 +69,7 @@ function AdminBlog() {
         </button>
       </div>
 
-      {loading ? <p className="text-ink-muted">Loading…</p> : (
+      {loading ? <AdminListSkeleton /> : (
         <div className="border border-rule bg-white overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-paper">
@@ -97,72 +106,117 @@ function AdminBlog() {
 }
 
 function BlogEditor({ value, onClose, onSaved }: { value: Partial<Row>; onClose: () => void; onSaved: () => void }) {
+  const confirmDanger = useConfirmDanger();
   const [v, setV] = useState<Partial<Row>>(value);
   const [busy, setBusy] = useState(false);
+  const [dirty, setDirty] = useState(false);
   const isNew = !v.id;
+  const vRef = useRef(v);
+  vRef.current = v;
+  useUnsavedWarning(dirty);
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
-    if (!v.title) return toast.error("Title required.");
+  function patch(next: Partial<Row>) {
+    setDirty(true);
+    setV((prev) => ({ ...prev, ...next }));
+  }
+
+  async function persist(opts?: { close?: boolean }) {
+    const current = vRef.current;
+    if (!current.title) {
+      toast.error("Title required.");
+      return false;
+    }
     setBusy(true);
     const payload: any = {
-      slug: v.slug || slugify(v.title!),
-      title: v.title!,
-      excerpt: v.excerpt || null,
-      category: v.category || "Editorial",
-      author: v.author || "FutureBridge Editors",
-      image: v.image || null,
-      body: v.body ?? [],
-      reading_minutes: Number(v.reading_minutes) || 5,
-      published: v.published ?? true,
-      published_at: v.published_at ?? new Date().toISOString(),
+      slug: current.slug || slugify(current.title!),
+      title: current.title!,
+      excerpt: current.excerpt || null,
+      category: current.category || "Editorial",
+      author: current.author || "FutureBridge Editors",
+      image: current.image || null,
+      body: current.body ?? [],
+      reading_minutes: Number(current.reading_minutes) || 5,
+      published: current.published ?? true,
+      published_at: current.published_at ?? new Date().toISOString(),
     };
     try {
       const res = isNew
         ? await supabase.from("blog_posts").insert(payload)
-        : await supabase.from("blog_posts").update(payload).eq("id", v.id!);
+        : await supabase.from("blog_posts").update(payload).eq("id", current.id!);
       if (res.error) throw res.error;
       toast.success("Saved.");
-      onSaved();
+      setDirty(false);
+      if (opts?.close !== false) onSaved();
+      return true;
     } catch (err: any) {
       toast.error(err?.message ?? "Save failed.");
-    } finally { setBusy(false); }
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    await persist({ close: true });
+  }
+
+  const persistRef = useRef(persist);
+  persistRef.current = persist;
+  const onHotSave = useCallback(() => {
+    void persistRef.current({ close: false });
+  }, []);
+  useAdminSaveHotkey(onHotSave);
+
+  async function requestClose() {
+    if (dirty) {
+      const ok = await confirmDanger({
+        title: "Discard unsaved changes?",
+        description: "Your edits will be lost if you close now.",
+        confirmLabel: "Discard",
+      });
+      if (!ok) return;
+    }
+    onClose();
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 overflow-y-auto" onClick={onClose}>
+    <div className="fixed inset-0 z-50 bg-black/40 overflow-y-auto" onClick={requestClose}>
       <div className="min-h-full p-4 md:p-10">
         <div className="mx-auto max-w-3xl bg-white border border-rule" onClick={(e) => e.stopPropagation()}>
           <div className="flex items-center justify-between p-5 border-b border-rule sticky top-0 bg-white z-10">
             <h3 className="font-serif text-2xl font-bold text-navy">{isNew ? "New post" : "Edit post"}</h3>
-            <button onClick={onClose} className="p-2 hover:text-bridge"><X className="h-5 w-5" /></button>
+            <button type="button" onClick={requestClose} className="p-2 hover:text-bridge"><X className="h-5 w-5" /></button>
           </div>
           <form onSubmit={onSubmit} className="p-6 space-y-5">
-            <Field label="Title" value={v.title ?? ""} onChange={(t) => setV({ ...v, title: t, slug: v.slug || slugify(t) })} required />
-            <Field label="Slug" value={v.slug ?? ""} onChange={(t) => setV({ ...v, slug: slugify(t) })} required />
-            <Area label="Excerpt" value={v.excerpt ?? ""} onChange={(t) => setV({ ...v, excerpt: t })} rows={2} />
+            <p className="text-xs text-ink-muted">
+              {dirty ? "Unsaved changes" : "All changes saved"} · Ctrl+S to save
+            </p>
+            <Field label="Title" value={v.title ?? ""} onChange={(t) => patch({ title: t, slug: v.slug || slugify(t) })} required />
+            <Field label="Slug" value={v.slug ?? ""} onChange={(t) => patch({ slug: slugify(t) })} required />
+            <Area label="Excerpt" value={v.excerpt ?? ""} onChange={(t) => patch({ excerpt: t })} rows={2} />
             <div className="grid md:grid-cols-2 gap-5">
-              <Field label="Category" value={v.category ?? ""} onChange={(t) => setV({ ...v, category: t })} placeholder="Guides, Essays, Field Notes…" />
-              <Field label="Author" value={v.author ?? ""} onChange={(t) => setV({ ...v, author: t })} />
+              <Field label="Category" value={v.category ?? ""} onChange={(t) => patch({ category: t })} placeholder="Guides, Essays, Field Notes…" />
+              <Field label="Author" value={v.author ?? ""} onChange={(t) => patch({ author: t })} />
             </div>
             <div>
               <label className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-muted/70 mb-2 block">Cover image</label>
-              <ImageUploader value={v.image ?? ""} onChange={(url) => setV({ ...v, image: url })} />
+              <ImageUploader value={v.image ?? ""} onChange={(url) => patch({ image: url })} />
             </div>
             <div>
               <label className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-muted/70 mb-2 block">Body (one paragraph per line)</label>
-              <textarea rows={12} value={(v.body ?? []).join("\n")} onChange={(e) => setV({ ...v, body: parseLines(e.target.value) })}
+              <textarea rows={12} value={(v.body ?? []).join("\n")} onChange={(e) => patch({ body: parseLines(e.target.value) })}
                 className="w-full border border-rule px-3 py-2 outline-none text-sm focus:border-navy" />
             </div>
             <div className="grid md:grid-cols-2 gap-5">
-              <Field label="Reading minutes" type="number" value={String(v.reading_minutes ?? 5)} onChange={(t) => setV({ ...v, reading_minutes: Number(t) })} />
+              <Field label="Reading minutes" type="number" value={String(v.reading_minutes ?? 5)} onChange={(t) => patch({ reading_minutes: Number(t) })} />
               <label className="flex items-end gap-2 cursor-pointer pb-2">
-                <input type="checkbox" checked={v.published ?? true} onChange={(e) => setV({ ...v, published: e.target.checked })} className="h-4 w-4 accent-navy" />
+                <input type="checkbox" checked={v.published ?? true} onChange={(e) => patch({ published: e.target.checked })} className="h-4 w-4 accent-navy" />
                 <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-navy">Published</span>
               </label>
             </div>
             <div className="flex items-center justify-end gap-3 pt-4 border-t border-rule">
-              <button type="button" onClick={onClose} className="px-4 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-muted hover:text-navy">Cancel</button>
+              <button type="button" onClick={requestClose} className="px-4 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-muted hover:text-navy">Cancel</button>
               <button type="submit" disabled={busy} className="bg-navy px-5 py-3 font-mono text-[10px] font-bold uppercase tracking-widest text-white hover:bg-orange disabled:opacity-60">
                 {busy ? "Saving…" : "Save"}
               </button>

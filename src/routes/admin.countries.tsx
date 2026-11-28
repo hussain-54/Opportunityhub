@@ -5,6 +5,8 @@ import { Pencil, Trash2, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { slugify } from "@/lib/admin-utils";
 import { AdminModal, AdminSelect, AdminText } from "@/components/admin/AdminFields";
+import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
+import { useConfirmDanger } from "@/components/admin/ConfirmDanger";
 
 export const Route = createFileRoute("/admin/countries")({
   component: AdminCountries,
@@ -21,6 +23,7 @@ type Row = {
 type RegionOpt = { id: string; name: string };
 
 function AdminCountries() {
+  const confirmDanger = useConfirmDanger();
   const [rows, setRows] = useState<Row[]>([]);
   const [regions, setRegions] = useState<RegionOpt[]>([]);
   const [editing, setEditing] = useState<Partial<Row> | null>(null);
@@ -42,7 +45,11 @@ function AdminCountries() {
   }, []);
 
   async function onDelete(id: string) {
-    if (!confirm("Delete this country?")) return;
+    const ok = await confirmDanger({
+      title: "Delete this country?",
+      description: "This cannot be undone.",
+    });
+    if (!ok) return;
     const { error } = await supabase.from("countries").delete().eq("id", id);
     if (error) return toast.error(error.message);
     toast.success("Deleted.");
@@ -62,7 +69,7 @@ function AdminCountries() {
         </button>
       </div>
       {loading ? (
-        <p className="text-ink-muted">Loading…</p>
+        <AdminListSkeleton />
       ) : (
         <div className="overflow-x-auto border border-rule bg-white">
           <table className="w-full text-sm">

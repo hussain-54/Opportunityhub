@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Pencil, Trash2, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,9 +13,13 @@ import {
   AdminText,
   AdminToggle,
 } from "@/components/admin/AdminFields";
+import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
+import { useConfirmDanger } from "@/components/admin/ConfirmDanger";
 import { parseLines, slugify } from "@/lib/admin-utils";
 import { fundingTypeLabel } from "@/lib/funding";
 import { Constants } from "@/integrations/supabase/types";
+import { useAdminSaveHotkey } from "@/hooks/use-admin-save-hotkey";
+import { useUnsavedWarning } from "@/hooks/use-unsaved-warning";
 
 export const Route = createFileRoute("/admin/opportunities")({
   component: AdminOpportunities,
@@ -134,6 +138,7 @@ const empty = (): Partial<Row> & { levelIds?: string[]; fieldIds?: string[]; faq
 });
 
 function AdminOpportunities() {
+  const confirmDanger = useConfirmDanger();
   const [rows, setRows] = useState<Row[]>([]);
   const [cats, setCats] = useState<CatRow[]>([]);
   const [countries, setCountries] = useState<CountryOpt[]>([]);
@@ -170,6 +175,12 @@ function AdminOpportunities() {
     load();
   }, []);
 
+  useEffect(() => {
+    const onNew = () => setEditing(empty());
+    window.addEventListener("admin:new-opportunity", onNew);
+    return () => window.removeEventListener("admin:new-opportunity", onNew);
+  }, []);
+
   async function openEdit(row: Row) {
     const [{ data: levelRows }, { data: fieldRows }, { data: faqRows }] = await Promise.all([
       supabase.from("opportunity_levels").select("level_id").eq("opportunity_id", row.id),
@@ -192,7 +203,11 @@ function AdminOpportunities() {
   }
 
   async function onDelete(id: string) {
-    if (!confirm("Delete this opportunity?")) return;
+    const ok = await confirmDanger({
+      title: "Delete this opportunity?",
+      description: "This cannot be undone.",
+    });
+    if (!ok) return;
     const { error } = await supabase.from("opportunities").delete().eq("id", id);
     if (error) return toast.error(error.message);
     toast.success("Deleted.");
@@ -213,7 +228,7 @@ function AdminOpportunities() {
       </div>
 
       {loading ? (
-        <p className="text-ink-muted">Loading…</p>
+        <AdminListSkeleton />
       ) : (
         <div className="overflow-x-auto border border-rule bg-white">
           <table className="w-full text-sm">
@@ -306,6 +321,7 @@ function OpportunityEditor({
   onSaved: () => void;
   onSoftSaved: (next: ReturnType<typeof empty>) => void;
 }) {
+  const confirmDanger = useConfirmDanger();
   const [v, setV] = useState(value);
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -313,6 +329,7 @@ function OpportunityEditor({
   const vRef = useRef(v);
   vRef.current = v;
   const isNew = !v.id;
+  useUnsavedWarning(dirty);
 
   function patch(p: Partial<typeof v>) {
     setDirty(true);
@@ -414,6 +431,13 @@ function OpportunityEditor({
     await persist({ close: true });
   }
 
+  const persistRef = useRef(persist);
+  persistRef.current = persist;
+  const onHotSave = useCallback(() => {
+    void persistRef.current({ close: false });
+  }, []);
+  useAdminSaveHotkey(onHotSave);
+
   useEffect(() => {
     const status = (v.status ?? "draft") as ContentStatus;
     const draftLike = status === "draft" || status === "in_review" || (!v.published && status !== "published");
@@ -427,15 +451,29 @@ function OpportunityEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dirty, busy, v.status, v.published]);
 
+  async function requestClose() {
+    if (dirty) {
+      const ok = await confirmDanger({
+        title: "Discard unsaved changes?",
+        description: "Your edits will be lost if you close now.",
+        confirmLabel: "Discard",
+      });
+      if (!ok) return;
+    }
+    onClose();
+  }
+
   return (
-    <AdminModal title={isNew ? "New opportunity" : "Edit opportunity"} onClose={onClose} wide>
+    <AdminModal title={isNew ? "New opportunity" : "Edit opportunity"} onClose={requestClose} wide>
       <form onSubmit={onSubmit} className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
           <span>
             {dirty ? "Unsaved changes" : "All changes saved"}
             {autosaveLabel ? ` · ${autosaveLabel}` : ""}
           </span>
-          <span className="font-mono uppercase tracking-widest">Drafts autosave every 30s</span>
+          <span className="font-mono uppercase tracking-widest">
+            Ctrl+S save · drafts autosave every 30s
+          </span>
         </div>
         <AdminText
           label="Title"

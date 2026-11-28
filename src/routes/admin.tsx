@@ -1,8 +1,12 @@
 import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { useAuth } from "@/lib/use-auth";
 import { BRAND_NAME, pageTitle } from "@/lib/brand";
+import { AdminCommandMenu } from "@/components/admin/AdminCommandMenu";
+import { ConfirmDangerProvider } from "@/components/admin/ConfirmDanger";
+import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
+import { dispatchAdminSave } from "@/hooks/use-admin-save-hotkey";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -17,15 +21,38 @@ export const Route = createFileRoute("/admin")({
 function AdminLayout() {
   const { session, isAdmin, loading, email, signOut } = useAuth();
   const navigate = useNavigate();
+  const [cmdOpen, setCmdOpen] = useState(false);
 
   useEffect(() => {
     if (!loading && !session) navigate({ to: "/auth" });
   }, [loading, session, navigate]);
 
+  useEffect(() => {
+    if (!isAdmin) return;
+    const onKey = (event: KeyboardEvent) => {
+      const meta = event.metaKey || event.ctrlKey;
+      if (!meta) return;
+      const key = event.key.toLowerCase();
+      if (key === "k") {
+        event.preventDefault();
+        setCmdOpen((open) => !open);
+        return;
+      }
+      if (key === "s") {
+        event.preventDefault();
+        dispatchAdminSave();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isAdmin]);
+
   if (loading) {
     return (
       <SiteLayout>
-        <div className="container-prose py-32 text-center text-ink-muted">Loading…</div>
+        <div className="container-prose py-16">
+          <AdminListSkeleton rows={4} />
+        </div>
       </SiteLayout>
     );
   }
@@ -53,49 +80,63 @@ function AdminLayout() {
   }
 
   return (
-    <SiteLayout>
-      <div className="container-prose pt-10 pb-4 flex flex-wrap items-end justify-between gap-4 border-b border-rule">
-        <div>
-          <span className="eyebrow text-bridge">{BRAND_NAME}</span>
-          <h1 className="mt-2 font-serif text-3xl font-bold text-navy">Admin</h1>
+    <ConfirmDangerProvider>
+      <SiteLayout>
+        <div className="container-prose pt-10 pb-4 flex flex-wrap items-end justify-between gap-4 border-b border-rule">
+          <div>
+            <span className="eyebrow text-bridge">{BRAND_NAME}</span>
+            <h1 className="mt-2 font-serif text-3xl font-bold text-navy">Admin</h1>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setCmdOpen(true)}
+              className="hidden items-center gap-2 border border-rule bg-white px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-muted hover:border-navy hover:text-navy sm:inline-flex"
+              title="Open command menu"
+            >
+              Search
+              <kbd className="rounded border border-rule px-1.5 py-0.5 text-[9px]">Ctrl K</kbd>
+            </button>
+            <nav className="flex flex-wrap gap-1 font-mono text-[10px] font-bold uppercase tracking-widest">
+              <AdminLink to="/admin">Dashboard</AdminLink>
+              <AdminLink to="/admin/analytics">Analytics</AdminLink>
+              <AdminLink to="/admin/opportunities">Opportunities</AdminLink>
+              <AdminLink to="/admin/submissions">Submissions</AdminLink>
+              <AdminLink to="/admin/reports">Reports</AdminLink>
+              <AdminLink to="/admin/media">Media</AdminLink>
+              <AdminLink to="/admin/categories">Categories</AdminLink>
+              <AdminLink to="/admin/regions">Regions</AdminLink>
+              <AdminLink to="/admin/countries">Countries</AdminLink>
+              <AdminLink to="/admin/degree-levels">Levels</AdminLink>
+              <AdminLink to="/admin/fields-of-study">Fields</AdminLink>
+              <AdminLink to="/admin/subscribers">Subscribers</AdminLink>
+              <AdminLink to="/admin/newsletters">Newsletters</AdminLink>
+              <AdminLink to="/admin/ads">Ads</AdminLink>
+              <AdminLink to="/admin/partners">Partners</AdminLink>
+              <AdminLink to="/admin/organizations">Organizations</AdminLink>
+              <AdminLink to="/admin/pages">Pages</AdminLink>
+              <AdminLink to="/admin/redirects">Redirects</AdminLink>
+              <AdminLink to="/admin/seo">SEO</AdminLink>
+              <AdminLink to="/admin/users">Users</AdminLink>
+              <AdminLink to="/admin/contact">Contact</AdminLink>
+              <AdminLink to="/admin/settings">Settings</AdminLink>
+              <AdminLink to="/admin/audit">Audit</AdminLink>
+              <AdminLink to="/admin/blog">Journal</AdminLink>
+              <button
+                onClick={() => signOut()}
+                className="px-3 py-2 text-ink-muted hover:text-bridge"
+              >
+                Sign out
+              </button>
+            </nav>
+          </div>
         </div>
-        <nav className="flex flex-wrap gap-1 font-mono text-[10px] font-bold uppercase tracking-widest">
-          <AdminLink to="/admin">Dashboard</AdminLink>
-          <AdminLink to="/admin/analytics">Analytics</AdminLink>
-          <AdminLink to="/admin/opportunities">Opportunities</AdminLink>
-          <AdminLink to="/admin/submissions">Submissions</AdminLink>
-          <AdminLink to="/admin/reports">Reports</AdminLink>
-          <AdminLink to="/admin/media">Media</AdminLink>
-          <AdminLink to="/admin/categories">Categories</AdminLink>
-          <AdminLink to="/admin/regions">Regions</AdminLink>
-          <AdminLink to="/admin/countries">Countries</AdminLink>
-          <AdminLink to="/admin/degree-levels">Levels</AdminLink>
-          <AdminLink to="/admin/fields-of-study">Fields</AdminLink>
-          <AdminLink to="/admin/subscribers">Subscribers</AdminLink>
-          <AdminLink to="/admin/newsletters">Newsletters</AdminLink>
-          <AdminLink to="/admin/ads">Ads</AdminLink>
-          <AdminLink to="/admin/partners">Partners</AdminLink>
-          <AdminLink to="/admin/organizations">Organizations</AdminLink>
-          <AdminLink to="/admin/pages">Pages</AdminLink>
-          <AdminLink to="/admin/redirects">Redirects</AdminLink>
-          <AdminLink to="/admin/seo">SEO</AdminLink>
-          <AdminLink to="/admin/users">Users</AdminLink>
-          <AdminLink to="/admin/contact">Contact</AdminLink>
-          <AdminLink to="/admin/settings">Settings</AdminLink>
-          <AdminLink to="/admin/audit">Audit</AdminLink>
-          <AdminLink to="/admin/blog">Journal</AdminLink>
-          <button
-            onClick={() => signOut()}
-            className="px-3 py-2 text-ink-muted hover:text-bridge"
-          >
-            Sign out
-          </button>
-        </nav>
-      </div>
-      <div className="container-prose py-10">
-        <Outlet />
-      </div>
-    </SiteLayout>
+        <div className="container-prose py-10">
+          <Outlet />
+        </div>
+        <AdminCommandMenu open={cmdOpen} onOpenChange={setCmdOpen} />
+      </SiteLayout>
+    </ConfirmDangerProvider>
   );
 }
 

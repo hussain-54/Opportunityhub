@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import { Pencil, Trash2, Plus, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { slugify } from "@/lib/admin-utils";
+import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
+import { useConfirmDanger } from "@/components/admin/ConfirmDanger";
 
 export const Route = createFileRoute("/admin/categories")({
   component: AdminCategories,
@@ -21,6 +23,7 @@ interface Row {
 const empty = (): Partial<Row> => ({ slug: "", label: "", icon: "Sparkles", blurb: "", sort_order: 0 });
 
 function AdminCategories() {
+  const confirmDanger = useConfirmDanger();
   const [rows, setRows] = useState<Row[]>([]);
   const [editing, setEditing] = useState<Partial<Row> | null>(null);
   const [loading, setLoading] = useState(true);
@@ -34,7 +37,11 @@ function AdminCategories() {
   useEffect(() => { load(); }, []);
 
   async function onDelete(id: string) {
-    if (!confirm("Delete category? Opportunities in it must be moved first.")) return;
+    const ok = await confirmDanger({
+      title: "Delete this category?",
+      description: "Opportunities in it must be moved first.",
+    });
+    if (!ok) return;
     const { error } = await supabase.from("categories").delete().eq("id", id);
     if (error) return toast.error(error.message);
     toast.success("Deleted.");
@@ -50,7 +57,7 @@ function AdminCategories() {
         </button>
       </div>
 
-      {loading ? <p className="text-ink-muted">Loading…</p> : (
+      {loading ? <AdminListSkeleton /> : (
         <div className="border border-rule bg-white overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-paper">

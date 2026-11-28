@@ -7,6 +7,8 @@ import { AdminModal, AdminText, AdminArea, AdminToggle } from "@/components/admi
 import { slugify } from "@/lib/admin-utils";
 import { writeAuditLog } from "@/lib/ops";
 import { useAuth } from "@/lib/use-auth";
+import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
+import { useConfirmDanger } from "@/components/admin/ConfirmDanger";
 
 export const Route = createFileRoute("/admin/organizations")({
   component: AdminOrganizations,
@@ -24,6 +26,7 @@ type Row = {
 };
 
 function AdminOrganizations() {
+  const confirmDanger = useConfirmDanger();
   const [rows, setRows] = useState<Row[]>([]);
   const [editing, setEditing] = useState<Partial<Row> | null>(null);
   const [loading, setLoading] = useState(true);
@@ -41,7 +44,11 @@ function AdminOrganizations() {
   }, []);
 
   async function onDelete(id: string) {
-    if (!confirm("Delete this organization?")) return;
+    const ok = await confirmDanger({
+      title: "Delete this organization?",
+      description: "This cannot be undone.",
+    });
+    if (!ok) return;
     const { error } = await supabase.from("organizations").delete().eq("id", id);
     if (error) return toast.error(error.message);
     toast.success("Deleted.");
@@ -74,7 +81,7 @@ function AdminOrganizations() {
         </button>
       </div>
       {loading ? (
-        <p className="text-ink-muted">Loading…</p>
+        <AdminListSkeleton />
       ) : (
         <div className="overflow-x-auto border border-rule bg-white">
           <table className="w-full text-sm">

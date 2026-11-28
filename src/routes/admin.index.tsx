@@ -2,12 +2,14 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { FileText, FolderTree, Newspaper, ExternalLink, Inbox, Users, Flag, ImageIcon, Globe2, Mail, Megaphone, BarChart3 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { AdminDashboardSkeleton } from "@/components/admin/AdminListSkeleton";
 
 export const Route = createFileRoute("/admin/")({
   component: AdminDashboard,
 });
 
 function AdminDashboard() {
+  const [loading, setLoading] = useState(true);
   const [counts, setCounts] = useState({
     opportunities: 0,
     categories: 0,
@@ -49,6 +51,7 @@ function AdminDashboard() {
         openContact: cm.count ?? 0,
         activeAds: ads.count ?? 0,
       });
+      setLoading(false);
     });
   }, []);
 
@@ -72,6 +75,11 @@ function AdminDashboard() {
         Public submissions stay unpublished until you verify and create a listing.
       </p>
 
+      {loading ? (
+        <div className="mt-10">
+          <AdminDashboardSkeleton />
+        </div>
+      ) : (
       <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {cards.map(({ to, label, count, Icon }) => (
           <Link
@@ -87,6 +95,7 @@ function AdminDashboard() {
           </Link>
         ))}
       </div>
+      )}
 
       <div className="mt-12 grid max-w-3xl gap-4 sm:grid-cols-2">
         <Link

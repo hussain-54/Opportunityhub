@@ -5,6 +5,7 @@ import { ExternalLink, Inbox } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatDate } from "@/lib/format";
 import { slugify } from "@/lib/admin-utils";
+import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
 
 export const Route = createFileRoute("/admin/submissions")({
   component: AdminSubmissions,
@@ -161,7 +162,7 @@ function AdminSubmissions() {
       </div>
 
       {loading ? (
-        <p className="text-ink-muted">Loading…</p>
+        <AdminListSkeleton />
       ) : rows.length === 0 ? (
         <div className="border border-rule bg-white p-12 text-center">
           <Inbox className="mx-auto h-8 w-8 text-bridge" />

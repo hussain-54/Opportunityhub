@@ -5,6 +5,8 @@ import { Pencil, Trash2, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { slugify } from "@/lib/admin-utils";
 import { AdminModal, AdminText } from "@/components/admin/AdminFields";
+import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
+import { useConfirmDanger } from "@/components/admin/ConfirmDanger";
 
 export const Route = createFileRoute("/admin/regions")({
   component: AdminRegions,
@@ -13,6 +15,7 @@ export const Route = createFileRoute("/admin/regions")({
 type Row = { id: string; name: string; slug: string; sort_order: number };
 
 function AdminRegions() {
+  const confirmDanger = useConfirmDanger();
   const [rows, setRows] = useState<Row[]>([]);
   const [editing, setEditing] = useState<Partial<Row> | null>(null);
   const [loading, setLoading] = useState(true);
@@ -29,7 +32,11 @@ function AdminRegions() {
   }, []);
 
   async function onDelete(id: string) {
-    if (!confirm("Delete this region?")) return;
+    const ok = await confirmDanger({
+      title: "Delete this region?",
+      description: "This cannot be undone.",
+    });
+    if (!ok) return;
     const { error } = await supabase.from("regions").delete().eq("id", id);
     if (error) return toast.error(error.message);
     toast.success("Deleted.");
@@ -49,7 +56,7 @@ function AdminRegions() {
         </button>
       </div>
       {loading ? (
-        <p className="text-ink-muted">Loading…</p>
+        <AdminListSkeleton />
       ) : (
         <div className="overflow-x-auto border border-rule bg-white">
           <table className="w-full text-sm">
