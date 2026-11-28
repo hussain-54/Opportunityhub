@@ -3,6 +3,8 @@ import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { assertFormCooldown, FORM_KEYS, isHoneypotFilled, markFormSubmitted } from "@/lib/form-guard";
+import { assertTurnstileClient } from "@/lib/turnstile";
+import { TurnstileField } from "@/components/site/TurnstileField";
 
 interface Props {
   variant?: "card" | "banner";
@@ -13,6 +15,7 @@ export function Newsletter({ variant = "banner", source = "site" }: Props) {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -31,6 +34,12 @@ export function Newsletter({ variant = "banner", source = "site" }: Props) {
     const cooldown = assertFormCooldown(FORM_KEYS.newsletter);
     if (cooldown) {
       toast.error(cooldown);
+      return;
+    }
+
+    const captchaError = await assertTurnstileClient(turnstileToken);
+    if (captchaError) {
+      toast.error(captchaError);
       return;
     }
 
@@ -74,6 +83,7 @@ export function Newsletter({ variant = "banner", source = "site" }: Props) {
             placeholder="Your email address"
             className="w-full bg-white/10 border border-white/20 px-3 py-2 text-xs font-mono outline-none placeholder:text-white/40 focus:border-bridge"
           />
+          <TurnstileField onToken={setTurnstileToken} />
           <button
             type="submit"
             disabled={loading}
@@ -105,14 +115,14 @@ export function Newsletter({ variant = "banner", source = "site" }: Props) {
           </Link>
           .
         </p>
-        <form onSubmit={onSubmit} className="mx-auto mt-10 flex max-w-xl flex-col sm:flex-row gap-3">
+        <form onSubmit={onSubmit} className="mx-auto mt-10 flex max-w-xl flex-col gap-3 sm:flex-row">
           <input type="text" name="company" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="First name"
-            className="sm:w-1/3 bg-white/10 border border-white/20 px-4 py-3 text-sm outline-none placeholder:text-white/40 focus:border-bridge"
+            className="border border-white/20 bg-white/10 px-4 py-3 text-sm outline-none placeholder:text-white/40 focus:border-bridge sm:w-1/3"
           />
           <input
             type="email"
@@ -120,16 +130,19 @@ export function Newsletter({ variant = "banner", source = "site" }: Props) {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Email address"
-            className="flex-1 bg-white/10 border border-white/20 px-4 py-3 text-sm outline-none placeholder:text-white/40 focus:border-bridge"
+            className="flex-1 border border-white/20 bg-white/10 px-4 py-3 text-sm outline-none placeholder:text-white/40 focus:border-bridge"
           />
           <button
             type="submit"
             disabled={loading}
-            className="bg-bridge px-6 py-3 text-xs font-mono font-bold uppercase tracking-widest hover:bg-white hover:text-navy transition-colors disabled:opacity-60"
+            className="bg-bridge px-6 py-3 text-xs font-mono font-bold uppercase tracking-widest transition-colors hover:bg-white hover:text-navy disabled:opacity-60"
           >
             {loading ? "Subscribing…" : "Subscribe"}
           </button>
         </form>
+        <div className="mt-4 flex justify-center">
+          <TurnstileField onToken={setTurnstileToken} />
+        </div>
       </div>
     </section>
   );

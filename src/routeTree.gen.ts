@@ -40,6 +40,8 @@ import { Route as AdminFieldsOfStudyRouteImport } from './routes/admin.fields-of
 import { Route as AdminMediaRouteImport } from './routes/admin.media'
 import { Route as AdminNewslettersRouteImport } from './routes/admin.newsletters'
 import { Route as AdminOpportunitiesRouteImport } from './routes/admin.opportunities'
+import { Route as AdminOrganizationsRouteImport } from './routes/admin.organizations'
+import { Route as AdminPagesRouteImport } from './routes/admin.pages'
 import { Route as AdminPartnersRouteImport } from './routes/admin.partners'
 import { Route as AdminRedirectsRouteImport } from './routes/admin.redirects'
 import { Route as AdminRegionsRouteImport } from './routes/admin.regions'
@@ -57,6 +59,7 @@ import { Route as RegionSlugRouteImport } from './routes/region.$slug'
 import { Route as ApiCronPublishRouteImport } from './routes/api.cron.publish'
 import { Route as ApiOgSlugRouteImport } from './routes/api.og.$slug'
 import { Route as ApiSeoCheckLinksRouteImport } from './routes/api.seo.check-links'
+import { Route as ApiTurnstileVerifyRouteImport } from './routes/api.turnstile.verify'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -213,6 +216,16 @@ const AdminOpportunitiesRoute = AdminOpportunitiesRouteImport.update({
   path: '/opportunities',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminOrganizationsRoute = AdminOrganizationsRouteImport.update({
+  id: '/organizations',
+  path: '/organizations',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPagesRoute = AdminPagesRouteImport.update({
+  id: '/pages',
+  path: '/pages',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminPartnersRoute = AdminPartnersRouteImport.update({
   id: '/partners',
   path: '/partners',
@@ -298,6 +311,11 @@ const ApiSeoCheckLinksRoute = ApiSeoCheckLinksRouteImport.update({
   path: '/api/seo/check-links',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiTurnstileVerifyRoute = ApiTurnstileVerifyRouteImport.update({
+  id: '/api/turnstile/verify',
+  path: '/api/turnstile/verify',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -330,6 +348,8 @@ export interface FileRoutesByFullPath {
   '/admin/media': typeof AdminMediaRoute
   '/admin/newsletters': typeof AdminNewslettersRoute
   '/admin/opportunities': typeof AdminOpportunitiesRoute
+  '/admin/organizations': typeof AdminOrganizationsRoute
+  '/admin/pages': typeof AdminPagesRoute
   '/admin/partners': typeof AdminPartnersRoute
   '/admin/redirects': typeof AdminRedirectsRoute
   '/admin/regions': typeof AdminRegionsRoute
@@ -348,6 +368,7 @@ export interface FileRoutesByFullPath {
   '/api/cron/publish': typeof ApiCronPublishRoute
   '/api/og/$slug': typeof ApiOgSlugRoute
   '/api/seo/check-links': typeof ApiSeoCheckLinksRoute
+  '/api/turnstile/verify': typeof ApiTurnstileVerifyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -379,6 +400,8 @@ export interface FileRoutesByTo {
   '/admin/media': typeof AdminMediaRoute
   '/admin/newsletters': typeof AdminNewslettersRoute
   '/admin/opportunities': typeof AdminOpportunitiesRoute
+  '/admin/organizations': typeof AdminOrganizationsRoute
+  '/admin/pages': typeof AdminPagesRoute
   '/admin/partners': typeof AdminPartnersRoute
   '/admin/redirects': typeof AdminRedirectsRoute
   '/admin/regions': typeof AdminRegionsRoute
@@ -397,6 +420,7 @@ export interface FileRoutesByTo {
   '/api/cron/publish': typeof ApiCronPublishRoute
   '/api/og/$slug': typeof ApiOgSlugRoute
   '/api/seo/check-links': typeof ApiSeoCheckLinksRoute
+  '/api/turnstile/verify': typeof ApiTurnstileVerifyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -430,6 +454,8 @@ export interface FileRoutesById {
   '/admin/media': typeof AdminMediaRoute
   '/admin/newsletters': typeof AdminNewslettersRoute
   '/admin/opportunities': typeof AdminOpportunitiesRoute
+  '/admin/organizations': typeof AdminOrganizationsRoute
+  '/admin/pages': typeof AdminPagesRoute
   '/admin/partners': typeof AdminPartnersRoute
   '/admin/redirects': typeof AdminRedirectsRoute
   '/admin/regions': typeof AdminRegionsRoute
@@ -448,6 +474,7 @@ export interface FileRoutesById {
   '/api/cron/publish': typeof ApiCronPublishRoute
   '/api/og/$slug': typeof ApiOgSlugRoute
   '/api/seo/check-links': typeof ApiSeoCheckLinksRoute
+  '/api/turnstile/verify': typeof ApiTurnstileVerifyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -482,6 +509,8 @@ export interface FileRouteTypes {
     | '/admin/media'
     | '/admin/newsletters'
     | '/admin/opportunities'
+    | '/admin/organizations'
+    | '/admin/pages'
     | '/admin/partners'
     | '/admin/redirects'
     | '/admin/regions'
@@ -500,6 +529,7 @@ export interface FileRouteTypes {
     | '/api/cron/publish'
     | '/api/og/$slug'
     | '/api/seo/check-links'
+    | '/api/turnstile/verify'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -531,6 +561,8 @@ export interface FileRouteTypes {
     | '/admin/media'
     | '/admin/newsletters'
     | '/admin/opportunities'
+    | '/admin/organizations'
+    | '/admin/pages'
     | '/admin/partners'
     | '/admin/redirects'
     | '/admin/regions'
@@ -549,6 +581,7 @@ export interface FileRouteTypes {
     | '/api/cron/publish'
     | '/api/og/$slug'
     | '/api/seo/check-links'
+    | '/api/turnstile/verify'
   id:
     | '__root__'
     | '/'
@@ -581,6 +614,8 @@ export interface FileRouteTypes {
     | '/admin/media'
     | '/admin/newsletters'
     | '/admin/opportunities'
+    | '/admin/organizations'
+    | '/admin/pages'
     | '/admin/partners'
     | '/admin/redirects'
     | '/admin/regions'
@@ -599,6 +634,7 @@ export interface FileRouteTypes {
     | '/api/cron/publish'
     | '/api/og/$slug'
     | '/api/seo/check-links'
+    | '/api/turnstile/verify'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -628,6 +664,7 @@ export interface RootRouteChildren {
   ApiCronPublishRoute: typeof ApiCronPublishRoute
   ApiOgSlugRoute: typeof ApiOgSlugRoute
   ApiSeoCheckLinksRoute: typeof ApiSeoCheckLinksRoute
+  ApiTurnstileVerifyRoute: typeof ApiTurnstileVerifyRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -849,6 +886,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminOpportunitiesRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/organizations': {
+      id: '/admin/organizations'
+      path: '/organizations'
+      fullPath: '/admin/organizations'
+      preLoaderRoute: typeof AdminOrganizationsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/pages': {
+      id: '/admin/pages'
+      path: '/pages'
+      fullPath: '/admin/pages'
+      preLoaderRoute: typeof AdminPagesRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/partners': {
       id: '/admin/partners'
       path: '/partners'
@@ -968,6 +1019,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSeoCheckLinksRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/turnstile/verify': {
+      id: '/api/turnstile/verify'
+      path: '/api/turnstile/verify'
+      fullPath: '/api/turnstile/verify'
+      preLoaderRoute: typeof ApiTurnstileVerifyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -983,6 +1041,8 @@ interface AdminRouteChildren {
   AdminMediaRoute: typeof AdminMediaRoute
   AdminNewslettersRoute: typeof AdminNewslettersRoute
   AdminOpportunitiesRoute: typeof AdminOpportunitiesRoute
+  AdminOrganizationsRoute: typeof AdminOrganizationsRoute
+  AdminPagesRoute: typeof AdminPagesRoute
   AdminPartnersRoute: typeof AdminPartnersRoute
   AdminRedirectsRoute: typeof AdminRedirectsRoute
   AdminRegionsRoute: typeof AdminRegionsRoute
@@ -1007,6 +1067,8 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminMediaRoute: AdminMediaRoute,
   AdminNewslettersRoute: AdminNewslettersRoute,
   AdminOpportunitiesRoute: AdminOpportunitiesRoute,
+  AdminOrganizationsRoute: AdminOrganizationsRoute,
+  AdminPagesRoute: AdminPagesRoute,
   AdminPartnersRoute: AdminPartnersRoute,
   AdminRedirectsRoute: AdminRedirectsRoute,
   AdminRegionsRoute: AdminRegionsRoute,
@@ -1058,6 +1120,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCronPublishRoute: ApiCronPublishRoute,
   ApiOgSlugRoute: ApiOgSlugRoute,
   ApiSeoCheckLinksRoute: ApiSeoCheckLinksRoute,
+  ApiTurnstileVerifyRoute: ApiTurnstileVerifyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

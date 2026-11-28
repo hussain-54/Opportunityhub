@@ -1,5 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ExternalLink, MapPin, Calendar, Coins, Building2, CheckCircle2, BadgeCheck, GraduationCap } from "lucide-react";
 import { toast } from "sonner";
 import { SiteLayout } from "@/components/site/SiteLayout";
@@ -17,6 +17,7 @@ import { absoluteUrl } from "@/lib/site-url";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/use-auth";
 import { sanitizeHtml } from "@/lib/sanitize-html";
+import { trackEvent } from "@/lib/track-event";
 
 export const Route = createFileRoute("/opportunity/$slug")({
   loader: async ({ params }) => {
@@ -103,6 +104,18 @@ function OpportunityDetail() {
   const [reportReason, setReportReason] = useState("");
   const [reportDetails, setReportDetails] = useState("");
   const [reportBusy, setReportBusy] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const { data } = await supabase.from("opportunities").select("id").eq("slug", op.slug).maybeSingle();
+      if (cancelled || !data?.id) return;
+      await trackEvent({ type: "view", entity: "opportunity", entityId: data.id });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [op.slug]);
 
   async function submitReport(e: FormEvent) {
     e.preventDefault();
@@ -345,6 +358,21 @@ function OpportunityDetail() {
                     href={op.applicationUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => {
+                      void supabase
+                        .from("opportunities")
+                        .select("id")
+                        .eq("slug", op.slug)
+                        .maybeSingle()
+                        .then(({ data }) =>
+                          trackEvent({
+                            type: "apply_click",
+                            entity: "opportunity",
+                            entityId: data?.id ?? null,
+                            meta: { href: op.applicationUrl },
+                          }),
+                        );
+                    }}
                     className="inline-flex items-center gap-2 rounded-xl bg-bridge px-6 py-4 font-mono text-xs font-bold uppercase tracking-widest text-white transition-colors hover:bg-navy"
                   >
                     {deadlineStatus === "closed" ? "Application page" : "Apply now"}{" "}
@@ -356,6 +384,21 @@ function OpportunityDetail() {
                     href={op.officialUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => {
+                      void supabase
+                        .from("opportunities")
+                        .select("id")
+                        .eq("slug", op.slug)
+                        .maybeSingle()
+                        .then(({ data }) =>
+                          trackEvent({
+                            type: "apply_click",
+                            entity: "opportunity",
+                            entityId: data?.id ?? null,
+                            meta: { href: op.officialUrl },
+                          }),
+                        );
+                    }}
                     className="inline-flex items-center gap-2 rounded-xl bg-navy px-6 py-4 font-mono text-xs font-bold uppercase tracking-widest text-white transition-colors hover:bg-bridge"
                   >
                     {op.applicationUrl

@@ -74,6 +74,8 @@ function AdminLayout() {
           <AdminLink to="/admin/newsletters">Newsletters</AdminLink>
           <AdminLink to="/admin/ads">Ads</AdminLink>
           <AdminLink to="/admin/partners">Partners</AdminLink>
+          <AdminLink to="/admin/organizations">Organizations</AdminLink>
+          <AdminLink to="/admin/pages">Pages</AdminLink>
           <AdminLink to="/admin/redirects">Redirects</AdminLink>
           <AdminLink to="/admin/seo">SEO</AdminLink>
           <AdminLink to="/admin/users">Users</AdminLink>

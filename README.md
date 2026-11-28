@@ -48,6 +48,7 @@ Run in Supabase SQL editor **in order** on a new project:
 4. `supabase/migrations/004_admin_subscriber_delete.sql`
 5. `supabase/migrations/005_futurebridge_platform.sql` — taxonomies, bookmarks, reports, richer opportunities
 6. `supabase/migrations/006_phase5_ops.sql` — ads, partners, settings, redirects, audit, newsletters, contact
+7. `supabase/migrations/007_orgs_pages.sql` — organizations + CMS pages
 
 If core tables already exist, skip `001` and apply only the missing later files.
 

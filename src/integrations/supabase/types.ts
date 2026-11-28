@@ -598,6 +598,7 @@ export type Database = {
           image: string
           is_verified: boolean
           official_url: string
+          organization_id: string | null
           og_image_url: string | null
           organizer: string
           overview: string[]
@@ -645,6 +646,7 @@ export type Database = {
           is_verified?: boolean
           official_url?: string
           og_image_url?: string | null
+          organization_id?: string | null
           organizer?: string
           overview?: string[]
           process?: string[]
@@ -691,6 +693,7 @@ export type Database = {
           is_verified?: boolean
           official_url?: string
           og_image_url?: string | null
+          organization_id?: string | null
           organizer?: string
           overview?: string[]
           process?: string[]
@@ -975,6 +978,75 @@ export type Database = {
           name?: string
           status?: string
           subject?: string | null
+        }
+        Relationships: []
+      }
+      organizations: {
+        Row: {
+          country: string | null
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          logo_url: string | null
+          name: string
+          slug: string
+          updated_at: string
+          website_url: string | null
+        }
+        Insert: {
+          country?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          logo_url?: string | null
+          name: string
+          slug: string
+          updated_at?: string
+          website_url?: string | null
+        }
+        Update: {
+          country?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          logo_url?: string | null
+          name?: string
+          slug?: string
+          updated_at?: string
+          website_url?: string | null
+        }
+        Relationships: []
+      }
+      pages: {
+        Row: {
+          content_html: string
+          created_at: string
+          id: string
+          slug: string
+          status: Database["public"]["Enums"]["content_status"]
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          content_html?: string
+          created_at?: string
+          id?: string
+          slug: string
+          status?: Database["public"]["Enums"]["content_status"]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          content_html?: string
+          created_at?: string
+          id?: string
+          slug?: string
+          status?: Database["public"]["Enums"]["content_status"]
+          title?: string
+          updated_at?: string
         }
         Relationships: []
       }

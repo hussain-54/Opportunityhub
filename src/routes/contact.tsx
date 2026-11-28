@@ -6,6 +6,8 @@ import { pageTitle, BRAND_NAME } from "@/lib/brand";
 import { absoluteUrl } from "@/lib/site-url";
 import { supabase } from "@/integrations/supabase/client";
 import { assertFormCooldown, FORM_KEYS, isHoneypotFilled, markFormSubmitted } from "@/lib/form-guard";
+import { assertTurnstileClient } from "@/lib/turnstile";
+import { TurnstileField } from "@/components/site/TurnstileField";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({
@@ -28,6 +30,7 @@ function ContactPage() {
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -43,6 +46,11 @@ function ContactPage() {
     }
     if (!name.trim() || !email.trim() || !message.trim()) {
       toast.error("Name, email, and message are required.");
+      return;
+    }
+    const captchaError = await assertTurnstileClient(turnstileToken);
+    if (captchaError) {
+      toast.error(captchaError);
       return;
     }
     setBusy(true);
@@ -110,6 +118,7 @@ function ContactPage() {
             rows={6}
             className="w-full rounded-xl border border-rule px-3 py-2 text-sm"
           />
+          <TurnstileField onToken={setTurnstileToken} />
           <button
             type="submit"
             disabled={busy}

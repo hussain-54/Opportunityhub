@@ -28,6 +28,7 @@ Additive only — do **not** wipe existing data.
 | `004_admin_subscriber_delete.sql` | Required |
 | `005_futurebridge_platform.sql` | Phase 2+ taxonomies / bookmarks / reports |
 | `006_phase5_ops.sql` | Phase 5 ads / partners / redirects / newsletters / contact |
+| `007_orgs_pages.sql` | Organizations + CMS pages |
 
 ## 3. First admin
 

@@ -8,6 +8,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { BRAND_NAME, pageTitle } from "@/lib/brand";
 import { absoluteUrl } from "@/lib/site-url";
 import { assertFormCooldown, FORM_KEYS, isHoneypotFilled, markFormSubmitted } from "@/lib/form-guard";
+import { assertTurnstileClient } from "@/lib/turnstile";
+import { TurnstileField } from "@/components/site/TurnstileField";
 
 export const Route = createFileRoute("/submit")({
   loader: async () => ({ categories: await listCategories() }),
@@ -33,6 +35,7 @@ export const Route = createFileRoute("/submit")({
 function SubmitPage() {
   const { categories } = Route.useLoaderData() as { categories: Category[] };
   const [submitting, setSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -48,6 +51,12 @@ function SubmitPage() {
     const cooldown = assertFormCooldown(FORM_KEYS.submit, 60_000);
     if (cooldown) {
       toast.error(cooldown);
+      return;
+    }
+
+    const captchaError = await assertTurnstileClient(turnstileToken);
+    if (captchaError) {
+      toast.error(captchaError);
       return;
     }
 
@@ -146,6 +155,7 @@ function SubmitPage() {
             />
           </div>
           <Field label="Your email (for follow-up)" name="email" type="email" required />
+          <TurnstileField onToken={setTurnstileToken} />
           <p className="text-xs text-ink-muted">
             By submitting, you confirm the information is accurate and from an official source. See our{" "}
             <a href="/privacy" className="text-bridge underline">
