@@ -16,6 +16,7 @@ import { pageTitle } from "@/lib/brand";
 import { absoluteUrl } from "@/lib/site-url";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/use-auth";
+import { sanitizeHtml } from "@/lib/sanitize-html";
 
 export const Route = createFileRoute("/opportunity/$slug")({
   loader: async ({ params }) => {
@@ -229,7 +230,7 @@ function OpportunityDetail() {
               <Section title="Overview">
                 <div
                   className="prose prose-lg max-w-none text-ink-muted [&_a]:text-bridge [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
-                  dangerouslySetInnerHTML={{ __html: op.contentHtml }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(op.contentHtml) }}
                 />
               </Section>
             ) : (

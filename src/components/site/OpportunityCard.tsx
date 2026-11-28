@@ -37,7 +37,10 @@ export function OpportunityCard({ opportunity, variant = "default", category }: 
             src={opportunity.image}
             alt={opportunity.title}
             loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            decoding="async"
+            width={isFeature ? 960 : 640}
+            height={isFeature ? 600 : 480}
+            className="h-full w-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-105"
           />
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-2">

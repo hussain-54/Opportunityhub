@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { listActiveAds, type AdPlacement } from "@/lib/ops";
 import { supabase } from "@/integrations/supabase/client";
+import { sanitizeHtml } from "@/lib/sanitize-html";
 
 interface Props {
   format?: AdPlacement;
@@ -66,7 +67,7 @@ export function AdSlot({ format = "rectangle", className = "" }: Props) {
       {ad?.html ? (
         <div
           className={`${sizeClass} w-full overflow-hidden border border-rule bg-navy-soft`}
-          dangerouslySetInnerHTML={{ __html: ad.html }}
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(ad.html) }}
         />
       ) : ad?.image_url ? (
         <a
