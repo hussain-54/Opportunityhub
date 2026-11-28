@@ -41,7 +41,7 @@ function mapOpportunity(r: any): Opportunity {
     slug: r.slug,
     title: r.title,
     excerpt: r.excerpt ?? "",
-    image: resolveImage(r.image),
+    image: resolveImage(r.image, r.slug),
     category: r.category_slug,
     country: host?.name ?? r.country ?? "",
     deadline: r.deadline ?? "",
@@ -64,7 +64,15 @@ function mapOpportunity(r: any): Opportunity {
     applicationUrl: r.application_url ?? undefined,
     eligibilitySummary: r.eligibility_summary ?? undefined,
     deadlineIsRolling: r.deadline_is_rolling ?? false,
+    deadlineConfidence: r.deadline_confidence ?? "unknown",
+    deadlineNote: r.deadline_note ?? undefined,
+    sourceUrl: r.source_url ?? undefined,
+    officialUrlIsPlaceholder: r.official_url_is_placeholder ?? false,
+    applicationFeeNote: r.application_fee_note ?? undefined,
+    needsVerification: r.needs_verification ?? false,
+    isTestData: r.is_test_data ?? false,
     verified: r.is_verified ?? false,
+    verifiedAt: r.verified_at ?? undefined,
     featured: r.featured ?? false,
     trending: r.trending ?? false,
     status: r.status ?? (r.published ? "published" : "draft"),
@@ -180,15 +188,13 @@ export async function listClosingSoon(limit = 8): Promise<Opportunity[]> {
   const all = await listOpportunities();
   return all
     .filter((o) => {
-      if (o.deadlineIsRolling) return true;
+      // Exclude closed and pure rolling / unannounced from the strip
+      if (o.deadlineIsRolling || o.deadlineConfidence === "rolling") return false;
+      if (!o.deadline?.trim()) return false;
       const days = daysUntil(o.deadline);
       return !Number.isNaN(days) && days >= 0 && days <= 30;
     })
-    .sort((a, b) => {
-      if (a.deadlineIsRolling && !b.deadlineIsRolling) return 1;
-      if (!a.deadlineIsRolling && b.deadlineIsRolling) return -1;
-      return daysUntil(a.deadline) - daysUntil(b.deadline);
-    })
+    .sort((a, b) => daysUntil(a.deadline) - daysUntil(b.deadline))
     .slice(0, limit);
 }
 

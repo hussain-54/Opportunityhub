@@ -20,6 +20,13 @@ export type FundingType =
 
 export type ContentStatus = "draft" | "in_review" | "scheduled" | "published" | "archived";
 
+export type DeadlineConfidence =
+  | "sourced"
+  | "conflicting"
+  | "estimated"
+  | "rolling"
+  | "unknown";
+
 export interface Opportunity {
   slug: string;
   title: string;
@@ -47,7 +54,15 @@ export interface Opportunity {
   applicationUrl?: string;
   eligibilitySummary?: string;
   deadlineIsRolling?: boolean;
+  deadlineConfidence?: DeadlineConfidence;
+  deadlineNote?: string;
+  sourceUrl?: string;
+  officialUrlIsPlaceholder?: boolean;
+  applicationFeeNote?: string;
+  needsVerification?: boolean;
+  isTestData?: boolean;
   verified?: boolean;
+  verifiedAt?: string;
   featured?: boolean;
   trending?: boolean;
   status?: ContentStatus;

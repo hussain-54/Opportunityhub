@@ -118,12 +118,12 @@ export function OpportunityFilters({
         </FilterSelect>
         <FilterSelect
           label="Status"
-          value={value.status ?? "all"}
+          value={value.status ?? "open"}
           onChange={(v) => patch({ status: v as StatusFilter })}
         >
-          <option value="all">All statuses</option>
           <option value="open">Open</option>
-          <option value="closed">Closed</option>
+          <option value="all">Include closed</option>
+          <option value="closed">Closed only</option>
         </FilterSelect>
         <FilterSelect
           label="Sort"

@@ -16,8 +16,10 @@ const seedMap: Record<string, string> = {
   "op-fellowship.jpg": opFellowship,
 };
 
-export function resolveImage(raw: string | null | undefined): string {
-  if (!raw) return "";
+export function resolveImage(raw: string | null | undefined, slug?: string): string {
+  if (!raw || !String(raw).trim()) {
+    return slug ? `/api/og/${encodeURIComponent(slug)}` : PLACEHOLDER_IMAGE;
+  }
   if (raw.startsWith("http://") || raw.startsWith("https://") || raw.startsWith("/")) return raw;
   return seedMap[raw] ?? raw;
 }

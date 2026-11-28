@@ -1,6 +1,21 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { FileText, FolderTree, Newspaper, ExternalLink, Inbox, Users, Flag, ImageIcon, Globe2, Mail, Megaphone, BarChart3 } from "lucide-react";
+import {
+  FileText,
+  FolderTree,
+  Newspaper,
+  ExternalLink,
+  Inbox,
+  Users,
+  Flag,
+  ImageIcon,
+  Globe2,
+  Mail,
+  Megaphone,
+  BarChart3,
+  BadgeCheck,
+  AlertTriangle,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminDashboardSkeleton } from "@/components/admin/AdminListSkeleton";
 
@@ -21,6 +36,9 @@ function AdminDashboard() {
     countries: 0,
     openContact: 0,
     activeAds: 0,
+    verified: 0,
+    needsVerification: 0,
+    placeholderUrls: 0,
   });
 
   useEffect(() => {
@@ -38,7 +56,16 @@ function AdminDashboard() {
       supabase.from("countries").select("*", { count: "exact", head: true }),
       supabase.from("contact_messages").select("*", { count: "exact", head: true }).eq("status", "open"),
       supabase.from("ad_slots").select("*", { count: "exact", head: true }).eq("is_active", true),
-    ]).then(([o, c, b, s, n, r, m, co, cm, ads]) => {
+      supabase.from("opportunities").select("*", { count: "exact", head: true }).eq("is_verified", true),
+      supabase
+        .from("opportunities")
+        .select("*", { count: "exact", head: true })
+        .eq("needs_verification", true),
+      supabase
+        .from("opportunities")
+        .select("*", { count: "exact", head: true })
+        .eq("official_url_is_placeholder", true),
+    ]).then(([o, c, b, s, n, r, m, co, cm, ads, verified, needs, placeholders]) => {
       setCounts({
         opportunities: o.count ?? 0,
         categories: c.count ?? 0,
@@ -50,6 +77,9 @@ function AdminDashboard() {
         countries: co.count ?? 0,
         openContact: cm.count ?? 0,
         activeAds: ads.count ?? 0,
+        verified: verified.count ?? 0,
+        needsVerification: needs.count ?? 0,
+        placeholderUrls: placeholders.count ?? 0,
       });
       setLoading(false);
     });
@@ -57,6 +87,19 @@ function AdminDashboard() {
 
   const cards = [
     { to: "/admin/opportunities", label: "Opportunities", count: counts.opportunities, Icon: FileText },
+    {
+      to: "/admin/opportunities",
+      label: "Needs verification",
+      count: counts.needsVerification,
+      Icon: AlertTriangle,
+    },
+    { to: "/admin/opportunities", label: "Verified", count: counts.verified, Icon: BadgeCheck },
+    {
+      to: "/admin/opportunities",
+      label: "Placeholder links",
+      count: counts.placeholderUrls,
+      Icon: ExternalLink,
+    },
     { to: "/admin/submissions", label: "Pending submissions", count: counts.pendingSubmissions, Icon: Inbox },
     { to: "/admin/reports", label: "Open reports", count: counts.openReports, Icon: Flag },
     { to: "/admin/contact", label: "Open contact", count: counts.openContact, Icon: Mail },
@@ -83,7 +126,7 @@ function AdminDashboard() {
       <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {cards.map(({ to, label, count, Icon }) => (
           <Link
-            key={to}
+            key={`${to}-${label}`}
             to={to}
             className="group block border border-rule bg-white p-6 hover:border-navy transition-colors"
           >

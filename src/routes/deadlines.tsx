@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteLayout } from "@/components/site/SiteLayout";
+import { DeadlineChip } from "@/components/site/DeadlineChip";
 import { listOpportunities } from "@/lib/content";
 import type { Opportunity } from "@/data/opportunities";
-import { daysUntil, deadlineLabel, formatDate } from "@/lib/format";
+import { daysUntil, formatDate } from "@/lib/format";
 import { pageTitle } from "@/lib/brand";
 import { absoluteUrl } from "@/lib/site-url";
 
@@ -29,30 +30,57 @@ export const Route = createFileRoute("/deadlines")({
 function bucketize(ops: Opportunity[]) {
   const week: Opportunity[] = [];
   const month: Opportunity[] = [];
+  const quarter: Opportunity[] = [];
   const rolling: Opportunity[] = [];
+  const unannounced: Opportunity[] = [];
+  const recentlyClosed: Opportunity[] = [];
 
   for (const op of ops) {
-    if (op.deadlineIsRolling || !op.deadline?.trim()) {
+    if (op.deadlineIsRolling || op.deadlineConfidence === "rolling") {
       rolling.push(op);
       continue;
     }
+    if (!op.deadline?.trim()) {
+      unannounced.push(op);
+      continue;
+    }
     const days = daysUntil(op.deadline);
-    if (Number.isNaN(days) || days < 0) continue;
+    if (Number.isNaN(days)) {
+      unannounced.push(op);
+      continue;
+    }
+    if (days < 0) {
+      if (days >= -30) recentlyClosed.push(op);
+      continue;
+    }
     if (days <= 7) week.push(op);
     else if (days <= 30) month.push(op);
+    else if (days <= 90) quarter.push(op);
   }
 
-  const byDeadline = (a: Opportunity, b: Opportunity) =>
+  const byDeadlineAsc = (a: Opportunity, b: Opportunity) =>
     daysUntil(a.deadline) - daysUntil(b.deadline);
+  const byDeadlineDesc = (a: Opportunity, b: Opportunity) =>
+    daysUntil(b.deadline) - daysUntil(a.deadline);
 
-  week.sort(byDeadline);
-  month.sort(byDeadline);
-  return { week, month, rolling: rolling.slice(0, 12) };
+  week.sort(byDeadlineAsc);
+  month.sort(byDeadlineAsc);
+  quarter.sort(byDeadlineAsc);
+  recentlyClosed.sort(byDeadlineDesc);
+
+  return {
+    week,
+    month,
+    quarter,
+    rolling: rolling.slice(0, 24),
+    unannounced: unannounced.slice(0, 24),
+    recentlyClosed: recentlyClosed.slice(0, 24),
+  };
 }
 
 function DeadlinesPage() {
   const { opportunities } = Route.useLoaderData() as { opportunities: Opportunity[] };
-  const { week, month, rolling } = bucketize(opportunities);
+  const { week, month, quarter, rolling, unannounced, recentlyClosed } = bucketize(opportunities);
 
   return (
     <SiteLayout>
@@ -62,7 +90,8 @@ function DeadlinesPage() {
           Deadlines
         </h1>
         <p className="mt-4 max-w-2xl text-base text-ink-muted">
-          Closing soon and rolling programs. Sort the full catalog by deadline on the browse page.
+          Closing soon, rolling programs, and recently closed listings. Sort the full catalog by
+          deadline on the browse page.
         </p>
         <Link
           to="/opportunities"
@@ -73,9 +102,24 @@ function DeadlinesPage() {
         </Link>
       </section>
 
-      <DeadlineBucket title="Next 7 days" items={week} empty="No deadlines in the next week." />
-      <DeadlineBucket title="Next 30 days" items={month} empty="No additional deadlines this month." />
-      <DeadlineBucket title="Rolling / open" items={rolling} empty="No rolling programs listed." />
+      <DeadlineBucket title="Closing in 7 days" items={week} empty="No deadlines in the next week." />
+      <DeadlineBucket title="This month" items={month} empty="No additional deadlines this month." />
+      <DeadlineBucket
+        title="Next 3 months"
+        items={quarter}
+        empty="No deadlines in the following two months."
+      />
+      <DeadlineBucket title="Rolling" items={rolling} empty="No rolling programs listed." />
+      <DeadlineBucket
+        title="Date not announced"
+        items={unannounced}
+        empty="Every listing has a date or rolling window."
+      />
+      <DeadlineBucket
+        title="Recently closed"
+        items={recentlyClosed}
+        empty="No programs closed in the last 30 days."
+      />
     </SiteLayout>
   );
 }
@@ -109,10 +153,18 @@ function DeadlineBucket({
                     {op.category.replace(/-/g, " ")} · {op.country}
                   </p>
                 </div>
-                <div className="text-sm font-medium text-danger sm:text-right">
-                  {op.deadlineIsRolling || !op.deadline
-                    ? "Rolling"
-                    : `${deadlineLabel(op.deadline)} · ${formatDate(op.deadline)}`}
+                <div className="text-sm font-medium sm:text-right">
+                  <DeadlineChip
+                    deadline={op.deadline}
+                    rolling={op.deadlineIsRolling}
+                    confidence={op.deadlineConfidence}
+                    note={op.deadlineNote}
+                  />
+                  {op.deadline && !op.deadlineIsRolling ? (
+                    <span className="mt-1 block font-mono text-[10px] text-ink-muted">
+                      {formatDate(op.deadline)}
+                    </span>
+                  ) : null}
                 </div>
               </Link>
             </li>

@@ -1,3 +1,5 @@
+import type { DeadlineConfidence } from "@/data/opportunities";
+
 export function formatDate(iso: string | null | undefined, opts?: Intl.DateTimeFormatOptions) {
   if (!iso?.trim()) return "—";
   const d = new Date(iso);
@@ -34,12 +36,55 @@ export function daysUntil(iso: string | null | undefined) {
   return Math.round((utcTarget - utcToday) / (1000 * 60 * 60 * 24));
 }
 
-export function deadlineLabel(iso: string | null | undefined) {
-  if (!iso?.trim()) return "Rolling / TBA";
+export type DeadlineChipTone = "amber" | "red" | "grey" | "blue" | "default";
+
+export function deadlineLabel(
+  iso: string | null | undefined,
+  opts?: { rolling?: boolean },
+): string {
+  if (opts?.rolling) return "Rolling";
+  if (!iso?.trim()) return "Not announced";
   const days = daysUntil(iso);
-  if (Number.isNaN(days)) return "Date TBA";
+  if (Number.isNaN(days)) return "Not announced";
   if (days < 0) return "Closed";
   if (days === 0) return "Closes today";
   if (days <= 30) return `${days} day${days === 1 ? "" : "s"} left`;
   return shortDate(iso);
+}
+
+export function deadlineChipTone(
+  iso: string | null | undefined,
+  opts?: { rolling?: boolean },
+): DeadlineChipTone {
+  if (opts?.rolling) return "blue";
+  if (!iso?.trim()) return "grey";
+  const days = daysUntil(iso);
+  if (Number.isNaN(days)) return "grey";
+  if (days < 0) return "grey";
+  if (days === 0 || days <= 3) return "red";
+  if (days <= 30) return "amber";
+  return "default";
+}
+
+export function deadlineChipClass(tone: DeadlineChipTone): string {
+  switch (tone) {
+    case "amber":
+      return "text-amber-700";
+    case "red":
+      return "text-danger";
+    case "blue":
+      return "text-sky-700";
+    case "grey":
+      return "text-ink-muted";
+    default:
+      return "text-navy";
+  }
+}
+
+export function confidenceBadgeLabel(confidence?: DeadlineConfidence | null): string | null {
+  if (!confidence || confidence === "sourced" || confidence === "rolling") return null;
+  if (confidence === "estimated") return "Estimated";
+  if (confidence === "conflicting") return "Conflicting";
+  if (confidence === "unknown") return "Unconfirmed";
+  return null;
 }

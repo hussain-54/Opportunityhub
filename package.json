@@ -12,7 +12,10 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "seed:import": "node scripts/import-seed.mjs",
+    "seed:remove": "node scripts/remove-seed.mjs",
+    "seed:report": "node scripts/report-seed.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

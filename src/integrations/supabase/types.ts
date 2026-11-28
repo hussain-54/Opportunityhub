@@ -581,8 +581,11 @@ export type Database = {
           country: string
           cover_image_alt: string | null
           created_at: string
+          application_fee_note: string | null
           deadline: string | null
+          deadline_confidence: string | null
           deadline_is_rolling: boolean
+          deadline_note: string | null
           documents: string[]
           eligibility: string[]
           eligibility_summary: string | null
@@ -596,8 +599,11 @@ export type Database = {
           host_country_id: string | null
           id: string
           image: string
+          is_test_data: boolean
           is_verified: boolean
+          needs_verification: boolean
           official_url: string
+          official_url_is_placeholder: boolean
           organization_id: string | null
           og_image_url: string | null
           organizer: string
@@ -611,6 +617,7 @@ export type Database = {
           seo_description: string | null
           seo_title: string | null
           slug: string
+          source_url: string | null
           start_date: string | null
           status: Database["public"]["Enums"]["content_status"]
           title: string
@@ -620,6 +627,7 @@ export type Database = {
           view_count: number
         }
         Insert: {
+          application_fee_note?: string | null
           application_url?: string | null
           author_id?: string | null
           benefits?: string[]
@@ -629,7 +637,9 @@ export type Database = {
           cover_image_alt?: string | null
           created_at?: string
           deadline?: string | null
+          deadline_confidence?: string | null
           deadline_is_rolling?: boolean
+          deadline_note?: string | null
           documents?: string[]
           eligibility?: string[]
           eligibility_summary?: string | null
@@ -643,8 +653,11 @@ export type Database = {
           host_country_id?: string | null
           id?: string
           image?: string
+          is_test_data?: boolean
           is_verified?: boolean
+          needs_verification?: boolean
           official_url?: string
+          official_url_is_placeholder?: boolean
           og_image_url?: string | null
           organization_id?: string | null
           organizer?: string
@@ -658,6 +671,7 @@ export type Database = {
           seo_description?: string | null
           seo_title?: string | null
           slug: string
+          source_url?: string | null
           start_date?: string | null
           status?: Database["public"]["Enums"]["content_status"]
           title: string
@@ -667,6 +681,7 @@ export type Database = {
           view_count?: number
         }
         Update: {
+          application_fee_note?: string | null
           application_url?: string | null
           author_id?: string | null
           benefits?: string[]
@@ -676,7 +691,9 @@ export type Database = {
           cover_image_alt?: string | null
           created_at?: string
           deadline?: string | null
+          deadline_confidence?: string | null
           deadline_is_rolling?: boolean
+          deadline_note?: string | null
           documents?: string[]
           eligibility?: string[]
           eligibility_summary?: string | null
@@ -690,8 +707,11 @@ export type Database = {
           host_country_id?: string | null
           id?: string
           image?: string
+          is_test_data?: boolean
           is_verified?: boolean
+          needs_verification?: boolean
           official_url?: string
+          official_url_is_placeholder?: boolean
           og_image_url?: string | null
           organization_id?: string | null
           organizer?: string
@@ -705,6 +725,7 @@ export type Database = {
           seo_description?: string | null
           seo_title?: string | null
           slug?: string
+          source_url?: string | null
           start_date?: string | null
           status?: Database["public"]["Enums"]["content_status"]
           title?: string

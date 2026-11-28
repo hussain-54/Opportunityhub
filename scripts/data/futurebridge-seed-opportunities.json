@@ -1,0 +1,1487 @@
+{
+  "generated_on": "2026-11-29",
+  "note": "Test seed data. Not verified. Deadlines flagged by confidence. Replace placeholders and verify before launch.",
+  "opportunities": [
+    {
+      "title": "Gates Cambridge Scholarship",
+      "slug": "gates-cambridge-scholarship",
+      "categories": [
+        "fully-funded-scholarships",
+        "phd-scholarships",
+        "masters-scholarships"
+      ],
+      "organization": "Gates Cambridge Trust",
+      "host_country_iso2": "GB",
+      "funding": "fully_funded",
+      "levels": [
+        "masters",
+        "phd"
+      ],
+      "deadline": "2026-12-08",
+      "deadline_is_rolling": false,
+      "deadline_confidence": "sourced",
+      "deadline_note": "Round depends on the course: 8 Dec 2026 or 6 Jan 2027. Confirm your course round.",
+      "official_url": "https://www.gatescambridge.org/",
+      "official_url_is_placeholder": false,
+      "source_url": "https://scholarshipinfocenter.com/scholarship-deadlines-january-2027/",
+      "summary": "Full funding for postgraduate study at the University of Cambridge for students from outside the UK.",
+      "eligibility_summary": "Applicants from outside the UK applying to a full time postgraduate course at Cambridge.",
+      "is_featured": true,
+      "application_fee_note": null
+    },
+    {
+      "title": "Oxford Pershing Square Scholarship",
+      "slug": "oxford-pershing-square-scholarship",
+      "categories": [
+        "mba-scholarships",
+        "fully-funded-scholarships"
+      ],
+      "organization": "Saïd Business School, University of Oxford",
+      "host_country_iso2": "GB",
+      "funding": "fully_funded",
+      "levels": [
+        "mba",
+        "masters"
+      ],
+      "deadline": "2027-01-06",
+      "deadline_is_rolling": false,
+      "deadline_confidence": "sourced",
+      "deadline_note": "Date listed by a secondary source. Confirm on the official Oxford page.",
+      "official_url": "https://www.sbs.ox.ac.uk/",
+      "official_url_is_placeholder": false,
+      "source_url": "https://scholarshipinfocenter.com/scholarship-deadlines-january-2027/",
+      "summary": "Covers fees and a stipend for the Oxford 1+1 MBA, a one year master's followed by the MBA.",
+      "eligibility_summary": "Strong academic record and leadership profile, applying to the 1+1 MBA route.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "Strathclyde Faculty of Engineering International Masters Scholarship (January 2027)",
+      "slug": "strathclyde-engineering-international-masters-jan-2027",
+      "categories": [
+        "masters-scholarships"
+      ],
+      "organization": "University of Strathclyde",
+      "host_country_iso2": "GB",
+      "funding": "partially_funded",
+      "levels": [
+        "masters"
+      ],
+      "deadline": "2026-11-30",
+      "deadline_is_rolling": false,
+      "deadline_confidence": "sourced",
+      "deadline_note": "Official university page lists 30 November 2026.",
+      "official_url": "https://www.strath.ac.uk/studywithus/scholarships/facultyofengineeringinternationalscholarshippgtjanuary2027/",
+      "official_url_is_placeholder": false,
+      "source_url": "https://www.strath.ac.uk/studywithus/scholarships/facultyofengineeringinternationalscholarshippgtjanuary2027/",
+      "summary": "A 6,000 pound tuition fee award for self funded international students starting an engineering master's in Glasgow in January 2027.",
+      "eligibility_summary": "Self funded, international (non EU) fee paying students joining a full time on campus engineering course in January 2027.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "Hokkaido University IGC DHS MEXT Scholarships (October 2027 Intake)",
+      "slug": "hokkaido-igc-dhs-mext-oct-2027",
+      "categories": [
+        "fully-funded-scholarships",
+        "phd-scholarships",
+        "masters-scholarships",
+        "mext-scholarship-japan"
+      ],
+      "organization": "Hokkaido University, Faculty of Science",
+      "host_country_iso2": "JP",
+      "funding": "fully_funded",
+      "levels": [
+        "masters",
+        "phd"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": false,
+      "deadline_confidence": "unknown",
+      "deadline_note": "Deadline not found in the source. Check the university announcement.",
+      "official_url": "https://www2.sci.hokudai.ac.jp/gs/en/news/5419",
+      "official_url_is_placeholder": false,
+      "source_url": "https://www2.sci.hokudai.ac.jp/gs/en/news/5419",
+      "summary": "Five MEXT scholarships for the October 2027 intake: four for doctoral study and one for a master's degree.",
+      "eligibility_summary": "International applicants applying through the university's online form.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "Türkiye Burslari Scholarship",
+      "slug": "turkiye-burslari-scholarship",
+      "categories": [
+        "government-scholarships",
+        "fully-funded-scholarships",
+        "undergraduate-scholarships",
+        "masters-scholarships",
+        "phd-scholarships"
+      ],
+      "organization": "Government of Türkiye",
+      "host_country_iso2": "TR",
+      "funding": "fully_funded",
+      "levels": [
+        "bachelor",
+        "masters",
+        "phd"
+      ],
+      "deadline": "2027-02-20",
+      "deadline_is_rolling": false,
+      "deadline_confidence": "estimated",
+      "deadline_note": "Estimated from the usual February window. Confirm when the 2027 call opens.",
+      "official_url": "https://turkiyeburslari.gov.tr/",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "A government scholarship covering tuition, housing and a monthly stipend, with a Turkish language year.",
+      "eligibility_summary": "International students applying for undergraduate or postgraduate study in Türkiye.",
+      "is_featured": true,
+      "application_fee_note": null
+    },
+    {
+      "title": "Global Korea Scholarship (GKS)",
+      "slug": "global-korea-scholarship-gks",
+      "categories": [
+        "government-scholarships",
+        "fully-funded-scholarships",
+        "scholarships-in-south-korea"
+      ],
+      "organization": "Government of the Republic of Korea",
+      "host_country_iso2": "KR",
+      "funding": "fully_funded",
+      "levels": [
+        "bachelor",
+        "masters",
+        "phd"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": false,
+      "deadline_confidence": "estimated",
+      "deadline_note": "Dates vary by embassy and university track. Check the official call.",
+      "official_url": "https://www.studyinkorea.go.kr/",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "Korean government funding for international students, including airfare, tuition and living allowance.",
+      "eligibility_summary": "Citizens of eligible countries who meet the grade and age rules of the chosen track.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "Chinese Government Scholarship (CSC)",
+      "slug": "chinese-government-scholarship-csc",
+      "categories": [
+        "chinese-government-scholarship",
+        "government-scholarships",
+        "fully-funded-scholarships"
+      ],
+      "organization": "China Scholarship Council",
+      "host_country_iso2": "CN",
+      "funding": "fully_funded",
+      "levels": [
+        "bachelor",
+        "masters",
+        "phd"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": false,
+      "deadline_confidence": "estimated",
+      "deadline_note": "Windows differ by programme type and country. Check CampusChina.",
+      "official_url": "https://www.campuschina.org/",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "Full scholarships for study at Chinese universities, with tuition, accommodation and a stipend.",
+      "eligibility_summary": "Non Chinese citizens in good health with the academic record required by the chosen degree.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "MEXT Embassy Recommended Scholarship (Japan)",
+      "slug": "mext-embassy-recommended-scholarship",
+      "categories": [
+        "mext-scholarship-japan",
+        "government-scholarships",
+        "fully-funded-scholarships"
+      ],
+      "organization": "Government of Japan, MEXT",
+      "host_country_iso2": "JP",
+      "funding": "fully_funded",
+      "levels": [
+        "bachelor",
+        "masters",
+        "phd"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": false,
+      "deadline_confidence": "estimated",
+      "deadline_note": "Applications go through the Japanese embassy in your country, and dates differ by country.",
+      "official_url": "https://www.studyinjapan.go.jp/",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "Japanese government funding covering tuition, a monthly allowance and travel for international students.",
+      "eligibility_summary": "Citizens of countries with a MEXT agreement, meeting the age and academic limits of the chosen course.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "Eiffel Excellence Scholarship Programme",
+      "slug": "eiffel-excellence-scholarship",
+      "categories": [
+        "government-scholarships",
+        "scholarships-in-europe",
+        "masters-scholarships",
+        "phd-scholarships"
+      ],
+      "organization": "Campus France",
+      "host_country_iso2": "FR",
+      "funding": "fully_funded",
+      "levels": [
+        "masters",
+        "phd"
+      ],
+      "deadline": "2027-01-08",
+      "deadline_is_rolling": false,
+      "deadline_confidence": "estimated",
+      "deadline_note": "Estimated from the previous cycle. Institutions submit nominations, so confirm with the French university.",
+      "official_url": "https://www.campusfrance.org/",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "A monthly allowance plus travel and insurance for master's and PhD students in France, nominated by French institutions.",
+      "eligibility_summary": "Applicants nominated by a French higher education institution.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "Commonwealth Shared Scholarships (UK)",
+      "slug": "commonwealth-shared-scholarships",
+      "categories": [
+        "government-scholarships",
+        "fully-funded-scholarships",
+        "masters-scholarships"
+      ],
+      "organization": "Commonwealth Scholarship Commission in the UK",
+      "host_country_iso2": "GB",
+      "funding": "fully_funded",
+      "levels": [
+        "masters"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": false,
+      "deadline_confidence": "unknown",
+      "deadline_note": "Sources disagree on dates. Check the official page.",
+      "official_url": "https://cscuk.fcdo.gov.uk/",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "Master's scholarships for students from low and middle income Commonwealth countries, delivered with UK universities.",
+      "eligibility_summary": "Citizens of eligible Commonwealth countries who cannot otherwise afford UK study.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "Swedish Institute Scholarships for Global Professionals",
+      "slug": "swedish-institute-global-professionals",
+      "categories": [
+        "fully-funded-scholarships",
+        "masters-scholarships",
+        "scholarships-in-europe"
+      ],
+      "organization": "Swedish Institute",
+      "host_country_iso2": "SE",
+      "funding": "fully_funded",
+      "levels": [
+        "masters"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": false,
+      "deadline_confidence": "unknown",
+      "deadline_note": "Check the official call for the next window.",
+      "official_url": "https://si.se/en/apply/",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "Funding for master's study in Sweden for professionals with leadership experience from selected countries.",
+      "eligibility_summary": "Applicants from eligible countries with work or leadership experience.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "DAAD Scholarships for Study in Germany",
+      "slug": "daad-scholarships-germany",
+      "categories": [
+        "fully-funded-scholarships",
+        "government-scholarships",
+        "scholarships-in-europe"
+      ],
+      "organization": "DAAD",
+      "host_country_iso2": "DE",
+      "funding": "fully_funded",
+      "levels": [
+        "masters",
+        "phd"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": false,
+      "deadline_confidence": "unknown",
+      "deadline_note": "DAAD runs many calls with different dates. Use the DAAD database.",
+      "official_url": "https://www.daad.de/en/",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "The German Academic Exchange Service funds many master's and doctoral programmes through country specific calls.",
+      "eligibility_summary": "Depends on the chosen DAAD programme and the applicant's home country.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "Rhodes Scholarship",
+      "slug": "rhodes-scholarship",
+      "categories": [
+        "fully-funded-scholarships",
+        "masters-scholarships",
+        "phd-scholarships"
+      ],
+      "organization": "Rhodes Trust",
+      "host_country_iso2": "GB",
+      "funding": "fully_funded",
+      "levels": [
+        "masters",
+        "phd"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": false,
+      "deadline_confidence": "unknown",
+      "deadline_note": "Deadlines are set by each constituency. Check your country page.",
+      "official_url": "https://www.rhodeshouse.ox.ac.uk/",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "Postgraduate study at the University of Oxford for young leaders, covering fees and living costs.",
+      "eligibility_summary": "Applicants from a constituency eligible for the Rhodes Scholarship.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "Fulbright Foreign Student Program",
+      "slug": "fulbright-foreign-student-program",
+      "categories": [
+        "fully-funded-scholarships",
+        "exchange-programs",
+        "masters-scholarships"
+      ],
+      "organization": "U.S. Department of State",
+      "host_country_iso2": "US",
+      "funding": "fully_funded",
+      "levels": [
+        "masters",
+        "phd"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": false,
+      "deadline_confidence": "unknown",
+      "deadline_note": "Each country runs its own timeline. Check your national Fulbright commission.",
+      "official_url": "https://foreign.fulbrightonline.org/",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "Funding for graduate study and research in the United States through national Fulbright commissions.",
+      "eligibility_summary": "Citizens of participating countries with a bachelor's degree and strong English.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "Rotary Peace Fellowships",
+      "slug": "rotary-peace-fellowships",
+      "categories": [
+        "fellowships",
+        "fully-funded-scholarships",
+        "masters-scholarships"
+      ],
+      "organization": "Rotary Foundation",
+      "host_country_iso2": "US",
+      "funding": "fully_funded",
+      "levels": [
+        "masters",
+        "professional"
+      ],
+      "deadline": "2027-05-15",
+      "deadline_is_rolling": false,
+      "deadline_confidence": "estimated",
+      "deadline_note": "Estimated from the usual May window. Confirm on the Rotary site.",
+      "official_url": "https://www.rotary.org/en/our-programs/peace-fellowships",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "Fully funded master's degrees and professional certificates in peace and conflict studies at Rotary Peace Centers worldwide.",
+      "eligibility_summary": "Professionals with experience in peace, development or related work and strong English.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "Emergent Ventures Grants",
+      "slug": "emergent-ventures-grants",
+      "categories": [
+        "grants",
+        "fellowships"
+      ],
+      "organization": "Mercatus Center, George Mason University",
+      "host_country_iso2": "US",
+      "funding": "unspecified",
+      "levels": [
+        "professional"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": true,
+      "deadline_confidence": "rolling",
+      "deadline_note": "Rolling applications.",
+      "official_url": "https://www.mercatus.org/emergent-ventures",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "Fast grants for bold ideas and projects across technology, science and policy.",
+      "eligibility_summary": "Open worldwide to individuals with a concrete project idea.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "Thiel Fellowship",
+      "slug": "thiel-fellowship",
+      "categories": [
+        "fellowships",
+        "grants"
+      ],
+      "organization": "Thiel Foundation",
+      "host_country_iso2": "US",
+      "funding": "unspecified",
+      "levels": [
+        "professional"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": true,
+      "deadline_confidence": "rolling",
+      "deadline_note": "Rolling applications.",
+      "official_url": "https://thielfellowship.org/",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "A two year fellowship that supports young people who build things instead of, or alongside, a conventional degree.",
+      "eligibility_summary": "Young people building a venture or research project, within the programme's age limit.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "Echoing Green Fellowship",
+      "slug": "echoing-green-fellowship",
+      "categories": [
+        "fellowships",
+        "grants",
+        "sdgs"
+      ],
+      "organization": "Echoing Green",
+      "host_country_iso2": "US",
+      "funding": "paid",
+      "levels": [
+        "professional"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": false,
+      "deadline_confidence": "unknown",
+      "deadline_note": "Check the official site for the next application window.",
+      "official_url": "https://echoinggreen.org/",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "Seed funding and support for early stage social entrepreneurs.",
+      "eligibility_summary": "Emerging social entrepreneurs with a new organisation or project.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "GovAI Summer Fellowship 2027",
+      "slug": "govai-summer-fellowship-2027",
+      "categories": [
+        "fellowships",
+        "summer-programs"
+      ],
+      "organization": "Centre for the Governance of AI",
+      "host_country_iso2": "GB",
+      "funding": "fully_funded",
+      "levels": [
+        "masters",
+        "phd",
+        "professional"
+      ],
+      "deadline": "2026-11-22",
+      "deadline_is_rolling": false,
+      "deadline_confidence": "sourced",
+      "deadline_note": "Deadline has passed. Kept as an expired listing for testing.",
+      "official_url": "https://www.governance.ai/",
+      "official_url_is_placeholder": false,
+      "source_url": "https://opportunitiescorners.com/?p=27851",
+      "summary": "A summer research fellowship in London on the governance of advanced AI.",
+      "eligibility_summary": "Early career researchers interested in AI policy and governance.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "ETH Zurich Student Summer Research Fellowship 2027",
+      "slug": "eth-student-summer-research-fellowship-2027",
+      "categories": [
+        "fellowships",
+        "summer-programs",
+        "internships"
+      ],
+      "organization": "ETH Zurich",
+      "host_country_iso2": "CH",
+      "funding": "fully_funded",
+      "levels": [
+        "bachelor",
+        "masters"
+      ],
+      "deadline": "2026-12-16",
+      "deadline_is_rolling": false,
+      "deadline_confidence": "sourced",
+      "deadline_note": "Matches last year's official date of 16 December. Confirm the time (CET).",
+      "official_url": "https://inf.ethz.ch/studies/summer-research-fellowship.html",
+      "official_url_is_placeholder": false,
+      "source_url": "https://opportunitiescorners.com/?p=27851",
+      "summary": "A nine week research placement at ETH Zurich for undergraduate and graduate students.",
+      "eligibility_summary": "Students in computer science and related areas from universities outside Switzerland.",
+      "is_featured": true,
+      "application_fee_note": null
+    },
+    {
+      "title": "ifa CrossCulture Programme 2027 (Germany)",
+      "slug": "ifa-crossculture-programme-2027",
+      "categories": [
+        "fellowships",
+        "exchange-programs",
+        "leadership-programs"
+      ],
+      "organization": "ifa (Institut für Auslandsbeziehungen)",
+      "host_country_iso2": "DE",
+      "funding": "fully_funded",
+      "levels": [
+        "professional"
+      ],
+      "deadline": "2026-12-08",
+      "deadline_is_rolling": false,
+      "deadline_confidence": "sourced",
+      "deadline_note": "Date from a secondary source.",
+      "official_url": "https://www.ifa.de/en/",
+      "official_url_is_placeholder": false,
+      "source_url": "https://opportunitiescorners.com/?p=27851",
+      "summary": "A funded placement of about three months in Germany for civil society professionals, running May to November 2027.",
+      "eligibility_summary": "Professionals active in civil society from eligible countries.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "Salzburg Global Seminar Internship 2027",
+      "slug": "salzburg-global-internship-2027",
+      "categories": [
+        "internships",
+        "leadership-programs"
+      ],
+      "organization": "Salzburg Global Seminar",
+      "host_country_iso2": "AT",
+      "funding": "fully_funded",
+      "levels": [
+        "bachelor",
+        "masters"
+      ],
+      "deadline": "2026-12-01",
+      "deadline_is_rolling": false,
+      "deadline_confidence": "sourced",
+      "deadline_note": "Date from a secondary source.",
+      "official_url": "https://www.salzburgglobal.org/",
+      "official_url_is_placeholder": false,
+      "source_url": "https://opportunitiescorners.com/?p=27851",
+      "summary": "An internship at Salzburg Global Seminar in Austria working on programme and communications tasks.",
+      "eligibility_summary": " Students and recent graduates with strong English.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "CERN Summer Student Programme 2027",
+      "slug": "cern-summer-student-programme-2027",
+      "categories": [
+        "internships",
+        "summer-programs",
+        "fully-funded-scholarships"
+      ],
+      "organization": "CERN",
+      "host_country_iso2": "CH",
+      "funding": "fully_funded",
+      "levels": [
+        "bachelor",
+        "masters"
+      ],
+      "deadline": "2027-01-21",
+      "deadline_is_rolling": false,
+      "deadline_confidence": "conflicting",
+      "deadline_note": "Sources show 21 Jan and 27 Jan 2027. Confirm on CERN careers.",
+      "official_url": "https://careers.cern/",
+      "official_url_is_placeholder": false,
+      "source_url": "https://persmind.com/?p=41858",
+      "summary": "A summer programme at CERN in Geneva for students in physics, computing, engineering and mathematics.",
+      "eligibility_summary": "Students enrolled in a bachelor's or master's degree in a relevant field.",
+      "is_featured": true,
+      "application_fee_note": null
+    },
+    {
+      "title": "CERN openlab Summer Student Programme 2027",
+      "slug": "cern-openlab-summer-student-2027",
+      "categories": [
+        "internships",
+        "summer-programs"
+      ],
+      "organization": "CERN openlab",
+      "host_country_iso2": "CH",
+      "funding": "fully_funded",
+      "levels": [
+        "bachelor",
+        "masters"
+      ],
+      "deadline": "2026-12-15",
+      "deadline_is_rolling": false,
+      "deadline_confidence": "conflicting",
+      "deadline_note": "One source shows 15 Dec 2026 and another 27 Jan 2027. Confirm on the openlab site.",
+      "official_url": "https://openlab.cern/",
+      "official_url_is_placeholder": false,
+      "source_url": "https://www.careershelpdesk.com/cern-openlab-summer-student-programme/",
+      "summary": "A nine week summer placement in advanced computing projects at CERN, from June to August 2027.",
+      "eligibility_summary": "Bachelor's and master's students with a strong computing profile.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "DESY Summer Student Programme",
+      "slug": "desy-summer-student-programme",
+      "categories": [
+        "internships",
+        "summer-programs"
+      ],
+      "organization": "DESY",
+      "host_country_iso2": "DE",
+      "funding": "paid",
+      "levels": [
+        "bachelor",
+        "masters"
+      ],
+      "deadline": "2027-01-31",
+      "deadline_is_rolling": false,
+      "deadline_confidence": "estimated",
+      "deadline_note": "A UCL page says the deadline is end of January. Confirm the 2027 date.",
+      "official_url": "https://summerstudents.desy.de/",
+      "official_url_is_placeholder": false,
+      "source_url": "https://www.ucl.ac.uk/mathematical-physical-sciences/physics-astronomy/research/research-groups/high-energy-physics/study-high-energy-physics-group/hep-summer-studentships",
+      "summary": "Research placements in physics and related fields at DESY in Hamburg and Zeuthen.",
+      "eligibility_summary": "Students in physics, computer science or engineering, usually not in their final year.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "DAAD RISE Worldwide 2027",
+      "slug": "daad-rise-worldwide-2027",
+      "categories": [
+        "internships",
+        "exchange-programs",
+        "fully-funded-scholarships"
+      ],
+      "organization": "DAAD",
+      "host_country_iso2": "DE",
+      "funding": "fully_funded",
+      "levels": [
+        "bachelor"
+      ],
+      "deadline": "2026-12-15",
+      "deadline_is_rolling": false,
+      "deadline_confidence": "estimated",
+      "deadline_note": "Estimated from the usual December window. Confirm on the DAAD RISE page.",
+      "official_url": "https://www.daad.de/rise/en/",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "A DAAD scholarship for summer research internships in Germany, covering living costs and travel.",
+      "eligibility_summary": "Undergraduate students in science and engineering from eligible countries.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "Mitacs Globalink Research Internship",
+      "slug": "mitacs-globalink-research-internship",
+      "categories": [
+        "internships",
+        "summer-programs"
+      ],
+      "organization": "Mitacs",
+      "host_country_iso2": "CA",
+      "funding": "fully_funded",
+      "levels": [
+        "bachelor"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": false,
+      "deadline_confidence": "unknown",
+      "deadline_note": "Dates vary by partner country. Check the Mitacs page.",
+      "official_url": "https://www.mitacs.ca/our-programs/globalink-research-internship-students/",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "A twelve week funded research internship at a Canadian university.",
+      "eligibility_summary": "Undergraduate students from partner countries.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "United Nations Internship Programme",
+      "slug": "un-internship-programme",
+      "categories": [
+        "internships",
+        "united-nations"
+      ],
+      "organization": "United Nations",
+      "host_country_iso2": "US",
+      "funding": "unspecified",
+      "levels": [
+        "bachelor",
+        "masters"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": true,
+      "deadline_confidence": "rolling",
+      "deadline_note": "Apply to individual postings on the UN careers portal.",
+      "official_url": "https://careers.un.org/",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "Internships across UN offices worldwide. Each posting sets its own dates and terms.",
+      "eligibility_summary": "Students in the final years of a degree, or recent graduates.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "WHO Internship Programme",
+      "slug": "who-internship-programme",
+      "categories": [
+        "internships",
+        "united-nations"
+      ],
+      "organization": "World Health Organization",
+      "host_country_iso2": "CH",
+      "funding": "unspecified",
+      "levels": [
+        "masters"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": true,
+      "deadline_confidence": "rolling",
+      "deadline_note": "Check open internship postings.",
+      "official_url": "https://www.who.int/careers",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "Internships at WHO headquarters and offices in public health, policy and operations.",
+      "eligibility_summary": "Graduate students or recent graduates in a relevant field.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "UNESCO Internship Programme",
+      "slug": "unesco-internship-programme",
+      "categories": [
+        "internships",
+        "united-nations"
+      ],
+      "organization": "UNESCO",
+      "host_country_iso2": "FR",
+      "funding": "unspecified",
+      "levels": [
+        "masters"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": true,
+      "deadline_confidence": "rolling",
+      "deadline_note": "Check open internship postings.",
+      "official_url": "https://www.unesco.org/en/internships",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "Internships at UNESCO in Paris and field offices across education, science and culture.",
+      "eligibility_summary": "Graduate students with proficiency in English or French.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "World Bank Group Internship",
+      "slug": "world-bank-group-internship",
+      "categories": [
+        "internships"
+      ],
+      "organization": "World Bank Group",
+      "host_country_iso2": "US",
+      "funding": "paid",
+      "levels": [
+        "masters"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": false,
+      "deadline_confidence": "unknown",
+      "deadline_note": "Check the careers page for the current window.",
+      "official_url": "https://www.worldbank.org/en/about/careers/programs-and-internships",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "Paid internships in Washington DC and country offices, working on development projects.",
+      "eligibility_summary": "Graduate students with strong academic records.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "Google Summer of Code 2027",
+      "slug": "google-summer-of-code-2027",
+      "categories": [
+        "internships",
+        "summer-programs"
+      ],
+      "organization": "Google",
+      "host_country_iso2": "US",
+      "funding": "paid",
+      "levels": [
+        "bachelor",
+        "masters"
+      ],
+      "deadline": "2027-04-01",
+      "deadline_is_rolling": false,
+      "deadline_confidence": "estimated",
+      "deadline_note": "Estimated from previous cycles. Confirm the 2027 timeline.",
+      "official_url": "https://summerofcode.withgoogle.com/",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "A paid programme where contributors work on open source projects with mentoring organisations.",
+      "eligibility_summary": "Beginners and students new to open source contribution, 18 or older.",
+      "is_featured": true,
+      "application_fee_note": null
+    },
+    {
+      "title": "Outreachy Internships",
+      "slug": "outreachy-internships",
+      "categories": [
+        "internships"
+      ],
+      "organization": "Outreachy",
+      "host_country_iso2": "US",
+      "funding": "paid",
+      "levels": [
+        "professional"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": false,
+      "deadline_confidence": "estimated",
+      "deadline_note": "Twice yearly rounds. Check the schedule.",
+      "official_url": "https://www.outreachy.org/",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "Paid remote internships in open source for people underrepresented in tech.",
+      "eligibility_summary": "People who face under representation or systemic bias in their tech industry setting.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "MIT Summer Research Program (MSRP)",
+      "slug": "mit-summer-research-program",
+      "categories": [
+        "summer-programs",
+        "summer-schools",
+        "internships"
+      ],
+      "organization": "MIT",
+      "host_country_iso2": "US",
+      "funding": "fully_funded",
+      "levels": [
+        "bachelor"
+      ],
+      "deadline": "2027-02-01",
+      "deadline_is_rolling": false,
+      "deadline_confidence": "estimated",
+      "deadline_note": "Estimated from the usual early February deadline. Confirm the 2027 date.",
+      "official_url": "https://oge.mit.edu/",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "An eight week summer research programme at MIT for undergraduates considering graduate school.",
+      "eligibility_summary": "Undergraduate students from other universities, with a focus on underrepresented groups in research.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "Vienna BioCenter Summer School 2027",
+      "slug": "vienna-biocenter-summer-school-2027",
+      "categories": [
+        "summer-schools",
+        "summer-programs"
+      ],
+      "organization": "Vienna BioCenter",
+      "host_country_iso2": "AT",
+      "funding": "fully_funded",
+      "levels": [
+        "bachelor",
+        "masters"
+      ],
+      "deadline": "2027-01-31",
+      "deadline_is_rolling": false,
+      "deadline_confidence": "estimated",
+      "deadline_note": "A secondary source expects a January deadline. Confirm the exact date.",
+      "official_url": "https://www.viennabiocenter.org/",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "A research summer school in life sciences in Vienna, with lab projects and mentoring.",
+      "eligibility_summary": "Students in life sciences with an interest in research careers.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "Y Combinator Accelerator",
+      "slug": "y-combinator-accelerator",
+      "categories": [
+        "accelerators",
+        "grants"
+      ],
+      "organization": "Y Combinator",
+      "host_country_iso2": "US",
+      "funding": "paid",
+      "levels": [
+        "professional"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": true,
+      "deadline_confidence": "rolling",
+      "deadline_note": "Winter 2027 deadline passed on 2 Nov 2026. Applications for future batches stay open.",
+      "official_url": "https://www.ycombinator.com/apply",
+      "official_url_is_placeholder": false,
+      "source_url": "https://echai.ventures/explore/funding/y-combinator",
+      "summary": "Seed funding and mentoring for startups, with a standard investment of 500,000 US dollars.",
+      "eligibility_summary": "Founders at any stage building a company, worldwide.",
+      "is_featured": true,
+      "application_fee_note": null
+    },
+    {
+      "title": "Techstars Accelerator Programmes",
+      "slug": "techstars-accelerators",
+      "categories": [
+        "accelerators"
+      ],
+      "organization": "Techstars",
+      "host_country_iso2": "US",
+      "funding": "paid",
+      "levels": [
+        "professional"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": true,
+      "deadline_confidence": "rolling",
+      "deadline_note": "Spring 2027 deadline passed on 18 Nov 2026. Founders can start an application at any time.",
+      "official_url": "https://www.techstars.com/accelerators",
+      "official_url_is_placeholder": false,
+      "source_url": "https://innovation-village.com/techstars-opens-spring-2027-applications-with-220k/",
+      "summary": "A three month accelerator offering funding, mentors and investor access across many city and sector programmes.",
+      "eligibility_summary": "Early stage founders with a team and a product direction.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "Google for Startups Accelerator",
+      "slug": "google-for-startups-accelerator",
+      "categories": [
+        "accelerators"
+      ],
+      "organization": "Google",
+      "host_country_iso2": "US",
+      "funding": "free",
+      "levels": [
+        "professional"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": true,
+      "deadline_confidence": "rolling",
+      "deadline_note": "Each regional cohort has its own deadline.",
+      "official_url": "https://startup.google.com/programs/accelerator/",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "Equity free support from Google, with mentors and technical help, run as regional cohorts.",
+      "eligibility_summary": "Seed to Series A startups in the region of the cohort.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "Google.org Accelerator: Government Innovation",
+      "slug": "google-org-accelerator-government-innovation",
+      "categories": [
+        "accelerators",
+        "grants"
+      ],
+      "organization": "Google.org",
+      "host_country_iso2": "US",
+      "funding": "unspecified",
+      "levels": [
+        "professional"
+      ],
+      "deadline": "2026-12-11",
+      "deadline_is_rolling": false,
+      "deadline_confidence": "estimated",
+      "deadline_note": "A Google blog lists 11 December without a clear year. Confirm on Google.org.",
+      "official_url": "https://www.google.org/",
+      "official_url_is_placeholder": false,
+      "source_url": "https://cloud.google.com/blog/topics/developers-practitioners/scaling-the-next-generation-of-global-innovation-how-google-supports-top-startups-around-the-world",
+      "summary": "An accelerator that supports organisations building technology for government innovation.",
+      "eligibility_summary": "Nonprofits and organisations working on public sector innovation.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "Microsoft Imagine Cup 2027",
+      "slug": "microsoft-imagine-cup-2027",
+      "categories": [
+        "competitions",
+        "accelerators"
+      ],
+      "organization": "Microsoft",
+      "host_country_iso2": "US",
+      "funding": "paid",
+      "levels": [
+        "professional",
+        "bachelor"
+      ],
+      "deadline": "2027-02-28",
+      "deadline_is_rolling": false,
+      "deadline_confidence": "conflicting",
+      "deadline_note": "One source shows 28 Feb 2027 and another 8 Jan 2027. Confirm on the official site.",
+      "official_url": "https://imaginecup.microsoft.com/",
+      "official_url_is_placeholder": false,
+      "source_url": "https://www.opportunitiesforafricans.com/the-microsoft-imagine-cup-student-startup-competition-2027/",
+      "summary": "A global competition for early stage software startups, including a Student Startup category, with cash prizes and Azure credits.",
+      "eligibility_summary": "Eligible early stage startups, with a dedicated pathway for student founders.",
+      "is_featured": true,
+      "application_fee_note": null
+    },
+    {
+      "title": "Hult Prize 2027 Challenge",
+      "slug": "hult-prize-2027",
+      "categories": [
+        "competitions",
+        "sdgs"
+      ],
+      "organization": "Hult Prize Foundation",
+      "host_country_iso2": "US",
+      "funding": "paid",
+      "levels": [
+        "bachelor",
+        "masters"
+      ],
+      "deadline": "2027-02-01",
+      "deadline_is_rolling": false,
+      "deadline_confidence": "estimated",
+      "deadline_note": "Estimated from last cycle's early February registration date. Confirm for 2027.",
+      "official_url": "https://www.hultprize.org/",
+      "official_url_is_placeholder": false,
+      "source_url": "https://www.mcgill.ca/dobson/entrepreneurship-programs/hult-prize-hosted-mcgill-dobson-centre",
+      "summary": "A student startup competition where teams build ventures that address the UN Sustainable Development Goals.",
+      "eligibility_summary": "Student teams building a venture aligned with at least one SDG.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "Kaggle Competitions",
+      "slug": "kaggle-competitions",
+      "categories": [
+        "competitions",
+        "free-online-courses"
+      ],
+      "organization": "Kaggle",
+      "host_country_iso2": "US",
+      "funding": "paid",
+      "levels": [
+        "bachelor",
+        "masters",
+        "phd",
+        "professional"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": true,
+      "deadline_confidence": "rolling",
+      "deadline_note": "Each competition has its own deadline.",
+      "official_url": "https://www.kaggle.com/competitions",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "Data science and machine learning contests with cash prizes, medals and public leaderboards.",
+      "eligibility_summary": "Open to anyone with a Kaggle account.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "Heidelberg Laureate Forum 2027",
+      "slug": "heidelberg-laureate-forum-2027",
+      "categories": [
+        "conferences",
+        "fully-funded-scholarships"
+      ],
+      "organization": "Heidelberg Laureate Forum Foundation",
+      "host_country_iso2": "DE",
+      "funding": "partially_funded",
+      "levels": [
+        "bachelor",
+        "masters",
+        "phd"
+      ],
+      "deadline": "2027-02-11",
+      "deadline_is_rolling": false,
+      "deadline_confidence": "sourced",
+      "deadline_note": "Official FAQ: 11 Feb 2027, 11:59 pm Berlin time. Forum 12 to 17 Sept 2027.",
+      "official_url": "https://www.heidelberg-laureate-forum.org/",
+      "official_url_is_placeholder": false,
+      "source_url": "https://www.heidelberg-laureate-forum.org/faq",
+      "summary": "A week in Heidelberg where 200 young researchers in mathematics and computer science meet laureates of the Abel, Fields, Turing and related prizes.",
+      "eligibility_summary": "Young researchers in mathematics and computer science at undergraduate, PhD or postdoc level.",
+      "is_featured": true,
+      "application_fee_note": "Hotel and meals are covered. Travel grants are applied for separately after acceptance."
+    },
+    {
+      "title": "Global Youth Forum 2027 (Turin, Italy)",
+      "slug": "global-youth-forum-2027-turin",
+      "categories": [
+        "youth-forums",
+        "training-programs",
+        "paid-conferences"
+      ],
+      "organization": "ITCILO",
+      "host_country_iso2": "IT",
+      "funding": "self_funded",
+      "levels": [
+        "bachelor",
+        "professional"
+      ],
+      "deadline": "2026-12-03",
+      "deadline_is_rolling": false,
+      "deadline_confidence": "sourced",
+      "deadline_note": "Scholarship deadline 20 Nov 2026 has passed. General deadline 3 Dec 2026.",
+      "official_url": "https://www.itcilo.org/",
+      "official_url_is_placeholder": false,
+      "source_url": "https://opportunitiesforyouth.org/2026/11/13/global-youth-forum-2027-in-italy-e600-scholarships-available-for-eligible-applicants/",
+      "summary": "A two week in person forum in Turin from 18 to 29 January 2027 for people aged 18 to 30.",
+      "eligibility_summary": "Applicants aged 18 to 30.",
+      "is_featured": false,
+      "application_fee_note": "Total programme cost listed at 3,950 euros. Scholarships were available."
+    },
+    {
+      "title": "London Youth Diplomacy Forum 2027",
+      "slug": "london-youth-diplomacy-forum-2027",
+      "categories": [
+        "youth-forums",
+        "conferences"
+      ],
+      "organization": "Youth Diplomatic Academy",
+      "host_country_iso2": "GB",
+      "funding": "partially_funded",
+      "levels": [
+        "bachelor",
+        "professional"
+      ],
+      "deadline": "2026-11-30",
+      "deadline_is_rolling": false,
+      "deadline_confidence": "sourced",
+      "deadline_note": "Closes tomorrow. Official URL not confirmed, replace before launch.",
+      "official_url": "https://opportunitiescorners.com/london-youth-diplomacy-forum-2027/",
+      "official_url_is_placeholder": true,
+      "source_url": "https://opportunitiescorners.com/london-youth-diplomacy-forum-2027/",
+      "summary": "A three day forum in London from 2 to 4 February 2027 with funded and partly funded seats.",
+      "eligibility_summary": "Students, aspiring diplomats and early career professionals from any country.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "Global Youth Impact Summit Paris 2027",
+      "slug": "global-youth-impact-summit-paris-2027",
+      "categories": [
+        "youth-forums",
+        "paid-conferences",
+        "sdgs"
+      ],
+      "organization": "Council for Global Affairs and Development",
+      "host_country_iso2": "FR",
+      "funding": "partially_funded",
+      "levels": [
+        "bachelor",
+        "professional"
+      ],
+      "deadline": "2027-01-27",
+      "deadline_is_rolling": false,
+      "deadline_confidence": "sourced",
+      "deadline_note": "Official URL not confirmed, replace before launch.",
+      "official_url": "https://opportunitiescorners.com/?p=27486",
+      "official_url_is_placeholder": true,
+      "source_url": "https://opportunitiescorners.com/?p=27486",
+      "summary": "A four day summit in Paris, 25 to 28 March 2027, focused on the SDGs, diplomacy and youth leadership.",
+      "eligibility_summary": "Applicants interested in SDGs, development, diplomacy or youth leadership.",
+      "is_featured": false,
+      "application_fee_note": "A 16.99 US dollar application fee applies to the funded category."
+    },
+    {
+      "title": "European Youth Assembly 2027 (Amsterdam)",
+      "slug": "european-youth-assembly-2027",
+      "categories": [
+        "paid-conferences",
+        "youth-forums"
+      ],
+      "organization": "Not confirmed",
+      "host_country_iso2": "NL",
+      "funding": "partially_funded",
+      "levels": [
+        "bachelor",
+        "professional"
+      ],
+      "deadline": "2026-12-20",
+      "deadline_is_rolling": false,
+      "deadline_confidence": "sourced",
+      "deadline_note": "Fee based. Official URL not confirmed, replace before launch.",
+      "official_url": "https://opportunitiescorners.com/?p=27357",
+      "official_url_is_placeholder": true,
+      "source_url": "https://opportunitiescorners.com/?p=27357",
+      "summary": "A large youth conference in Amsterdam with funded seats, partly funded seats and paid passes.",
+      "eligibility_summary": "Young people interested in European policy and civic engagement.",
+      "is_featured": false,
+      "application_fee_note": "An application fee applies."
+    },
+    {
+      "title": "Youth Global Forum 2027 (Paris)",
+      "slug": "youth-global-forum-2027-paris",
+      "categories": [
+        "paid-conferences",
+        "youth-forums"
+      ],
+      "organization": "Not confirmed",
+      "host_country_iso2": "FR",
+      "funding": "partially_funded",
+      "levels": [
+        "bachelor",
+        "professional"
+      ],
+      "deadline": "2026-11-18",
+      "deadline_is_rolling": false,
+      "deadline_confidence": "sourced",
+      "deadline_note": "Deadline has passed. Kept as an expired listing for testing. Fee based.",
+      "official_url": "https://opportunitiescorners.com/youth-global-forum-2027/",
+      "official_url_is_placeholder": true,
+      "source_url": "https://opportunitiescorners.com/youth-global-forum-2027/",
+      "summary": "A four day leadership forum in Paris from 20 to 23 January 2027 with limited funded seats.",
+      "eligibility_summary": "Applicants aged 16 to 46.",
+      "is_featured": false,
+      "application_fee_note": "A 16.99 US dollar application fee applied to funded categories."
+    },
+    {
+      "title": "One Young World Summit 2027",
+      "slug": "one-young-world-summit-2027",
+      "categories": [
+        "conferences",
+        "leadership-programs",
+        "sdgs"
+      ],
+      "organization": "One Young World",
+      "host_country_iso2": "ZA",
+      "funding": "partially_funded",
+      "levels": [
+        "professional"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": false,
+      "deadline_confidence": "unknown",
+      "deadline_note": "Delegate scholarship dates vary by sponsor. Check the official site.",
+      "official_url": "https://www.oneyoungworld.com/",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "A global summit for young leaders, held in South Africa in 2027, with sponsored delegate places.",
+      "eligibility_summary": "Young leaders aged 18 to 30 with a track record of impact.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "CS50x: Harvard's Introduction to Computer Science",
+      "slug": "cs50x-harvard-intro-computer-science",
+      "categories": [
+        "free-online-courses"
+      ],
+      "organization": "Harvard University",
+      "host_country_iso2": "US",
+      "funding": "free",
+      "levels": [
+        "bachelor"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": true,
+      "deadline_confidence": "rolling",
+      "deadline_note": "Self paced, always open.",
+      "official_url": "https://cs50.harvard.edu/x/",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "A free, self paced introduction to computer science and programming, with optional certificate.",
+      "eligibility_summary": "Anyone. No prior programming experience needed.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "Elements of AI",
+      "slug": "elements-of-ai",
+      "categories": [
+        "free-online-courses"
+      ],
+      "organization": "University of Helsinki and MinnaLearn",
+      "host_country_iso2": "FI",
+      "funding": "free",
+      "levels": [
+        "bachelor"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": true,
+      "deadline_confidence": "rolling",
+      "deadline_note": "Self paced, always open.",
+      "official_url": "https://www.elementsofai.com/",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "A free online course that explains what AI is and how it affects society, aimed at non experts.",
+      "eligibility_summary": "Anyone curious about AI.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "Kaggle Learn Micro Courses",
+      "slug": "kaggle-learn-micro-courses",
+      "categories": [
+        "free-online-courses"
+      ],
+      "organization": "Kaggle",
+      "host_country_iso2": "US",
+      "funding": "free",
+      "levels": [
+        "bachelor",
+        "masters"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": true,
+      "deadline_confidence": "rolling",
+      "deadline_note": "Self paced, always open.",
+      "official_url": "https://www.kaggle.com/learn",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "Short free courses on Python, pandas, SQL and machine learning with hands on notebooks.",
+      "eligibility_summary": "Anyone with a Kaggle account.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "Google AI Essentials",
+      "slug": "google-ai-essentials",
+      "categories": [
+        "free-online-courses",
+        "training-programs"
+      ],
+      "organization": "Google",
+      "host_country_iso2": "US",
+      "funding": "unspecified",
+      "levels": [
+        "professional"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": true,
+      "deadline_confidence": "rolling",
+      "deadline_note": "Check the course page for current pricing and free access options.",
+      "official_url": "https://grow.google/ai-essentials/",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "A short course on using generative AI tools at work.",
+      "eligibility_summary": "Anyone, no experience needed.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "freeCodeCamp Curriculum",
+      "slug": "freecodecamp-curriculum",
+      "categories": [
+        "free-online-courses"
+      ],
+      "organization": "freeCodeCamp",
+      "host_country_iso2": "US",
+      "funding": "free",
+      "levels": [
+        "bachelor"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": true,
+      "deadline_confidence": "rolling",
+      "deadline_note": "Self paced, always open.",
+      "official_url": "https://www.freecodecamp.org/",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "A free learn to code curriculum covering web development, data analysis and more, with certificates.",
+      "eligibility_summary": "Anyone.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "UN Young Professionals Programme",
+      "slug": "un-young-professionals-programme",
+      "categories": [
+        "united-nations",
+        "fellowships"
+      ],
+      "organization": "United Nations",
+      "host_country_iso2": "US",
+      "funding": "paid",
+      "levels": [
+        "professional"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": false,
+      "deadline_confidence": "unknown",
+      "deadline_note": "Open call windows vary by year and by country eligibility.",
+      "official_url": "https://careers.un.org/",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "A recruitment programme for early career professionals from participating countries to join the UN Secretariat.",
+      "eligibility_summary": "Nationals of participating countries, within the age limit, with a relevant degree.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "UN Volunteers (UNV)",
+      "slug": "un-volunteers-unv",
+      "categories": [
+        "united-nations",
+        "exchange-programs"
+      ],
+      "organization": "United Nations Volunteers",
+      "host_country_iso2": "DE",
+      "funding": "paid",
+      "levels": [
+        "professional"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": true,
+      "deadline_confidence": "rolling",
+      "deadline_note": "Check individual assignment deadlines.",
+      "official_url": "https://www.unv.org/",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "Volunteer assignments with UN agencies, with a living allowance and insurance.",
+      "eligibility_summary": "Adults with the skills required for the assignment.",
+      "is_featured": false,
+      "application_fee_note": null
+    },
+    {
+      "title": "The Diana Award",
+      "slug": "the-diana-award",
+      "categories": [
+        "awards",
+        "leadership-programs"
+      ],
+      "organization": "The Diana Award",
+      "host_country_iso2": "GB",
+      "funding": "unspecified",
+      "levels": [
+        "professional"
+      ],
+      "deadline": null,
+      "deadline_is_rolling": false,
+      "deadline_confidence": "unknown",
+      "deadline_note": "Check the official site for the nomination window.",
+      "official_url": "https://diana-award.org.uk/",
+      "official_url_is_placeholder": false,
+      "source_url": null,
+      "summary": "A youth social action award recognising young people who create positive change.",
+      "eligibility_summary": "Young people who lead social action, typically nominated by someone else.",
+      "is_featured": false,
+      "application_fee_note": null
+    }
+  ]
+}

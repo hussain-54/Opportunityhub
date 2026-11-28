@@ -44,7 +44,7 @@ export function cleanSearch(params: OpportunitySearchParams): OpportunitySearchP
   if (params.level && params.level !== "all") next.level = params.level;
   if (params.fundingType && params.fundingType !== "all") next.fundingType = params.fundingType;
   if (params.funding && params.funding !== "all") next.funding = params.funding;
-  if (params.status && params.status !== "all") next.status = params.status;
+  if (params.status && params.status !== "open") next.status = params.status;
   if (params.sort && params.sort !== "newest") next.sort = params.sort;
   if (params.verified) next.verified = true;
   return next;
@@ -62,7 +62,8 @@ export function filterOpportunities(
   const level = params.level && params.level !== "all" ? params.level : null;
   const fundingType = params.fundingType && params.fundingType !== "all" ? params.fundingType : null;
   const funding = params.funding && params.funding !== "all" ? params.funding : null;
-  const status = params.status ?? "all";
+  // Default: exclude closed; status=all includes closed
+  const status = params.status ?? "open";
   const sort = params.sort ?? "newest";
 
   let list = opportunities.filter((op) => {
@@ -81,12 +82,12 @@ export function filterOpportunities(
     if (params.verified && !op.verified) return false;
 
     if (status === "open") {
-      if (op.deadlineIsRolling) return true;
+      if (op.deadlineIsRolling || op.deadlineConfidence === "rolling") return true;
       const ds = getDeadlineStatus(op.deadline);
       if (ds === "closed") return false;
     }
     if (status === "closed") {
-      if (op.deadlineIsRolling) return false;
+      if (op.deadlineIsRolling || op.deadlineConfidence === "rolling") return false;
       if (getDeadlineStatus(op.deadline) !== "closed") return false;
     }
 

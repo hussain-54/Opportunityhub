@@ -11,7 +11,8 @@ import { listCategories, listOpportunities, listClosingSoon, buildCategoryMap } 
 import { listRegions } from "@/lib/taxonomy";
 import type { Category, Opportunity } from "@/data/opportunities";
 import type { Region } from "@/lib/taxonomy";
-import { formatDate, deadlineLabel } from "@/lib/format";
+import { formatDate } from "@/lib/format";
+import { DeadlineChip } from "@/components/site/DeadlineChip";
 import {
   BRAND_NAME,
   BRAND_TAGLINE,
@@ -184,9 +185,12 @@ function HomePage() {
                   className="flex flex-col gap-1 px-4 py-4 transition-colors hover:bg-paper sm:flex-row sm:items-center sm:justify-between"
                 >
                   <span className="font-semibold text-navy">{op.title}</span>
-                  <span className="font-mono text-xs font-bold text-danger">
-                    {op.deadlineIsRolling ? "Rolling" : deadlineLabel(op.deadline)}
-                  </span>
+                  <DeadlineChip
+                    deadline={op.deadline}
+                    rolling={op.deadlineIsRolling}
+                    confidence={op.deadlineConfidence}
+                    note={op.deadlineNote}
+                  />
                 </Link>
               </li>
             ))}

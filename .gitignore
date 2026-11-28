@@ -22,7 +22,17 @@ dist-ssr
 build-*.txt
 build-pid.txt
 probe.txt
-scripts/
+# Keep product scripts tracked; ignore local build helpers only
+scripts/*build*
+scripts/detach-*
+scripts/heartbeat*
+scripts/fd-build*
+scripts/stream-build*
+scripts/patch-*
+scripts/run-build*
+scripts/cli-build*
+scripts/vite-build*
+scripts/build-and-mark*
 
 # Wrangler / Cloudflare
 .wrangler/

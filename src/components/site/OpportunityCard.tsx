@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { BadgeCheck } from "lucide-react";
 import { type Opportunity, type Category } from "@/data/opportunities";
-import { deadlineLabel } from "@/lib/format";
+import { DeadlineChip } from "@/components/site/DeadlineChip";
 import { getDeadlineStatus } from "@/lib/opportunity-status";
 import { fundingTypeLabel } from "@/lib/funding";
 import { SaveButton } from "@/components/site/SaveButton";
@@ -88,13 +88,12 @@ export function OpportunityCard({ opportunity, variant = "default", category }: 
         <div className="mt-4 flex items-center justify-between border-t border-rule pt-3">
           <div className="flex flex-col">
             <span className="font-mono text-[9px] uppercase text-ink-muted/70">Deadline</span>
-            <span
-              className={`font-mono text-xs font-bold ${
-                deadlineStatus === "closed" ? "text-ink-muted" : "text-danger"
-              }`}
-            >
-              {opportunity.deadlineIsRolling ? "Rolling" : deadlineLabel(opportunity.deadline)}
-            </span>
+            <DeadlineChip
+              deadline={opportunity.deadline}
+              rolling={opportunity.deadlineIsRolling}
+              confidence={opportunity.deadlineConfidence}
+              note={opportunity.deadlineNote}
+            />
           </div>
           <div className="flex flex-col text-right">
             <span className="font-mono text-[9px] uppercase text-ink-muted/70">Funding</span>

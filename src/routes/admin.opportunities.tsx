@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { Pencil, Trash2, Plus } from "lucide-react";
+import { ExternalLink, Pencil, Trash2, Plus, BadgeCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { ImageUploader } from "@/components/admin/ImageUploader";
 import { RichTextEditor, htmlToParagraphs } from "@/components/admin/RichTextEditor";
@@ -17,6 +17,8 @@ import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
 import { useConfirmDanger } from "@/components/admin/ConfirmDanger";
 import { parseLines, slugify } from "@/lib/admin-utils";
 import { fundingTypeLabel } from "@/lib/funding";
+import { writeAuditLog } from "@/lib/ops";
+import { useAuth } from "@/lib/use-auth";
 import { Constants } from "@/integrations/supabase/types";
 import { useAdminSaveHotkey } from "@/hooks/use-admin-save-hotkey";
 import { useUnsavedWarning } from "@/hooks/use-unsaved-warning";
@@ -34,6 +36,8 @@ type FundingType =
   | "self_funded"
   | "unspecified";
 
+type DeadlineConfidence = "sourced" | "conflicting" | "estimated" | "rolling" | "unknown";
+
 interface Row {
   id: string;
   slug: string;
@@ -45,6 +49,12 @@ interface Row {
   host_country_id: string | null;
   deadline: string | null;
   deadline_is_rolling: boolean;
+  deadline_confidence: DeadlineConfidence | null;
+  deadline_note: string | null;
+  source_url: string | null;
+  official_url_is_placeholder: boolean;
+  needs_verification: boolean;
+  is_test_data: boolean;
   funding: string | null;
   funding_amount: string | null;
   funding_type: FundingType;
@@ -64,6 +74,7 @@ interface Row {
   trending: boolean;
   published: boolean;
   is_verified: boolean;
+  verified_at: string | null;
   status: ContentStatus;
   published_at: string | null;
   reading_minutes: number | null;
@@ -137,8 +148,11 @@ const empty = (): Partial<Row> & { levelIds?: string[]; fieldIds?: string[]; faq
   faqs: [],
 });
 
+type ListView = "all" | "needs_verification";
+
 function AdminOpportunities() {
   const confirmDanger = useConfirmDanger();
+  const { user } = useAuth();
   const [rows, setRows] = useState<Row[]>([]);
   const [cats, setCats] = useState<CatRow[]>([]);
   const [countries, setCountries] = useState<CountryOpt[]>([]);
@@ -147,6 +161,8 @@ function AdminOpportunities() {
   const [orgs, setOrgs] = useState<OrgOpt[]>([]);
   const [editing, setEditing] = useState<ReturnType<typeof empty> | null>(null);
   const [loading, setLoading] = useState(true);
+  const [view, setView] = useState<ListView>("all");
+  const [markingId, setMarkingId] = useState<string | null>(null);
 
   async function load() {
     setLoading(true);
@@ -181,6 +197,27 @@ function AdminOpportunities() {
     return () => window.removeEventListener("admin:new-opportunity", onNew);
   }, []);
 
+  const visibleRows = useMemo(() => {
+    if (view !== "needs_verification") return rows;
+    return [...rows]
+      .filter((r) => r.needs_verification)
+      .sort((a, b) => {
+        const da = a.deadline_is_rolling
+          ? Number.POSITIVE_INFINITY
+          : a.deadline
+            ? new Date(a.deadline).getTime()
+            : Number.POSITIVE_INFINITY;
+        const db = b.deadline_is_rolling
+          ? Number.POSITIVE_INFINITY
+          : b.deadline
+            ? new Date(b.deadline).getTime()
+            : Number.POSITIVE_INFINITY;
+        return da - db;
+      });
+  }, [rows, view]);
+
+  const needsCount = useMemo(() => rows.filter((r) => r.needs_verification).length, [rows]);
+
   async function openEdit(row: Row) {
     const [{ data: levelRows }, { data: fieldRows }, { data: faqRows }] = await Promise.all([
       supabase.from("opportunity_levels").select("level_id").eq("opportunity_id", row.id),
@@ -214,17 +251,90 @@ function AdminOpportunities() {
     load();
   }
 
+  async function markVerified(row: Row) {
+    if (row.official_url_is_placeholder) {
+      toast.error("Replace the placeholder official URL before marking verified.");
+      return;
+    }
+    if (!row.official_url?.trim()) {
+      toast.error("Official URL is required before verifying.");
+      return;
+    }
+    if (!row.deadline_is_rolling && !row.deadline?.trim()) {
+      toast.error("Confirm a deadline or mark the listing as rolling before verifying.");
+      return;
+    }
+    const ok = await confirmDanger({
+      title: "Mark as verified?",
+      description: `Confirm that ${row.title} has a real official URL and a confirmed deadline (or rolling window).`,
+    });
+    if (!ok) return;
+    setMarkingId(row.id);
+    const now = new Date().toISOString();
+    const { error } = await supabase
+      .from("opportunities")
+      .update({
+        is_verified: true,
+        verified_at: now,
+        needs_verification: false,
+        deadline_confidence: "sourced",
+        official_url_is_placeholder: false,
+      } as any)
+      .eq("id", row.id);
+    if (error) {
+      setMarkingId(null);
+      return toast.error(error.message);
+    }
+    await writeAuditLog({
+      actorId: user?.id ?? null,
+      action: "opportunity.mark_verified",
+      entity: "opportunity",
+      entityId: row.id,
+      diff: {
+        slug: row.slug,
+        official_url: row.official_url,
+        deadline: row.deadline,
+        deadline_is_rolling: row.deadline_is_rolling,
+      },
+    });
+    setMarkingId(null);
+    toast.success("Marked verified.");
+    load();
+  }
+
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-2xl font-bold text-navy">Opportunities</h2>
-        <button
-          type="button"
-          onClick={() => setEditing(empty())}
-          className="inline-flex items-center gap-2 rounded-xl bg-navy px-4 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-white hover:bg-bridge"
-        >
-          <Plus className="h-3 w-3" /> New
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-xl border border-rule bg-paper p-1">
+            <button
+              type="button"
+              onClick={() => setView("all")}
+              className={`rounded-lg px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest ${
+                view === "all" ? "bg-navy text-white" : "text-ink-muted hover:text-navy"
+              }`}
+            >
+              All
+            </button>
+            <button
+              type="button"
+              onClick={() => setView("needs_verification")}
+              className={`rounded-lg px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest ${
+                view === "needs_verification" ? "bg-navy text-white" : "text-ink-muted hover:text-navy"
+              }`}
+            >
+              Needs verification ({needsCount})
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => setEditing(empty())}
+            className="inline-flex items-center gap-2 rounded-xl bg-navy px-4 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-white hover:bg-bridge"
+          >
+            <Plus className="h-3 w-3" /> New
+          </button>
+        </div>
       </div>
 
       {loading ? (
@@ -235,28 +345,72 @@ function AdminOpportunities() {
             <thead className="bg-paper">
               <tr className="text-left font-mono text-[10px] font-bold uppercase tracking-widest text-ink-muted">
                 <th className="p-3">Title</th>
-                <th className="p-3">Category</th>
                 <th className="p-3">Deadline</th>
-                <th className="p-3">Status</th>
+                <th className="p-3">Confidence</th>
+                <th className="p-3">Flags</th>
+                <th className="p-3">Links</th>
                 <th className="p-3" />
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
+              {visibleRows.map((r) => (
                 <tr key={r.id} className="border-t border-rule">
-                  <td className="p-3 font-display font-bold text-navy">{r.title}</td>
-                  <td className="p-3 text-ink-muted">{r.category_slug}</td>
-                  <td className="p-3 text-ink-muted">{r.deadline_is_rolling ? "Rolling" : (r.deadline ?? "—")}</td>
+                  <td className="p-3">
+                    <div className="font-display font-bold text-navy">{r.title}</div>
+                    <div className="mt-0.5 font-mono text-[10px] uppercase text-ink-muted">
+                      {r.category_slug}
+                    </div>
+                  </td>
+                  <td className="p-3 text-ink-muted">
+                    {r.deadline_is_rolling ? "Rolling" : (r.deadline ?? "—")}
+                  </td>
+                  <td className="p-3 font-mono text-[10px] uppercase text-ink-muted">
+                    {r.deadline_confidence ?? "unknown"}
+                  </td>
                   <td className="p-3 font-mono text-[10px] uppercase">
-                    {r.published || r.status === "published" ? (
-                      <span className="text-navy">Published</span>
-                    ) : (
-                      <span className="text-ink-muted">{r.status ?? "Draft"}</span>
+                    {r.needs_verification && <span className="text-amber-700">Needs check</span>}
+                    {r.official_url_is_placeholder && (
+                      <span className="ml-2 text-danger">Placeholder URL</span>
                     )}
                     {r.is_verified && <span className="ml-2 text-success">Verified</span>}
-                    {r.featured && <span className="ml-2 text-bridge">Featured</span>}
+                    {r.is_test_data && <span className="ml-2 text-ink-muted">Test</span>}
+                  </td>
+                  <td className="p-3">
+                    <div className="flex flex-wrap gap-2">
+                      {r.official_url ? (
+                        <a
+                          href={r.official_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-widest text-bridge hover:underline"
+                        >
+                          Official <ExternalLink className="h-3 w-3" />
+                        </a>
+                      ) : null}
+                      {r.source_url ? (
+                        <a
+                          href={r.source_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-muted hover:underline"
+                        >
+                          Source <ExternalLink className="h-3 w-3" />
+                        </a>
+                      ) : null}
+                    </div>
                   </td>
                   <td className="whitespace-nowrap p-3 text-right">
+                    {r.needs_verification && (
+                      <button
+                        type="button"
+                        disabled={markingId === r.id}
+                        onClick={() => markVerified(r)}
+                        className="mr-1 inline-flex items-center gap-1 rounded-lg border border-rule px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-navy hover:border-navy disabled:opacity-50"
+                      >
+                        <BadgeCheck className="h-3 w-3" />
+                        {markingId === r.id ? "…" : "Mark verified"}
+                      </button>
+                    )}
                     <button type="button" onClick={() => openEdit(r)} className="p-2 text-navy hover:text-bridge">
                       <Pencil className="h-4 w-4" />
                     </button>
@@ -266,10 +420,12 @@ function AdminOpportunities() {
                   </td>
                 </tr>
               ))}
-              {rows.length === 0 && (
+              {visibleRows.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="p-8 text-center text-ink-muted">
-                    No opportunities yet.
+                  <td colSpan={6} className="p-8 text-center text-ink-muted">
+                    {view === "needs_verification"
+                      ? "Nothing needs verification."
+                      : "No opportunities yet."}
                   </td>
                 </tr>
               )}

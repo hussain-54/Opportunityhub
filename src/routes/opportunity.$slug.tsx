@@ -9,7 +9,8 @@ import { OpportunityCard } from "@/components/site/OpportunityCard";
 import { SaveButton } from "@/components/site/SaveButton";
 import { getOpportunityBySlug, listOpportunities, getCategoryBySlug } from "@/lib/content";
 import type { Category, Opportunity } from "@/data/opportunities";
-import { formatDate, deadlineLabel } from "@/lib/format";
+import { formatDate } from "@/lib/format";
+import { DeadlineChip } from "@/components/site/DeadlineChip";
 import { getDeadlineStatus } from "@/lib/opportunity-status";
 import { fundingTypeLabel } from "@/lib/funding";
 import { pageTitle } from "@/lib/brand";
@@ -170,19 +171,58 @@ function OpportunityDetail() {
             <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-muted">
               {op.country}
             </span>
-            <span
-              className={`font-mono text-[10px] font-bold uppercase tracking-widest ${
-                deadlineStatus === "closed" ? "text-ink-muted" : "text-danger"
-              }`}
-            >
-              {op.deadlineIsRolling
-                ? "Rolling deadline"
-                : deadlineStatus === "closed"
-                  ? "Closed"
-                  : deadlineLabel(op.deadline)}
-            </span>
+            <DeadlineChip
+              deadline={op.deadline}
+              rolling={op.deadlineIsRolling}
+              confidence={op.deadlineConfidence}
+              note={op.deadlineNote}
+            />
             <SaveButton slug={op.slug} size="md" />
           </div>
+
+          {op.officialUrlIsPlaceholder && (
+            <div
+              role="status"
+              className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+              data-testid="placeholder-url-banner"
+            >
+              <strong className="font-semibold">Official link needs confirmation.</strong> The listed
+              URL may be a placeholder — verify on the organisation site before applying.
+              {op.sourceUrl ? (
+                <>
+                  {" "}
+                  <a
+                    href={op.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold underline underline-offset-2"
+                  >
+                    View source
+                  </a>
+                </>
+              ) : null}
+            </div>
+          )}
+          {!op.officialUrlIsPlaceholder && op.needsVerification && (
+            <div
+              role="status"
+              className="mb-4 rounded-xl border border-rule bg-paper px-4 py-3 text-sm text-ink-muted"
+              data-testid="needs-verification-banner"
+            >
+              This listing has not been fully verified yet. Confirm deadlines and eligibility on the
+              official page before you apply.
+            </div>
+          )}
+          {deadlineStatus === "closed" && (
+            <div
+              role="status"
+              className="mb-4 rounded-xl border border-rule bg-ink-muted/10 px-4 py-3 text-sm text-ink-muted"
+              data-testid="expired-banner"
+            >
+              <strong className="font-semibold text-navy">Expired.</strong> The application deadline
+              has passed. You can still review the programme details for next cycle planning.
+            </div>
+          )}
 
           <h1 className="max-w-4xl text-balance font-display text-4xl font-bold leading-[1.1] text-navy md:text-6xl">
             {op.title}
