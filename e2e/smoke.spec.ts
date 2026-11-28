@@ -29,7 +29,7 @@ test.describe("FutureBridge smoke", () => {
     await expect(page).toHaveURL(/\/auth/);
   });
 
-  test("robots and sitemap respond", async ({ request }) => {
+  test("robots, sitemap, and rss respond", async ({ request }) => {
     const robots = await request.get("/robots.txt");
     expect(robots.ok()).toBeTruthy();
     expect(await robots.text()).toContain("Sitemap:");
@@ -37,5 +37,9 @@ test.describe("FutureBridge smoke", () => {
     const sitemap = await request.get("/sitemap.xml");
     expect(sitemap.ok()).toBeTruthy();
     expect(await sitemap.text()).toContain("<urlset");
+
+    const feed = await request.get("/feed.xml");
+    expect(feed.ok()).toBeTruthy();
+    expect(await feed.text()).toContain("<rss");
   });
 });

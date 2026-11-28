@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAdminRole, isStaffRole, normalizeRole } from "./roles";
+import { canAssignRole, isAdminRole, isStaffRole, isSuperAdminRole, normalizeRole } from "./roles";
 
 describe("roles", () => {
   it("treats admin and super_admin as admin", () => {
@@ -20,5 +20,13 @@ describe("roles", () => {
     expect(normalizeRole("admin")).toBe("admin");
     expect(normalizeRole("nope")).toBe("user");
     expect(normalizeRole(undefined)).toBe("user");
+  });
+
+  it("restricts super_admin assignment", () => {
+    expect(isSuperAdminRole("super_admin")).toBe(true);
+    expect(canAssignRole("admin", "editor")).toBe(true);
+    expect(canAssignRole("admin", "super_admin")).toBe(false);
+    expect(canAssignRole("super_admin", "super_admin")).toBe(true);
+    expect(canAssignRole("editor", "admin")).toBe(false);
   });
 });

@@ -18,6 +18,7 @@ import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CookiesRouteImport } from './routes/cookies'
 import { Route as DeadlinesRouteImport } from './routes/deadlines'
 import { Route as DisclaimerRouteImport } from './routes/disclaimer'
+import { Route as FeedDotxmlRouteImport } from './routes/feed[.]xml'
 import { Route as OpportunitiesRouteImport } from './routes/opportunities'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
@@ -43,9 +44,11 @@ import { Route as AdminPartnersRouteImport } from './routes/admin.partners'
 import { Route as AdminRedirectsRouteImport } from './routes/admin.redirects'
 import { Route as AdminRegionsRouteImport } from './routes/admin.regions'
 import { Route as AdminReportsRouteImport } from './routes/admin.reports'
+import { Route as AdminSeoRouteImport } from './routes/admin.seo'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminSubmissionsRouteImport } from './routes/admin.submissions'
 import { Route as AdminSubscribersRouteImport } from './routes/admin.subscribers'
+import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as CategorySlugRouteImport } from './routes/category.$slug'
 import { Route as CountrySlugRouteImport } from './routes/country.$slug'
@@ -53,6 +56,7 @@ import { Route as OpportunitySlugRouteImport } from './routes/opportunity.$slug'
 import { Route as RegionSlugRouteImport } from './routes/region.$slug'
 import { Route as ApiCronPublishRouteImport } from './routes/api.cron.publish'
 import { Route as ApiOgSlugRouteImport } from './routes/api.og.$slug'
+import { Route as ApiSeoCheckLinksRouteImport } from './routes/api.seo.check-links'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -97,6 +101,11 @@ const DeadlinesRoute = DeadlinesRouteImport.update({
 const DisclaimerRoute = DisclaimerRouteImport.update({
   id: '/disclaimer',
   path: '/disclaimer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FeedDotxmlRoute = FeedDotxmlRouteImport.update({
+  id: '/feed.xml',
+  path: '/feed.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OpportunitiesRoute = OpportunitiesRouteImport.update({
@@ -224,6 +233,11 @@ const AdminReportsRoute = AdminReportsRouteImport.update({
   path: '/reports',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminSeoRoute = AdminSeoRouteImport.update({
+  id: '/seo',
+  path: '/seo',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminSettingsRoute = AdminSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -237,6 +251,11 @@ const AdminSubmissionsRoute = AdminSubmissionsRouteImport.update({
 const AdminSubscribersRoute = AdminSubscribersRouteImport.update({
   id: '/subscribers',
   path: '/subscribers',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminUsersRoute = AdminUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
   getParentRoute: () => AdminRoute,
 } as any)
 const BlogSlugRoute = BlogSlugRouteImport.update({
@@ -274,6 +293,11 @@ const ApiOgSlugRoute = ApiOgSlugRouteImport.update({
   path: '/api/og/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSeoCheckLinksRoute = ApiSeoCheckLinksRouteImport.update({
+  id: '/api/seo/check-links',
+  path: '/api/seo/check-links',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -285,6 +309,7 @@ export interface FileRoutesByFullPath {
   '/cookies': typeof CookiesRoute
   '/deadlines': typeof DeadlinesRoute
   '/disclaimer': typeof DisclaimerRoute
+  '/feed.xml': typeof FeedDotxmlRoute
   '/opportunities': typeof OpportunitiesRoute
   '/privacy': typeof PrivacyRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -309,9 +334,11 @@ export interface FileRoutesByFullPath {
   '/admin/redirects': typeof AdminRedirectsRoute
   '/admin/regions': typeof AdminRegionsRoute
   '/admin/reports': typeof AdminReportsRoute
+  '/admin/seo': typeof AdminSeoRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/submissions': typeof AdminSubmissionsRoute
   '/admin/subscribers': typeof AdminSubscribersRoute
+  '/admin/users': typeof AdminUsersRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/category/$slug': typeof CategorySlugRoute
   '/country/$slug': typeof CountrySlugRoute
@@ -320,6 +347,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/api/cron/publish': typeof ApiCronPublishRoute
   '/api/og/$slug': typeof ApiOgSlugRoute
+  '/api/seo/check-links': typeof ApiSeoCheckLinksRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -330,6 +358,7 @@ export interface FileRoutesByTo {
   '/cookies': typeof CookiesRoute
   '/deadlines': typeof DeadlinesRoute
   '/disclaimer': typeof DisclaimerRoute
+  '/feed.xml': typeof FeedDotxmlRoute
   '/opportunities': typeof OpportunitiesRoute
   '/privacy': typeof PrivacyRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -354,9 +383,11 @@ export interface FileRoutesByTo {
   '/admin/redirects': typeof AdminRedirectsRoute
   '/admin/regions': typeof AdminRegionsRoute
   '/admin/reports': typeof AdminReportsRoute
+  '/admin/seo': typeof AdminSeoRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/submissions': typeof AdminSubmissionsRoute
   '/admin/subscribers': typeof AdminSubscribersRoute
+  '/admin/users': typeof AdminUsersRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/category/$slug': typeof CategorySlugRoute
   '/country/$slug': typeof CountrySlugRoute
@@ -365,6 +396,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/api/cron/publish': typeof ApiCronPublishRoute
   '/api/og/$slug': typeof ApiOgSlugRoute
+  '/api/seo/check-links': typeof ApiSeoCheckLinksRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -377,6 +409,7 @@ export interface FileRoutesById {
   '/cookies': typeof CookiesRoute
   '/deadlines': typeof DeadlinesRoute
   '/disclaimer': typeof DisclaimerRoute
+  '/feed.xml': typeof FeedDotxmlRoute
   '/opportunities': typeof OpportunitiesRoute
   '/privacy': typeof PrivacyRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -401,9 +434,11 @@ export interface FileRoutesById {
   '/admin/redirects': typeof AdminRedirectsRoute
   '/admin/regions': typeof AdminRegionsRoute
   '/admin/reports': typeof AdminReportsRoute
+  '/admin/seo': typeof AdminSeoRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/submissions': typeof AdminSubmissionsRoute
   '/admin/subscribers': typeof AdminSubscribersRoute
+  '/admin/users': typeof AdminUsersRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/category/$slug': typeof CategorySlugRoute
   '/country/$slug': typeof CountrySlugRoute
@@ -412,6 +447,7 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/api/cron/publish': typeof ApiCronPublishRoute
   '/api/og/$slug': typeof ApiOgSlugRoute
+  '/api/seo/check-links': typeof ApiSeoCheckLinksRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -425,6 +461,7 @@ export interface FileRouteTypes {
     | '/cookies'
     | '/deadlines'
     | '/disclaimer'
+    | '/feed.xml'
     | '/opportunities'
     | '/privacy'
     | '/robots.txt'
@@ -449,9 +486,11 @@ export interface FileRouteTypes {
     | '/admin/redirects'
     | '/admin/regions'
     | '/admin/reports'
+    | '/admin/seo'
     | '/admin/settings'
     | '/admin/submissions'
     | '/admin/subscribers'
+    | '/admin/users'
     | '/blog/$slug'
     | '/category/$slug'
     | '/country/$slug'
@@ -460,6 +499,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/api/cron/publish'
     | '/api/og/$slug'
+    | '/api/seo/check-links'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -470,6 +510,7 @@ export interface FileRouteTypes {
     | '/cookies'
     | '/deadlines'
     | '/disclaimer'
+    | '/feed.xml'
     | '/opportunities'
     | '/privacy'
     | '/robots.txt'
@@ -494,9 +535,11 @@ export interface FileRouteTypes {
     | '/admin/redirects'
     | '/admin/regions'
     | '/admin/reports'
+    | '/admin/seo'
     | '/admin/settings'
     | '/admin/submissions'
     | '/admin/subscribers'
+    | '/admin/users'
     | '/blog/$slug'
     | '/category/$slug'
     | '/country/$slug'
@@ -505,6 +548,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/api/cron/publish'
     | '/api/og/$slug'
+    | '/api/seo/check-links'
   id:
     | '__root__'
     | '/'
@@ -516,6 +560,7 @@ export interface FileRouteTypes {
     | '/cookies'
     | '/deadlines'
     | '/disclaimer'
+    | '/feed.xml'
     | '/opportunities'
     | '/privacy'
     | '/robots.txt'
@@ -540,9 +585,11 @@ export interface FileRouteTypes {
     | '/admin/redirects'
     | '/admin/regions'
     | '/admin/reports'
+    | '/admin/seo'
     | '/admin/settings'
     | '/admin/submissions'
     | '/admin/subscribers'
+    | '/admin/users'
     | '/blog/$slug'
     | '/category/$slug'
     | '/country/$slug'
@@ -551,6 +598,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/api/cron/publish'
     | '/api/og/$slug'
+    | '/api/seo/check-links'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -563,6 +611,7 @@ export interface RootRouteChildren {
   CookiesRoute: typeof CookiesRoute
   DeadlinesRoute: typeof DeadlinesRoute
   DisclaimerRoute: typeof DisclaimerRoute
+  FeedDotxmlRoute: typeof FeedDotxmlRoute
   OpportunitiesRoute: typeof OpportunitiesRoute
   PrivacyRoute: typeof PrivacyRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
@@ -578,6 +627,7 @@ export interface RootRouteChildren {
   RegionSlugRoute: typeof RegionSlugRoute
   ApiCronPublishRoute: typeof ApiCronPublishRoute
   ApiOgSlugRoute: typeof ApiOgSlugRoute
+  ApiSeoCheckLinksRoute: typeof ApiSeoCheckLinksRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -643,6 +693,13 @@ declare module '@tanstack/react-router' {
       path: '/disclaimer'
       fullPath: '/disclaimer'
       preLoaderRoute: typeof DisclaimerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/feed.xml': {
+      id: '/feed.xml'
+      path: '/feed.xml'
+      fullPath: '/feed.xml'
+      preLoaderRoute: typeof FeedDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/opportunities': {
@@ -820,6 +877,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminReportsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/seo': {
+      id: '/admin/seo'
+      path: '/seo'
+      fullPath: '/admin/seo'
+      preLoaderRoute: typeof AdminSeoRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/settings': {
       id: '/admin/settings'
       path: '/settings'
@@ -839,6 +903,13 @@ declare module '@tanstack/react-router' {
       path: '/subscribers'
       fullPath: '/admin/subscribers'
       preLoaderRoute: typeof AdminSubscribersRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/users': {
+      id: '/admin/users'
+      path: '/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof AdminUsersRouteImport
       parentRoute: typeof AdminRoute
     }
     '/blog/$slug': {
@@ -890,6 +961,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiOgSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/seo/check-links': {
+      id: '/api/seo/check-links'
+      path: '/api/seo/check-links'
+      fullPath: '/api/seo/check-links'
+      preLoaderRoute: typeof ApiSeoCheckLinksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -909,9 +987,11 @@ interface AdminRouteChildren {
   AdminRedirectsRoute: typeof AdminRedirectsRoute
   AdminRegionsRoute: typeof AdminRegionsRoute
   AdminReportsRoute: typeof AdminReportsRoute
+  AdminSeoRoute: typeof AdminSeoRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminSubmissionsRoute: typeof AdminSubmissionsRoute
   AdminSubscribersRoute: typeof AdminSubscribersRoute
+  AdminUsersRoute: typeof AdminUsersRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
@@ -931,9 +1011,11 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminRedirectsRoute: AdminRedirectsRoute,
   AdminRegionsRoute: AdminRegionsRoute,
   AdminReportsRoute: AdminReportsRoute,
+  AdminSeoRoute: AdminSeoRoute,
   AdminSettingsRoute: AdminSettingsRoute,
   AdminSubmissionsRoute: AdminSubmissionsRoute,
   AdminSubscribersRoute: AdminSubscribersRoute,
+  AdminUsersRoute: AdminUsersRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
 
@@ -959,6 +1041,7 @@ const rootRouteChildren: RootRouteChildren = {
   CookiesRoute: CookiesRoute,
   DeadlinesRoute: DeadlinesRoute,
   DisclaimerRoute: DisclaimerRoute,
+  FeedDotxmlRoute: FeedDotxmlRoute,
   OpportunitiesRoute: OpportunitiesRoute,
   PrivacyRoute: PrivacyRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
@@ -974,6 +1057,7 @@ const rootRouteChildren: RootRouteChildren = {
   RegionSlugRoute: RegionSlugRoute,
   ApiCronPublishRoute: ApiCronPublishRoute,
   ApiOgSlugRoute: ApiOgSlugRoute,
+  ApiSeoCheckLinksRoute: ApiSeoCheckLinksRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

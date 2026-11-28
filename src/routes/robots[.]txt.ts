@@ -38,6 +38,7 @@ export const Route = createFileRoute("/robots.txt")({
           "Disallow: /auth",
           "Disallow: /api/",
           `Sitemap: ${base}/sitemap.xml`,
+          `# RSS: ${base}/feed.xml`,
           extra,
         ]
           .filter(Boolean)

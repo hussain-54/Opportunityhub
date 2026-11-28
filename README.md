@@ -128,7 +128,7 @@ npm run test:e2e
 
 ## Project map
 
-- `src/routes` — public + admin + API routes (`/api/cron/publish`, `/api/og/$slug`, sitemap, robots)
+- `src/routes` — public + admin + API routes (`/api/cron/publish`, `/api/og/$slug`, `/api/seo/check-links`, sitemap, robots, `feed.xml`)
 - `src/components/site` — layout, cards, newsletter, ads, partners
 - `src/lib` — content loaders, auth helpers, sanitize, cron, Resend
 - `supabase/migrations` — additive SQL only

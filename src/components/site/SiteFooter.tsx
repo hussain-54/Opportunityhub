@@ -23,6 +23,8 @@ const legalLinks = [
   { to: "/unsubscribe" as const, label: "Unsubscribe" },
 ];
 
+const resourceLinks = [{ href: "/feed.xml", label: "RSS feed" }];
+
 export function SiteFooter() {
   const [cats, setCats] = useState<Category[]>([]);
   useEffect(() => {
@@ -98,6 +100,11 @@ export function SiteFooter() {
               <Link key={l.to} to={l.to} className="transition-colors hover:text-white">
                 {l.label}
               </Link>
+            ))}
+            {resourceLinks.map((l) => (
+              <a key={l.href} href={l.href} className="transition-colors hover:text-white">
+                {l.label}
+              </a>
             ))}
           </div>
         </div>
