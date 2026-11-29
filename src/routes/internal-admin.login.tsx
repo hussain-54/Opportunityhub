@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/use-auth";
 import { isAdminRole } from "@/lib/roles";
 import { pageTitle } from "@/lib/brand";
 import { fetchAdminBasePath } from "@/lib/admin-base.server";
-import { publicAdminHref } from "@/lib/admin-base-context";
+import { publicAdminHref } from "@/lib/admin-href";
 import { writeAuditLog } from "@/lib/ops";
 import { authPrecheck } from "@/lib/auth-precheck";
 

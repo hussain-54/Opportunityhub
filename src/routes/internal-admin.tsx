@@ -7,7 +7,8 @@ import { AdminCommandMenu } from "@/components/admin/AdminCommandMenu";
 import { ConfirmDangerProvider } from "@/components/admin/ConfirmDanger";
 import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
 import { dispatchAdminSave } from "@/hooks/use-admin-save-hotkey";
-import { AdminBaseProvider, publicAdminHref } from "@/lib/admin-base-context";
+import { AdminBaseProvider } from "@/lib/admin-base-context";
+import { publicAdminHref } from "@/lib/admin-href";
 import { fetchAdminBasePath } from "@/lib/admin-base.server";
 
 export const Route = createFileRoute("/internal-admin")({

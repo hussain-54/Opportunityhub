@@ -7,7 +7,7 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
-import { publicAdminHref } from "@/lib/admin-base-context";
+import { publicAdminHref } from "@/lib/admin-href";
 
 type AdminCommandMenuProps = {
   open: boolean;

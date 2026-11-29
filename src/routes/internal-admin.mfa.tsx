@@ -5,7 +5,7 @@ import { SiteLayout } from "@/components/site/SiteLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { pageTitle } from "@/lib/brand";
 import { fetchAdminBasePath } from "@/lib/admin-base.server";
-import { publicAdminHref } from "@/lib/admin-base-context";
+import { publicAdminHref } from "@/lib/admin-href";
 import { generateRecoveryCodes, hashRecoveryCode } from "@/lib/mfa";
 import { writeAuditLog } from "@/lib/ops";
 

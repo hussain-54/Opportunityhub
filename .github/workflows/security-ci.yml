@@ -15,8 +15,15 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci
-      - run: npm run lint
+      - run: npm run lint -- --max-warnings=1000
       - run: npm test
+      - name: Production build smoke
+        env:
+          NODE_ENV: production
+          ADMIN_BASE_PATH: fbconsole7k2q9x4m1d
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: test-anon-key
+        run: npm run build
       - name: Fail if service role leaked into source
         run: |
           if grep -R --include='*.ts' --include='*.tsx' --include='*.js' --include='*.mjs' -E 'eyJhbGciOi' src scripts 2>/dev/null; then

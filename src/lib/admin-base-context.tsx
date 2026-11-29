@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 
 const AdminBaseContext = createContext<string | null>(null);
 
@@ -7,7 +7,7 @@ export function AdminBaseProvider({
   children,
 }: {
   base: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return <AdminBaseContext.Provider value={base}>{children}</AdminBaseContext.Provider>;
 }
@@ -22,14 +22,4 @@ export function useAdminBase(): string {
 
 export function useAdminBaseOptional(): string | null {
   return useContext(AdminBaseContext);
-}
-
-/** Build public admin href from secret base (full page navigation). */
-export function publicAdminHref(base: string, ...segments: string[]): string {
-  const rest = segments
-    .flatMap((s) => String(s).split("/"))
-    .map((s) => s.replace(/^\/+|\/+$/g, ""))
-    .filter(Boolean)
-    .join("/");
-  return rest ? `/${base}/${rest}` : `/${base}`;
 }

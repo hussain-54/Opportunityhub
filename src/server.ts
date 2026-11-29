@@ -4,6 +4,7 @@ import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import {
   getAdminBasePath,
+  isBuildTime,
   isProbeAdminPath,
   isSecretAdminRequest,
   rewriteInternalToSecret,
@@ -23,6 +24,11 @@ let bootChecked = false;
 function ensureBootEnv() {
   if (bootChecked) return;
   bootChecked = true;
+  // Do not throw during `vite build` — Vercel sets NODE_ENV=production while bundling
+  if (isBuildTime()) {
+    resolveAdminBasePath();
+    return;
+  }
   if (process.env.NODE_ENV === "production") {
     getAdminBasePath();
     // Phase B: set REQUIRE_UPSTASH=true (or provide Redis env) to hard-fail without Redis

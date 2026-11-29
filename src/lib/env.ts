@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { AdminBasePathSchema, assertAdminPathEnvForProduction } from "@/lib/admin-path";
+import {
+  AdminBasePathSchema,
+  assertAdminPathEnvForProduction,
+  isBuildTime,
+} from "@/lib/admin-path";
 
 const ServerEnvSchema = z.object({
   SUPABASE_URL: z.string().url().optional(),
@@ -36,6 +40,10 @@ export function getServerEnv(): ServerEnv {
 
 /** Call at boot / build in production (Phase A: admin path; Phase B adds Redis). */
 export function assertProductionSecurityEnv(opts?: { requireRedis?: boolean }) {
+  if (isBuildTime()) {
+    assertAdminPathEnvForProduction();
+    return;
+  }
   assertAdminPathEnvForProduction();
   if (process.env.NODE_ENV !== "production") return;
 
@@ -57,7 +65,7 @@ export function assertProductionSecurityEnv(opts?: { requireRedis?: boolean }) {
 export function assertDevAdminPathIfSet() {
   const raw = process.env.ADMIN_BASE_PATH;
   if (!raw?.trim()) {
-    if (process.env.NODE_ENV === "production") {
+    if (process.env.NODE_ENV === "production" && !isBuildTime()) {
       throw new Error("ADMIN_BASE_PATH is required in production");
     }
     return;

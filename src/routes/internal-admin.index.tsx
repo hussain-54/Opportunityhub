@@ -18,7 +18,8 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminDashboardSkeleton } from "@/components/admin/AdminListSkeleton";
-import { useAdminBase, publicAdminHref } from "@/lib/admin-base-context";
+import { useAdminBase } from "@/lib/admin-base-context";
+import { publicAdminHref } from "@/lib/admin-href";
 
 export const Route = createFileRoute("/internal-admin/")({
   component: AdminDashboard,

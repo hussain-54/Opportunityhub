@@ -51,12 +51,30 @@ export function tryGetAdminBasePath(): string | null {
   }
 }
 
-/** Dev fallback when ADMIN_BASE_PATH is unset (never used in production). */
+/** Dev / build-time fallback when ADMIN_BASE_PATH is unset (never for live prod traffic). */
 export const DEV_ADMIN_BASE_PATH = "fbdevconsole01x";
 
+/** True while Vite/Nitro is bundling (Vercel build sets NODE_ENV=production). */
+export function isBuildTime(): boolean {
+  if (process.env.npm_lifecycle_event === "build") return true;
+  if (process.env.VITE_COMMAND === "build") return true;
+  if (process.env.NITRO_BUILD === "1" || process.env.NITRO_BUILD === "true") return true;
+  // Vercel build phase before runtime
+  if (process.env.VERCEL === "1" && !process.env.VERCEL_URL && process.env.CI) {
+    // During `vite build` on Vercel, VERCEL_URL may still be set — prefer lifecycle
+  }
+  const argv = process.argv.join(" ");
+  return /\bvite\b/.test(argv) && /\bbuild\b/.test(argv);
+}
+
 export function resolveAdminBasePath(): string {
-  if (process.env.NODE_ENV === "production") return getAdminBasePath();
-  return tryGetAdminBasePath() ?? DEV_ADMIN_BASE_PATH;
+  const fromEnv = tryGetAdminBasePath();
+  if (fromEnv) return fromEnv;
+  // Allow bundling/prerender without failing the Vercel build when env is missing yet
+  if (process.env.NODE_ENV !== "production" || isBuildTime()) {
+    return DEV_ADMIN_BASE_PATH;
+  }
+  return getAdminBasePath();
 }
 
 /** Build a public admin URL path (leading slash, no trailing slash except root). */
@@ -110,5 +128,7 @@ export function rewriteInternalToSecret(pathname: string, base: string): string 
 
 export function assertAdminPathEnvForProduction() {
   if (process.env.NODE_ENV !== "production") return;
+  // Vercel/Vite set NODE_ENV=production during bundling; do not fail the build.
+  if (isBuildTime()) return;
   getAdminBasePath();
 }

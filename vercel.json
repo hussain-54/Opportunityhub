@@ -1,5 +1,7 @@
 {
   "framework": "tanstack-start",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build",
   "headers": [
     {
       "source": "/(.*)",
