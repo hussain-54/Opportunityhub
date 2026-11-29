@@ -1,6 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { SiteLayout } from "@/components/site/SiteLayout";
-import { AdSlot } from "@/components/site/AdSlot";
 import { Newsletter } from "@/components/site/Newsletter";
 import { getBlogPostBySlug } from "@/lib/content";
 import type { BlogPost } from "@/data/opportunities";
@@ -76,7 +75,6 @@ function BlogPostPage() {
         <div className="space-y-6 text-lg leading-relaxed text-ink-muted">
           {post.body.map((p, i) => (<p key={i}>{p}</p>))}
         </div>
-        <div className="my-12"><AdSlot format="in-article" /></div>
       </article>
       <Newsletter />
     </SiteLayout>

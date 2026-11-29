@@ -3,6 +3,7 @@ import { resolveImage } from "./images";
 import type { Opportunity, Category, BlogPost, OpportunityFaq } from "@/data/opportunities";
 import { BRAND_EDITORS } from "@/lib/brand";
 import { daysUntil } from "@/lib/format";
+import { isFullyFunded } from "@/lib/listing-display";
 import { listCountries, listRegions, type Country, type Region } from "@/lib/taxonomy";
 
 const OPPORTUNITY_SELECT = `
@@ -188,7 +189,7 @@ export async function listClosingSoon(limit = 8): Promise<Opportunity[]> {
   const all = await listOpportunities();
   return all
     .filter((o) => {
-      // Exclude closed and pure rolling / unannounced from the strip
+      if (!isFullyFunded(o)) return false;
       if (o.deadlineIsRolling || o.deadlineConfidence === "rolling") return false;
       if (!o.deadline?.trim()) return false;
       const days = daysUntil(o.deadline);
@@ -196,6 +197,13 @@ export async function listClosingSoon(limit = 8): Promise<Opportunity[]> {
     })
     .sort((a, b) => daysUntil(a.deadline) - daysUntil(b.deadline))
     .slice(0, limit);
+}
+
+/** Newest fully funded listings for the header strip / homepage. */
+export async function listLatestFullyFunded(limit = 6): Promise<Opportunity[]> {
+  const all = await listOpportunities({ limit: Math.max(limit * 4, 40) });
+  const funded = all.filter(isFullyFunded);
+  return (funded.length > 0 ? funded : all).slice(0, limit);
 }
 
 export async function listOpportunitiesForRegion(regionSlug: string): Promise<{

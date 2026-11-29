@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteLayout } from "@/components/site/SiteLayout";
-import { AdSlot } from "@/components/site/AdSlot";
 import { Newsletter } from "@/components/site/Newsletter";
 import { listBlogPosts } from "@/lib/content";
 import type { BlogPost } from "@/data/opportunities";
@@ -38,7 +37,7 @@ function BlogIndex() {
         </p>
       </section>
 
-      <section className="container-prose pb-20 grid gap-12 lg:grid-cols-[1fr_320px]">
+      <section className="container-prose pb-20">
         <div className="space-y-12">
           {posts.length === 0 && (
             <p className="text-ink-muted">No articles published yet. Check back soon.</p>
@@ -63,11 +62,9 @@ function BlogIndex() {
             </article>
           ))}
         </div>
-        <aside className="space-y-10">
-          <AdSlot format="rectangle" />
+        <div className="mt-16 max-w-md">
           <Newsletter variant="card" />
-          <AdSlot format="skyscraper" />
-        </aside>
+        </div>
       </section>
     </SiteLayout>
   );

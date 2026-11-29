@@ -1,9 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Fragment, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { OpportunityCard } from "@/components/site/OpportunityCard";
 import { OpportunityFilters } from "@/components/site/OpportunityFilters";
-import { AdSlot } from "@/components/site/AdSlot";
 import { listCategories, listOpportunities, buildCategoryMap } from "@/lib/content";
 import { listCountries, listDegreeLevels, listRegions } from "@/lib/taxonomy";
 import type { Category, Opportunity } from "@/data/opportunities";
@@ -31,16 +30,16 @@ export const Route = createFileRoute("/opportunities")({
   },
   head: () => ({
     meta: [
-      { title: pageTitle("Browse Opportunities") },
+      { title: pageTitle("Fully Funded Scholarships") },
       {
         name: "description",
         content:
-          "Search and filter scholarships, fellowships, grants, accelerators, internships, and programs by category, country, funding, and deadline.",
+          "Search fully funded scholarships and related opportunities by country, degree level, and deadline. Toggle to include partially funded listings.",
       },
-      { property: "og:title", content: `${BRAND_NAME} — Browse Opportunities` },
+      { property: "og:title", content: `${BRAND_NAME} — Fully Funded Scholarships` },
       {
         property: "og:description",
-        content: "Filter live opportunities by category, country, funding, and deadline.",
+        content: "Filter fully funded scholarships by country, degree, and deadline.",
       },
       { property: "og:url", content: absoluteUrl("/opportunities") },
     ],
@@ -87,13 +86,15 @@ function OpportunitiesPage() {
   return (
     <SiteLayout>
       <section className="container-prose pb-10 pt-16">
-        <span className="eyebrow text-bridge">Discover</span>
-        <h1 className="mt-3 font-display text-4xl font-bold tracking-tight text-navy md:text-6xl">
-          All opportunities
+        <span className="eyebrow text-bridge">Browse</span>
+        <h1 className="mt-3 text-3xl font-bold tracking-tight text-navy md:text-5xl">
+          Fully funded scholarships
         </h1>
-        <p className="mt-4 max-w-2xl text-lg text-ink-muted">
+        <p className="mt-4 max-w-2xl text-base text-ink-muted md:text-lg">
           {filtered.length} {filtered.length === 1 ? "listing" : "listings"} match your filters.
-          {search.status === "open" ? " Showing programs with open or rolling deadlines." : ""}
+          {search.fundingType === "all"
+            ? " Including partially funded programs."
+            : " Showing fully funded by default."}
         </p>
         <div className="mt-10">
           <OpportunityFilters
@@ -117,15 +118,8 @@ function OpportunitiesPage() {
         ) : (
           <>
             <div className="grid gap-x-8 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
-              {page.map((op, idx) => (
-                <Fragment key={op.slug}>
-                  <OpportunityCard opportunity={op} category={catMap[op.category]} />
-                  {idx === 2 && (
-                    <div className="md:col-span-2 lg:col-span-3">
-                      <AdSlot format="leaderboard" />
-                    </div>
-                  )}
-                </Fragment>
+              {page.map((op) => (
+                <OpportunityCard key={op.slug} opportunity={op} category={catMap[op.category]} />
               ))}
             </div>
             {visible < filtered.length && (

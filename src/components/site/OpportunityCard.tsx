@@ -1,104 +1,127 @@
 import { Link } from "@tanstack/react-router";
-import { BadgeCheck } from "lucide-react";
 import { type Opportunity, type Category } from "@/data/opportunities";
 import { DeadlineChip } from "@/components/site/DeadlineChip";
-import { getDeadlineStatus } from "@/lib/opportunity-status";
-import { fundingTypeLabel } from "@/lib/funding";
 import { SaveButton } from "@/components/site/SaveButton";
+import {
+  formatListingTitle,
+  isFullyFunded,
+  listingImage,
+  organizationLabel,
+} from "@/lib/listing-display";
 
 interface Props {
   opportunity: Opportunity;
-  variant?: "feature" | "default";
+  variant?: "feature" | "default" | "compact";
   category?: Category;
+  showReadTime?: boolean;
 }
 
-export function OpportunityCard({ opportunity, variant = "default", category }: Props) {
+export function OpportunityCard({
+  opportunity,
+  variant = "default",
+  category,
+  showReadTime = false,
+}: Props) {
   const isFeature = variant === "feature";
-  const label = category?.label ?? opportunity.category.replace(/-/g, " ");
-  const deadlineStatus = getDeadlineStatus(opportunity.deadline);
-  const levels = (opportunity.degreeLevelLabels ?? opportunity.degreeLevels ?? []).slice(0, 2);
-  const fundingBadge =
-    opportunity.fundingType && opportunity.fundingType !== "unspecified"
-      ? fundingTypeLabel(opportunity.fundingType)
-      : opportunity.funding;
+  const isCompact = variant === "compact";
+  const levels = (opportunity.degreeLevelLabels ?? opportunity.degreeLevels ?? []).slice(0, 3);
+  const title = formatListingTitle(opportunity);
+  const org = organizationLabel(opportunity);
+  const image = listingImage(opportunity);
+  const funded = isFullyFunded(opportunity);
+  const partial = opportunity.fundingType === "partially_funded";
+
+  if (isCompact) {
+    return (
+      <Link
+        to="/opportunity/$slug"
+        params={{ slug: opportunity.slug }}
+        className="group flex gap-3 border-b border-rule py-3 last:border-b-0"
+      >
+        <div className="h-14 w-14 shrink-0 overflow-hidden rounded border border-rule bg-navy-soft">
+          <img src={image} alt="" className="h-full w-full object-cover" loading="lazy" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-navy group-hover:text-bridge">
+            {title}
+          </h3>
+          <p className="mt-1 text-xs text-ink-muted">
+            {org}
+            {opportunity.country ? ` · ${opportunity.country}` : ""}
+          </p>
+        </div>
+      </Link>
+    );
+  }
 
   return (
-    <div className="group relative">
-      <div className="absolute right-0 top-0 z-10">
+    <div className="group relative rounded border border-rule bg-surface p-4 transition-shadow hover:shadow-sm">
+      <div className="absolute right-3 top-3 z-10">
         <SaveButton slug={opportunity.slug} />
       </div>
       <Link to="/opportunity/$slug" params={{ slug: opportunity.slug }} className="block">
         <div
-          className={`relative overflow-hidden rounded-2xl bg-navy-soft ${
-            isFeature ? "aspect-[16/10]" : "aspect-[4/3]"
+          className={`overflow-hidden rounded border border-rule bg-navy-soft ${
+            isFeature ? "aspect-video" : "aspect-[4/3]"
           }`}
         >
           <img
-            src={opportunity.image}
-            alt={opportunity.title}
+            src={image}
+            alt=""
             loading="lazy"
             decoding="async"
-            width={isFeature ? 960 : 640}
-            height={isFeature ? 600 : 480}
-            className="h-full w-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-105"
+            className="h-full w-full object-cover"
           />
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <span className="rounded-md bg-bridge px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white capitalize">
-            {label}
-          </span>
-          {opportunity.verified && (
-            <span className="inline-flex items-center gap-1 rounded-md bg-success-soft px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-success">
-              <BadgeCheck className="h-3 w-3" /> Verified
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          {funded && (
+            <span className="rounded bg-success-soft px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-success">
+              Fully funded
             </span>
           )}
-          {deadlineStatus === "closed" && (
-            <span className="rounded-md bg-ink-muted/20 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
-              Closed
+          {partial && (
+            <span className="rounded bg-amber-soft px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber">
+              Partially funded
             </span>
           )}
-          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
-            {opportunity.country}
-          </span>
+          {category?.label && (
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
+              {category.label}
+            </span>
+          )}
         </div>
-        {levels.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {levels.map((level) => (
-              <span
-                key={level}
-                className="rounded-md border border-rule px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-navy"
-              >
-                {level}
-              </span>
-            ))}
-          </div>
-        )}
         <h3
-          className={`mt-3 font-display font-bold leading-snug text-navy transition-colors group-hover:text-bridge ${
-            isFeature ? "text-2xl" : "text-lg"
+          className={`mt-2 font-semibold leading-snug text-navy transition-colors group-hover:text-bridge ${
+            isFeature ? "text-xl" : "text-base"
           }`}
         >
-          {opportunity.title}
+          {title}
         </h3>
-        {isFeature && (
+        <p className="mt-1 text-xs text-ink-muted">
+          {org}
+          {opportunity.country ? ` · ${opportunity.country}` : ""}
+        </p>
+        {levels.length > 0 && (
+          <p className="mt-1 text-xs text-ink-muted">{levels.join(" · ")}</p>
+        )}
+        {isFeature && showReadTime && (
           <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-ink-muted">
             {opportunity.excerpt}
           </p>
         )}
-        <div className="mt-4 flex items-center justify-between border-t border-rule pt-3">
-          <div className="flex flex-col">
-            <span className="font-mono text-[9px] uppercase text-ink-muted/70">Deadline</span>
-            <DeadlineChip
-              deadline={opportunity.deadline}
-              rolling={opportunity.deadlineIsRolling}
-              confidence={opportunity.deadlineConfidence}
-              note={opportunity.deadlineNote}
-            />
-          </div>
-          <div className="flex flex-col text-right">
-            <span className="font-mono text-[9px] uppercase text-ink-muted/70">Funding</span>
-            <span className="font-mono text-xs font-bold text-navy">{fundingBadge}</span>
-          </div>
+        {isFeature && showReadTime && (
+          <p className="mt-2 text-xs text-ink-muted">{opportunity.readingMinutes} min read</p>
+        )}
+        <div className="mt-3 flex items-center justify-between border-t border-rule pt-3">
+          <DeadlineChip
+            deadline={opportunity.deadline}
+            rolling={opportunity.deadlineIsRolling}
+            confidence={opportunity.deadlineConfidence}
+            note={opportunity.deadlineNote}
+          />
+          {opportunity.country && (
+            <span className="text-xs font-medium text-ink-muted">{opportunity.country}</span>
+          )}
         </div>
       </Link>
     </div>

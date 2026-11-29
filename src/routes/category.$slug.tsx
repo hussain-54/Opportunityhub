@@ -3,7 +3,6 @@ import { useMemo, useState } from "react";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { OpportunityCard } from "@/components/site/OpportunityCard";
 import { OpportunityFilters } from "@/components/site/OpportunityFilters";
-import { AdSlot } from "@/components/site/AdSlot";
 import { getCategoryBySlug, listOpportunities } from "@/lib/content";
 import { listCountries, listDegreeLevels, listRegions } from "@/lib/taxonomy";
 import type { Category, Opportunity } from "@/data/opportunities";
@@ -148,9 +147,6 @@ function CategoryPage() {
             )}
           </>
         )}
-        <div className="mt-16">
-          <AdSlot format="leaderboard" />
-        </div>
       </section>
     </SiteLayout>
   );

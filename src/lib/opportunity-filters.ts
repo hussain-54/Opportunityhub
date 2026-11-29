@@ -42,7 +42,9 @@ export function cleanSearch(params: OpportunitySearchParams): OpportunitySearchP
   if (params.country && params.country !== "all") next.country = params.country;
   if (params.region && params.region !== "all") next.region = params.region;
   if (params.level && params.level !== "all") next.level = params.level;
-  if (params.fundingType && params.fundingType !== "all") next.fundingType = params.fundingType;
+  if (params.fundingType === "all") next.fundingType = "all";
+  else if (params.fundingType && params.fundingType !== "fully_funded") next.fundingType = params.fundingType;
+  else if (params.fundingType === "fully_funded") next.fundingType = "fully_funded";
   if (params.funding && params.funding !== "all") next.funding = params.funding;
   if (params.status && params.status !== "open") next.status = params.status;
   if (params.sort && params.sort !== "newest") next.sort = params.sort;
@@ -60,7 +62,13 @@ export function filterOpportunities(
   const country = params.country && params.country !== "all" ? params.country : null;
   const region = params.region && params.region !== "all" ? params.region : null;
   const level = params.level && params.level !== "all" ? params.level : null;
-  const fundingType = params.fundingType && params.fundingType !== "all" ? params.fundingType : null;
+  // Default browse view: fully funded only. Pass fundingType=all to include partial/other.
+  const fundingType =
+    params.fundingType === "all"
+      ? null
+      : params.fundingType && params.fundingType !== "all"
+        ? params.fundingType
+        : "fully_funded";
   const funding = params.funding && params.funding !== "all" ? params.funding : null;
   // Default: exclude closed; status=all includes closed
   const status = params.status ?? "open";

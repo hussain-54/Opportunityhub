@@ -106,11 +106,12 @@ export function OpportunityFilters({
         )}
         <FilterSelect
           label="Funding type"
-          value={value.fundingType ?? "all"}
-          onChange={(v) => patch({ fundingType: v === "all" ? undefined : v })}
+          value={value.fundingType ?? "fully_funded"}
+          onChange={(v) => patch({ fundingType: v === "all" ? "all" : v })}
         >
+          <option value="fully_funded">Fully funded</option>
           <option value="all">All funding types</option>
-          {FUNDING_TYPES.filter((t) => t !== "unspecified").map((t) => (
+          {FUNDING_TYPES.filter((t) => t !== "unspecified" && t !== "fully_funded").map((t) => (
             <option key={t} value={t}>
               {fundingTypeLabel(t)}
             </option>
@@ -134,6 +135,17 @@ export function OpportunityFilters({
           <option value="deadline">Deadline soonest</option>
           <option value="title">Title A–Z</option>
         </FilterSelect>
+        <label className="flex items-end gap-2 pb-2">
+          <input
+            type="checkbox"
+            checked={value.fundingType === "all" || (value.fundingType != null && value.fundingType !== "fully_funded")}
+            onChange={(e) =>
+              patch({ fundingType: e.target.checked ? "all" : "fully_funded" })
+            }
+            className="h-4 w-4 accent-[var(--bridge,#1F6FEB)]"
+          />
+          <span className="text-sm text-navy">Include partially funded</span>
+        </label>
         <label className="flex items-end gap-2 pb-2">
           <input
             type="checkbox"

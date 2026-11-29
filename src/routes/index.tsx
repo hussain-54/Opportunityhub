@@ -1,51 +1,81 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Search, Globe2, Sparkles } from "lucide-react";
+import { Search } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import * as Icons from "lucide-react";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { OpportunityCard } from "@/components/site/OpportunityCard";
-import { AdSlot } from "@/components/site/AdSlot";
 import { Newsletter } from "@/components/site/Newsletter";
-import { Partners } from "@/components/site/Partners";
-import { listCategories, listOpportunities, listClosingSoon, buildCategoryMap } from "@/lib/content";
-import { listRegions } from "@/lib/taxonomy";
-import type { Category, Opportunity } from "@/data/opportunities";
-import type { Region } from "@/lib/taxonomy";
-import { formatDate } from "@/lib/format";
-import { DeadlineChip } from "@/components/site/DeadlineChip";
+import { SectionHeader } from "@/components/site/home/SectionHeader";
+import { CategoryBand } from "@/components/site/home/CategoryBand";
+import { GuidelinesBand } from "@/components/site/home/GuidelinesBand";
+import {
+  listCategories,
+  listOpportunities,
+  listClosingSoon,
+  listBlogPosts,
+  buildCategoryMap,
+} from "@/lib/content";
+import { listRegions, listDegreeLevels } from "@/lib/taxonomy";
+import type { Category, Opportunity, BlogPost } from "@/data/opportunities";
+import type { Region, DegreeLevel } from "@/lib/taxonomy";
+import { daysLeftLabel, formatListingTitle, isFullyFunded, countLiveFullyFundedScholarships } from "@/lib/listing-display";
 import {
   BRAND_NAME,
   BRAND_TAGLINE,
   BRAND_TAGLINE_ALT,
+  BRAND_SITE_DESCRIPTION,
   pageTitle,
 } from "@/lib/brand";
 import { absoluteUrl } from "@/lib/site-url";
 
+function byCategory(ops: Opportunity[], slug: string, limit = 6) {
+  const funded = ops.filter((o) => o.category === slug && isFullyFunded(o));
+  const pool = funded.length > 0 ? funded : ops.filter((o) => o.category === slug);
+  return pool.slice(0, limit);
+}
+
 export const Route = createFileRoute("/")({
   loader: async () => {
-    const [categories, all, closingSoon, regions] = await Promise.all([
+    const [categories, all, closingSoon, regions, levels, posts] = await Promise.all([
       listCategories(),
       listOpportunities(),
-      listClosingSoon(5),
+      listClosingSoon(8),
       listRegions().catch(() => [] as Region[]),
+      listDegreeLevels().catch(() => [] as DegreeLevel[]),
+      listBlogPosts({ limit: 6 }).catch(() => [] as BlogPost[]),
     ]);
-    const featured = all.filter((o) => o.featured).slice(0, 3);
-    const trending = all.filter((o) => o.trending).slice(0, 5);
-    return { categories, all, featured, trending, closingSoon, regions };
+    const fullyFunded = all.filter(isFullyFunded);
+    const pool = fullyFunded.length > 0 ? fullyFunded : all;
+    const scholarships = pool.filter((o) => o.category === "scholarships");
+    const latestPool = scholarships.length > 0 ? scholarships : pool;
+    const featuredFlagged = pool.filter((o) => o.featured);
+    const featured =
+      featuredFlagged.length >= 6
+        ? featuredFlagged.slice(0, 8)
+        : [...featuredFlagged, ...pool.filter((o) => !o.featured)].slice(0, 8);
+
+    return {
+      categories,
+      all,
+      liveCount: countLiveFullyFundedScholarships(all),
+      closingSoon,
+      latest: latestPool.slice(0, 9),
+      featured,
+      regions,
+      levels,
+      posts,
+      bandScholarships: byCategory(all, "scholarships"),
+      bandFellowships: byCategory(all, "fellowships"),
+      bandInternships: byCategory(all, "internships"),
+      bandGrants: byCategory(all, "grants"),
+      bandSummer: byCategory(all, "summer-programs"),
+    };
   },
   head: () => ({
     meta: [
-      { title: pageTitle("Scholarships, Fellowships & Global Programs") },
-      {
-        name: "description",
-        content:
-          "Discover scholarships, fellowships, grants, internships, research programs, and global opportunities that move your ambitions forward.",
-      },
+      { title: pageTitle("Fully Funded Scholarships") },
+      { name: "description", content: BRAND_SITE_DESCRIPTION },
       { property: "og:title", content: `${BRAND_NAME} — ${BRAND_TAGLINE}` },
-      {
-        property: "og:description",
-        content: BRAND_TAGLINE_ALT,
-      },
+      { property: "og:description", content: BRAND_TAGLINE_ALT },
       { property: "og:url", content: absoluteUrl("/") },
     ],
     links: [{ rel: "canonical", href: absoluteUrl("/") }],
@@ -53,320 +83,213 @@ export const Route = createFileRoute("/")({
   component: HomePage,
 });
 
-const popularTags: { label: string; search: Record<string, string | boolean | undefined> }[] = [
-  { label: "Fully funded", search: { fundingType: "fully_funded" } },
-  { label: "Open now", search: { status: "open" } },
-  { label: "Africa", search: { region: "africa" } },
-  { label: "PhD", search: { level: "phd" } },
-  { label: "Europe", search: { region: "europe" } },
-  { label: "Verified", search: { verified: true } },
+const heroChips: { label: string; search: Record<string, string | boolean | undefined> }[] = [
+  { label: "Fully funded", search: { fundingType: "fully_funded", category: "scholarships" } },
+  { label: "Open now", search: { fundingType: "fully_funded", status: "open" } },
+  { label: "Masters", search: { fundingType: "fully_funded", level: "master", category: "scholarships" } },
+  { label: "PhD", search: { fundingType: "fully_funded", level: "phd", category: "scholarships" } },
+  { label: "Bachelor", search: { fundingType: "fully_funded", level: "bachelor", category: "scholarships" } },
 ];
 
 function HomePage() {
   const navigate = useNavigate();
-  const { categories, all, featured, trending, closingSoon, regions } = Route.useLoaderData() as {
+  const data = Route.useLoaderData() as {
     categories: Category[];
     all: Opportunity[];
-    featured: Opportunity[];
-    trending: Opportunity[];
+    liveCount: number;
     closingSoon: Opportunity[];
+    latest: Opportunity[];
+    featured: Opportunity[];
     regions: Region[];
+    levels: DegreeLevel[];
+    posts: BlogPost[];
+    bandScholarships: Opportunity[];
+    bandFellowships: Opportunity[];
+    bandInternships: Opportunity[];
+    bandGrants: Opportunity[];
+    bandSummer: Opportunity[];
   };
-  const catMap = buildCategoryMap(categories);
-  const latest = all.slice(0, 8);
+  const catMap = buildCategoryMap(data.categories);
   const [query, setQuery] = useState("");
 
   function onSearch(e: FormEvent) {
     e.preventDefault();
     const q = query.trim();
-    navigate({ to: "/opportunities", search: { q: q || undefined } });
+    navigate({
+      to: "/opportunities",
+      search: { q: q || undefined, fundingType: "fully_funded" },
+    });
   }
 
   return (
     <SiteLayout>
-      <section className="container-prose pt-14 pb-12 md:pt-20 md:pb-16">
-        <div className="max-w-4xl fade-up">
-          <span className="eyebrow text-bridge">
-            {BRAND_NAME} · {all.length} live {all.length === 1 ? "opportunity" : "opportunities"}
-          </span>
-          <h1 className="mt-5 font-serif text-4xl md:text-6xl lg:text-7xl leading-[1.08] tracking-tight text-navy text-balance">
-            Your next opportunity starts here.
-          </h1>
-          <p className="mt-5 max-w-2xl text-lg text-ink-muted leading-relaxed">
-            {BRAND_TAGLINE_ALT} Scholarships, fellowships, grants, internships, research programs, and global
-            opportunities — curated for students, researchers, entrepreneurs, and emerging leaders.
-          </p>
+      <section className="container-prose section-pad">
+        <p className="text-sm font-semibold text-bridge">
+          {BRAND_NAME} · {data.liveCount} fully funded{" "}
+          {data.liveCount === 1 ? "scholarship" : "scholarships"}
+        </p>
+        <h1 className="mt-3 max-w-3xl text-3xl font-bold tracking-tight text-navy md:text-4xl lg:text-5xl">
+          Fully funded scholarships for students worldwide
+        </h1>
+        <p className="mt-3 max-w-2xl text-base text-ink-muted md:text-lg">{BRAND_TAGLINE_ALT}</p>
 
-          <form onSubmit={onSearch} className="mt-9 flex flex-col sm:flex-row items-stretch gap-2 sm:gap-0 border border-rule bg-white sm:border-2 sm:border-navy sm:p-1 max-w-2xl rounded-sm shadow-sm">
-            <div className="flex flex-1 items-center gap-2 px-3 py-2 sm:py-0">
-              <Search className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Title, country, category, organization, keywords…"
-                className="flex-1 min-w-0 py-2 sm:py-3 outline-none font-sans text-sm placeholder:text-ink-muted/60"
-                aria-label="Search opportunities"
-              />
-            </div>
-            <div className="flex gap-2 p-2 sm:p-0">
-              <button
-                type="submit"
-                className="flex-1 sm:flex-none bg-navy px-6 py-3 font-mono text-xs font-bold uppercase tracking-widest text-white hover:bg-bridge transition-colors"
-              >
-                Explore Opportunities
-              </button>
-              <Link
-                to="/category/$slug"
-                params={{ slug: "scholarships" }}
-                className="flex-1 sm:flex-none grid place-items-center border border-rule sm:border-0 px-4 py-3 font-mono text-[10px] font-bold uppercase tracking-widest text-navy hover:text-bridge"
-              >
-                Scholarships
-              </Link>
-            </div>
-          </form>
-
-          <div className="mt-5 flex flex-wrap items-center gap-2">
-            <span className="mr-1 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-muted/60">
-              Popular:
-            </span>
-            {popularTags.map((tag) => (
-              <Link
-                key={tag.label}
-                to="/opportunities"
-                search={tag.search}
-                className="bg-bridge-soft px-3 py-1 font-mono text-[10px] font-bold uppercase text-navy transition-colors hover:bg-navy hover:text-white"
-              >
-                {tag.label}
-              </Link>
-            ))}
-            <Link
-              to="/saved"
-              className="px-3 py-1 font-mono text-[10px] font-bold uppercase text-bridge hover:underline"
-            >
-              Saved
-            </Link>
-            <Link
-              to="/deadlines"
-              className="px-3 py-1 font-mono text-[10px] font-bold uppercase text-bridge hover:underline"
-            >
-              Deadlines
-            </Link>
+        <form
+          onSubmit={onSearch}
+          className="mt-6 flex max-w-2xl flex-col gap-2 border border-rule bg-surface p-2 sm:flex-row sm:items-stretch"
+        >
+          <div className="flex flex-1 items-center gap-2 px-2">
+            <Search className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search fully funded scholarships by country, university or degree"
+              className="min-w-0 flex-1 py-2 text-sm outline-none placeholder:text-ink-muted/70"
+              aria-label="Search fully funded scholarships"
+            />
           </div>
+          <button
+            type="submit"
+            className="rounded bg-navy px-5 py-2.5 text-sm font-semibold text-white hover:bg-bridge"
+          >
+            Search
+          </button>
+        </form>
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          {heroChips.map((chip) => (
+            <Link
+              key={chip.label}
+              to="/opportunities"
+              search={chip.search}
+              className="rounded border border-rule bg-surface px-3 py-1.5 text-xs font-semibold text-navy hover:border-bridge hover:text-bridge"
+            >
+              {chip.label}
+            </Link>
+          ))}
         </div>
       </section>
 
-      <div className="container-prose pb-12">
-        <AdSlot format="leaderboard" />
-      </div>
-
-      {closingSoon.length > 0 && (
-        <section className="container-prose border-t border-rule py-12">
-          <div className="mb-8 flex items-end justify-between gap-4">
-            <div>
-              <span className="eyebrow text-bridge">Closing soon</span>
-              <h2 className="mt-2 font-display text-3xl font-bold text-navy md:text-4xl">
-                Deadlines you should not miss
-              </h2>
-            </div>
-            <Link
-              to="/deadlines"
-              className="hidden items-center gap-2 font-mono text-xs font-bold uppercase tracking-widest text-navy hover:text-bridge sm:inline-flex"
-            >
-              Full calendar <ArrowRight className="h-3 w-3" />
-            </Link>
-          </div>
+      {data.closingSoon.length > 0 && (
+        <section className="container-prose section-pad border-t border-rule">
+          <SectionHeader title="Closing soon" seeAllTo="/deadlines" seeAllLabel="All deadlines" />
           <ul className="divide-y divide-rule border border-rule bg-surface">
-            {closingSoon.map((op) => (
-              <li key={op.slug}>
-                <Link
-                  to="/opportunity/$slug"
-                  params={{ slug: op.slug }}
-                  className="flex flex-col gap-1 px-4 py-4 transition-colors hover:bg-paper sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <span className="font-semibold text-navy">{op.title}</span>
-                  <DeadlineChip
-                    deadline={op.deadline}
-                    rolling={op.deadlineIsRolling}
-                    confidence={op.deadlineConfidence}
-                    note={op.deadlineNote}
-                  />
-                </Link>
-              </li>
-            ))}
+            {data.closingSoon.map((op) => {
+              const levels = (op.degreeLevelLabels ?? op.degreeLevels ?? []).slice(0, 2).join(", ");
+              return (
+                <li key={op.slug}>
+                  <Link
+                    to="/opportunity/$slug"
+                    params={{ slug: op.slug }}
+                    className="grid gap-1 px-4 py-3 transition-colors hover:bg-paper sm:grid-cols-[1fr_auto_auto_auto] sm:items-center sm:gap-4"
+                  >
+                    <span className="font-semibold text-navy">{formatListingTitle(op)}</span>
+                    <span className="text-sm text-ink-muted">{op.country || "—"}</span>
+                    <span className="text-sm text-ink-muted">{levels || "—"}</span>
+                    <span className="text-sm font-semibold text-amber">{daysLeftLabel(op)}</span>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}
 
-      {featured.length > 0 && (
-        <section className="container-prose py-12 border-t border-rule">
-          <div className="flex items-end justify-between mb-10 gap-4">
-            <div>
-              <span className="eyebrow text-bridge">Editor&apos;s choice</span>
-              <h2 className="mt-2 font-serif text-3xl md:text-4xl font-bold text-navy">Featured opportunities</h2>
-            </div>
-            <Link
-              to="/opportunities"
-              className="hidden sm:inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-widest text-navy hover:text-bridge"
-            >
-              View all <ArrowRight className="h-3 w-3" />
-            </Link>
-          </div>
-          <div className="grid gap-10 md:grid-cols-3">
-            {featured.map((op) => (
-              <OpportunityCard key={op.slug} opportunity={op} variant="feature" category={catMap[op.category]} />
+      {data.latest.length > 0 && (
+        <section className="container-prose section-pad border-t border-rule">
+          <SectionHeader
+            title="Latest scholarships"
+            seeAllTo="/opportunities"
+            seeAllSearch={{ category: "scholarships", fundingType: "fully_funded" }}
+          />
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {data.latest.map((op) => (
+              <OpportunityCard key={op.slug} opportunity={op} category={catMap[op.category]} />
             ))}
           </div>
         </section>
       )}
 
-      {regions.length > 0 && (
-        <section className="container-prose border-t border-rule py-16">
-          <div className="mb-10">
-            <span className="eyebrow text-bridge">Browse by region</span>
-            <h2 className="mt-2 font-display text-3xl font-bold text-navy md:text-4xl">
-              Where will you go next?
-            </h2>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {regions
-              .filter((r) => r.slug !== "global")
-              .map((r) => (
-                <Link
-                  key={r.slug}
-                  to="/region/$slug"
-                  params={{ slug: r.slug }}
-                  className="rounded-xl border border-rule bg-surface px-4 py-2 text-sm font-semibold text-navy transition-colors hover:border-bridge hover:text-bridge"
-                >
-                  {r.name}
-                </Link>
-              ))}
-          </div>
-        </section>
-      )}
-
-      <section className="container-prose border-t border-rule py-16">
-        <div className="mb-10">
-          <span className="eyebrow text-bridge">Browse by category</span>
-          <h2 className="mt-2 font-display text-3xl font-bold text-navy md:text-4xl">
-            Twelve paths. One global bridge.
-          </h2>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-px bg-rule">
-          {categories.map((cat) => {
-            const Icon = (Icons as unknown as Record<string, typeof Globe2>)[cat.icon] ?? Sparkles;
-            return (
-              <Link
-                key={cat.slug}
-                to="/category/$slug"
-                params={{ slug: cat.slug }}
-                className="group bg-paper p-6 hover:bg-navy hover:text-white transition-colors"
-              >
-                <Icon className="h-6 w-6 text-bridge group-hover:text-white" />
-                <h3 className="mt-4 font-serif text-lg font-bold text-navy group-hover:text-white">{cat.label}</h3>
-                <p className="mt-1 text-xs text-ink-muted group-hover:text-white/70 leading-relaxed">{cat.blurb}</p>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="container-prose py-16 border-t border-rule grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-12">
-        <div>
-          <span className="eyebrow text-bridge">Latest</span>
-          <h2 className="mt-2 mb-8 font-serif text-3xl md:text-4xl font-bold text-navy">New on FutureBridge</h2>
-          <div className="space-y-10">
-            {latest.map((op, idx) => (
-              <article
+      {data.featured.length > 0 && (
+        <section className="container-prose section-pad border-t border-rule">
+          <SectionHeader
+            title="Featured"
+            seeAllTo="/opportunities"
+            seeAllSearch={{ fundingType: "fully_funded" }}
+          />
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {data.featured.map((op) => (
+              <OpportunityCard
                 key={op.slug}
-                className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-[220px_1fr] gap-6 pb-10 border-b border-rule last:border-b-0"
-              >
-                <Link
-                  to="/opportunity/$slug"
-                  params={{ slug: op.slug }}
-                  className="block overflow-hidden bg-navy-soft aspect-square rounded-sm"
-                >
-                  <img
-                    src={op.image}
-                    alt={op.title}
-                    loading="lazy"
-                    className="h-full w-full object-cover hover:scale-105 transition-transform duration-500"
-                  />
-                </Link>
-                <div>
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-bridge">
-                    {(catMap[op.category]?.label ?? op.category).toString()}
-                  </span>
-                  <h3 className="mt-2 font-serif text-2xl font-bold leading-tight text-navy">
-                    <Link
-                      to="/opportunity/$slug"
-                      params={{ slug: op.slug }}
-                      className="hover:underline decoration-2 underline-offset-4 decoration-bridge"
-                    >
-                      {op.title}
-                    </Link>
-                  </h3>
-                  <p className="mt-1 text-xs font-mono uppercase tracking-wider text-ink-muted/80">
-                    {op.organizer}
-                    {op.country ? ` · ${op.country}` : ""}
-                  </p>
-                  <p className="mt-3 text-sm text-ink-muted leading-relaxed line-clamp-2">{op.excerpt}</p>
-                  <div className="mt-4 flex flex-wrap items-center gap-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-muted/70">
-                    <span>{formatDate(op.publishedAt)}</span>
-                    <span>·</span>
-                    <span>{op.funding || "See listing"}</span>
-                    <span>·</span>
-                    <span>{op.readingMinutes} min read</span>
-                  </div>
-                </div>
-                {idx === 1 && (
-                  <div className="md:col-span-2">
-                    <AdSlot format="in-article" />
-                  </div>
-                )}
-              </article>
+                opportunity={op}
+                variant="feature"
+                category={catMap[op.category]}
+              />
             ))}
           </div>
-        </div>
+        </section>
+      )}
 
-        <aside className="space-y-10">
-          <AdSlot format="rectangle" />
-          <div>
-            <h3 className="eyebrow text-ink-muted/70 mb-4 border-b border-rule pb-3">Trending</h3>
-            <ol className="space-y-4">
-              {trending.map((op, i) => (
-                <li key={op.slug} className="flex gap-3">
-                  <span className="font-serif text-2xl font-black italic text-navy/10 leading-none">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
+      <CategoryBand title="Scholarships" categorySlug="scholarships" items={data.bandScholarships} />
+      <CategoryBand
+        title="Fellowships"
+        categorySlug="fellowships"
+        items={data.bandFellowships}
+        reverse
+      />
+      <CategoryBand title="Internships" categorySlug="internships" items={data.bandInternships} />
+      <CategoryBand title="Grants" categorySlug="grants" items={data.bandGrants} reverse />
+      <CategoryBand
+        title="Summer Programs"
+        categorySlug="summer-programs"
+        items={data.bandSummer}
+      />
+
+      <GuidelinesBand posts={data.posts} />
+
+      {(data.regions.length > 0 || data.levels.length > 0) && (
+        <section className="container-prose section-pad border-t border-rule">
+          {data.regions.length > 0 && (
+            <div className="mb-10">
+              <SectionHeader title="Browse by region" />
+              <div className="flex flex-wrap gap-2">
+                {data.regions
+                  .filter((r) => r.slug !== "global")
+                  .map((r) => (
+                    <Link
+                      key={r.slug}
+                      to="/region/$slug"
+                      params={{ slug: r.slug }}
+                      className="rounded border border-rule bg-surface px-3 py-2 text-sm font-medium text-navy hover:border-bridge hover:text-bridge"
+                    >
+                      {r.name}
+                    </Link>
+                  ))}
+              </div>
+            </div>
+          )}
+          {data.levels.length > 0 && (
+            <div>
+              <SectionHeader title="Browse by degree level" />
+              <div className="flex flex-wrap gap-2">
+                {data.levels.map((l) => (
                   <Link
-                    to="/opportunity/$slug"
-                    params={{ slug: op.slug }}
-                    className="text-sm font-bold leading-snug text-navy hover:text-bridge"
+                    key={l.slug}
+                    to="/opportunities"
+                    search={{ level: l.slug, fundingType: "fully_funded" }}
+                    className="rounded border border-rule bg-surface px-3 py-2 text-sm font-medium text-navy hover:border-bridge hover:text-bridge"
                   >
-                    {op.title}
+                    {l.name}
                   </Link>
-                </li>
-              ))}
-            </ol>
-          </div>
-          <Newsletter variant="card" />
-          <AdSlot format="skyscraper" />
-        </aside>
-      </section>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
 
-      <Newsletter />
-      <Partners />
-
-      <section className="container-prose py-16 border-t border-rule">
-        <div className="max-w-3xl mx-auto text-center">
-          <span className="eyebrow text-bridge">Why {BRAND_NAME}</span>
-          <p className="mt-4 font-serif text-2xl md:text-3xl text-navy leading-snug text-balance">{BRAND_TAGLINE}</p>
-          <p className="mt-4 text-ink-muted">
-            We verify listings against official sources, surface clear deadlines, and keep category navigation simple so
-            you can focus on applying — not searching.
-          </p>
-        </div>
+      <section className="container-prose section-pad border-t border-rule">
+        <Newsletter variant="banner" source="homepage" />
       </section>
     </SiteLayout>
   );

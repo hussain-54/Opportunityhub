@@ -3,7 +3,6 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ExternalLink, MapPin, Calendar, Coins, Building2, CheckCircle2, BadgeCheck, GraduationCap } from "lucide-react";
 import { toast } from "sonner";
 import { SiteLayout } from "@/components/site/SiteLayout";
-import { AdSlot } from "@/components/site/AdSlot";
 import { Newsletter } from "@/components/site/Newsletter";
 import { OpportunityCard } from "@/components/site/OpportunityCard";
 import { SaveButton } from "@/components/site/SaveButton";
@@ -318,8 +317,6 @@ function OpportunityDetail() {
               <Section title="Benefits"><BulletList items={op.benefits} /></Section>
             )}
 
-            <div className="my-10"><AdSlot format="in-article" /></div>
-
             {op.eligibility.length > 0 && (
               <Section title="Eligibility"><BulletList items={op.eligibility} /></Section>
             )}
@@ -470,7 +467,6 @@ function OpportunityDetail() {
           </div>
 
           <aside className="space-y-10">
-            <AdSlot format="rectangle" />
             <div>
               <h3 className="eyebrow text-ink-muted/70 mb-4 border-b border-rule pb-3">More in {catLabel}</h3>
               <ul className="space-y-5">
@@ -484,7 +480,6 @@ function OpportunityDetail() {
               </ul>
             </div>
             <Newsletter variant="card" />
-            <AdSlot format="skyscraper" />
           </aside>
         </div>
       </article>
