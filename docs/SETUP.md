@@ -10,6 +10,16 @@ Instant failures usually mean the build never started (project settings / invali
 4. Confirm `vercel.json` has `"framework": "tanstack-start"`.
 5. Set required env vars below, then **Redeploy**.
 
+## 0. Vercel deploy unblock (if Production fails in ~1s)
+
+Instant failures usually mean the build never started (project settings / invalid config), not a Vite compile error.
+
+1. Open the failed deployment → read the overlay error (often “No Dockerfile” or framework mismatch).
+2. **Settings → Build and Deployment → Framework Preset** → set **TanStack Start** (not Container / Other).
+3. Ensure there is **no** root `Dockerfile` / `Dockerfile.vercel` (self-host image lives at `deploy/Dockerfile.selfhost` only).
+4. Confirm `vercel.json` has `"framework": "tanstack-start"`.
+5. Set required env vars below, then **Redeploy**.
+
 ## 1. Environment (never commit secrets)
 
 In **Vercel** and local **`.env.local`** only:
