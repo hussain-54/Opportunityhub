@@ -5,4 +5,4 @@
 - **Cache/state:** no in-process session store; Redis (Upstash) for rate limits/breakers.
 - **Admin:** secret path rewrite in `src/server.ts` → `/internal-admin` routes.
 - **Scaling:** horizontal via serverless; keep functions stateless; files in Storage only.
-- **Graceful shutdown:** N/A on Vercel serverless; see [`deploy/Dockerfile`](../deploy/Dockerfile) for self-host SIGTERM handling (kept out of repo root so Vercel does not treat the project as a Docker deploy).
+- **Graceful shutdown:** N/A on Vercel serverless; see [`deploy/Dockerfile.selfhost`](../deploy/Dockerfile.selfhost) for self-host SIGTERM handling (kept out of repo root so Vercel does not treat the project as a Docker deploy).

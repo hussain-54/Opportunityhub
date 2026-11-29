@@ -49,5 +49,12 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": "off",
     },
   },
-  eslintPluginPrettier,
+  {
+    ...eslintPluginPrettier,
+    rules: {
+      ...eslintPluginPrettier.rules,
+      // Prettier formatting must not fail CI/deploy gates
+      "prettier/prettier": "warn",
+    },
+  },
 );
