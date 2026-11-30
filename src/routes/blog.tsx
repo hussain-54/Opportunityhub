@@ -4,7 +4,7 @@ import { Newsletter } from "@/components/site/Newsletter";
 import { listBlogPosts } from "@/lib/content";
 import type { BlogPost } from "@/data/opportunities";
 import { formatDate } from "@/lib/format";
-import { BRAND_JOURNAL, pageTitle } from "@/lib/brand";
+import { BRAND_JOURNAL, BRAND_NAME, pageTitle } from "@/lib/brand";
 import { absoluteUrl } from "@/lib/site-url";
 
 export const Route = createFileRoute("/blog")({
@@ -14,10 +14,13 @@ export const Route = createFileRoute("/blog")({
       { title: pageTitle(BRAND_JOURNAL) },
       {
         name: "description",
-        content: "Essays and guides on scholarships, startup funding, fellowships, and study abroad from FutureBridge editors.",
+        content: `Application guides, CV tips, statements of purpose, and study-abroad advice from ${BRAND_NAME} editors.`,
       },
       { property: "og:title", content: pageTitle(BRAND_JOURNAL) },
-      { property: "og:description", content: "Essays and guides for ambitious global readers." },
+      {
+        property: "og:description",
+        content: "Guides for scholarship applications, interviews, and studying abroad.",
+      },
       { property: "og:url", content: absoluteUrl("/blog") },
     ],
     links: [{ rel: "canonical", href: absoluteUrl("/blog") }],
@@ -29,33 +32,55 @@ function BlogIndex() {
   const { posts } = Route.useLoaderData() as { posts: BlogPost[] };
   return (
     <SiteLayout>
-      <section className="container-prose pt-16 pb-10">
-        <span className="eyebrow text-bridge">FutureBridge Journal</span>
-        <h1 className="mt-3 font-serif text-5xl md:text-7xl font-bold text-navy tracking-tight">Essays & guides</h1>
+      <section className="container-prose border-b border-rule pt-14 pb-10">
+        <span className="eyebrow text-bridge">{BRAND_JOURNAL}</span>
+        <h1 className="mt-3 font-display text-4xl font-bold tracking-tight text-navy md:text-6xl">
+          Application guidelines &amp; guides
+        </h1>
         <p className="mt-4 max-w-2xl text-lg text-ink-muted">
-          Reported essays and field-tested guides for scholarship hunters, founders, and researchers chasing global opportunities.
+          Scholarship application guides, CV and resume preparation, statements of purpose,
+          recommendation letters, study-abroad advice, and interview preparation — from published
+          editorial articles only.
         </p>
       </section>
 
-      <section className="container-prose pb-20">
-        <div className="space-y-12">
+      <section className="container-prose pb-20 pt-10">
+        <div className="space-y-10">
           {posts.length === 0 && (
-            <p className="text-ink-muted">No articles published yet. Check back soon.</p>
+            <p className="text-ink-muted">No guidelines published yet. Check back soon.</p>
           )}
           {posts.map((post, idx) => (
-            <article key={post.slug} className="grid md:grid-cols-[260px_1fr] gap-8 pb-12 border-b border-rule">
-              <Link to="/blog/$slug" params={{ slug: post.slug }} className="block overflow-hidden bg-navy-soft aspect-[4/3]">
-                <img src={post.image} alt={post.title} loading={idx === 0 ? "eager" : "lazy"} className="h-full w-full object-cover hover:scale-105 transition-transform duration-500" />
+            <article
+              key={post.slug}
+              className="grid gap-6 border-b border-rule pb-10 md:grid-cols-[240px_1fr]"
+            >
+              <Link
+                to="/blog/$slug"
+                params={{ slug: post.slug }}
+                className="block aspect-[4/3] overflow-hidden border border-rule bg-navy-soft"
+              >
+                <img
+                  src={post.image}
+                  alt={post.title}
+                  loading={idx === 0 ? "eager" : "lazy"}
+                  className="h-full w-full object-cover"
+                />
               </Link>
               <div>
-                <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-bridge">{post.category}</span>
-                <h2 className="mt-3 font-serif text-3xl font-bold leading-tight text-navy">
-                  <Link to="/blog/$slug" params={{ slug: post.slug }} className="hover:underline decoration-2 underline-offset-4">{post.title}</Link>
+                <span className="eyebrow text-bridge">{post.category}</span>
+                <h2 className="mt-2 font-display text-2xl font-bold leading-tight text-navy md:text-3xl">
+                  <Link
+                    to="/blog/$slug"
+                    params={{ slug: post.slug }}
+                    className="hover:text-bridge"
+                  >
+                    {post.title}
+                  </Link>
                 </h2>
                 <p className="mt-3 text-ink-muted leading-relaxed">{post.excerpt}</p>
-                <div className="mt-4 flex flex-wrap items-center gap-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-muted/70">
-                  <span>{formatDate(post.publishedAt)}</span><span>·</span>
-                  <span>{post.readingMinutes} min read</span><span>·</span>
+                <div className="meta-row mt-4">
+                  <span>{formatDate(post.publishedAt)}</span>
+                  <span>{post.readingMinutes} min read</span>
                   <span>{post.author}</span>
                 </div>
               </div>
@@ -63,7 +88,7 @@ function BlogIndex() {
           ))}
         </div>
         <div className="mt-16 max-w-md">
-          <Newsletter variant="card" />
+          <Newsletter variant="card" source="blog" />
         </div>
       </section>
     </SiteLayout>

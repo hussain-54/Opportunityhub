@@ -72,6 +72,28 @@ export const Route = createFileRoute("/opportunity/$slug")({
             },
           }),
         },
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Home", item: absoluteUrl("/") },
+              {
+                "@type": "ListItem",
+                position: 2,
+                name: cat?.label ?? op.category,
+                item: absoluteUrl(`/category/${op.category}`),
+              },
+              {
+                "@type": "ListItem",
+                position: 3,
+                name: op.title,
+                item: absoluteUrl(`/opportunity/${params.slug}`),
+              },
+            ],
+          }),
+        },
       ],
     };
   },
@@ -231,10 +253,12 @@ function OpportunityDetail() {
             <p className="mt-3 max-w-3xl text-base text-navy/80">{op.eligibilitySummary}</p>
           )}
 
-          <div className="mt-6 flex flex-wrap gap-4 font-mono text-[11px] uppercase tracking-widest text-ink-muted/70">
+          <div className="mt-6 flex flex-wrap items-center gap-4 font-mono text-[11px] uppercase tracking-widest text-ink-muted/70">
             <span>Published {formatDate(op.publishedAt)}</span>
             <span>·</span>
             <span>{op.readingMinutes} min read</span>
+            <span>·</span>
+            <ShareLinks title={op.title} path={`/opportunity/${op.slug}`} />
           </div>
         </header>
 
@@ -337,6 +361,27 @@ function OpportunityDetail() {
                 </ol>
               </Section>
             )}
+
+            <Section title="Important dates">
+              <dl className="grid gap-3 sm:grid-cols-2">
+                <div className="border border-rule bg-surface px-4 py-3">
+                  <dt className="eyebrow text-ink-muted">Published</dt>
+                  <dd className="mt-1 font-semibold text-navy">{formatDate(op.publishedAt)}</dd>
+                </div>
+                <div className="border border-rule bg-surface px-4 py-3">
+                  <dt className="eyebrow text-ink-muted">Application deadline</dt>
+                  <dd className="mt-1 font-semibold text-navy">
+                    {op.deadlineIsRolling ? "Rolling" : op.deadline ? formatDate(op.deadline) : "To be announced"}
+                  </dd>
+                </div>
+                {op.deadlineNote ? (
+                  <div className="border border-rule bg-surface px-4 py-3 sm:col-span-2">
+                    <dt className="eyebrow text-ink-muted">Deadline note</dt>
+                    <dd className="mt-1 text-sm text-ink-muted">{op.deadlineNote}</dd>
+                  </div>
+                ) : null}
+              </dl>
+            </Section>
 
             <p className="mt-8 rounded-2xl border border-rule bg-paper p-4 text-sm text-ink-muted">
               Editorial summary compiled by FutureBridge. Always confirm eligibility, deadlines, and requirements on the
@@ -466,7 +511,39 @@ function OpportunityDetail() {
             </div>
           </div>
 
-          <aside className="space-y-10">
+          <aside className="space-y-10 lg:sticky lg:top-24 lg:self-start">
+            <div className="border border-rule bg-surface p-5">
+              <p className="eyebrow text-ink-muted">Official links</p>
+              <div className="mt-3 flex flex-col gap-2">
+                {op.applicationUrl ? (
+                  <a
+                    href={op.applicationUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 bg-bridge px-4 py-3 text-xs font-bold uppercase tracking-widest text-white hover:bg-navy"
+                  >
+                    Apply now <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                ) : null}
+                {op.officialUrl ? (
+                  <a
+                    href={op.officialUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 border border-navy px-4 py-3 text-xs font-bold uppercase tracking-widest text-navy hover:bg-navy hover:text-white"
+                  >
+                    Official source <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                ) : null}
+                {!op.applicationUrl && !op.officialUrl ? (
+                  <p className="text-sm text-ink-muted">Official links will appear when confirmed by editors.</p>
+                ) : null}
+              </div>
+              <div className="mt-4 flex items-center justify-between border-t border-rule pt-4">
+                <SaveButton slug={op.slug} size="md" />
+                <ShareLinks title={op.title} path={`/opportunity/${op.slug}`} />
+              </div>
+            </div>
             <div>
               <h3 className="eyebrow text-ink-muted/70 mb-4 border-b border-rule pb-3">More in {catLabel}</h3>
               <ul className="space-y-5">
@@ -496,6 +573,38 @@ function OpportunityDetail() {
         </section>
       )}
     </SiteLayout>
+  );
+}
+
+function ShareLinks({ title, path }: { title: string; path: string }) {
+  const url = absoluteUrl(path);
+  const encoded = encodeURIComponent(url);
+  const text = encodeURIComponent(title);
+  return (
+    <span className="inline-flex items-center gap-2 normal-case tracking-normal">
+      <a
+        href={`https://twitter.com/intent/tweet?url=${encoded}&text=${text}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-ink-muted hover:text-bridge"
+      >
+        Share
+      </a>
+      <a
+        href={`https://www.linkedin.com/sharing/share-offsite/?url=${encoded}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-ink-muted hover:text-bridge"
+      >
+        LinkedIn
+      </a>
+      <a
+        href={`mailto:?subject=${text}&body=${encoded}`}
+        className="text-ink-muted hover:text-bridge"
+      >
+        Email
+      </a>
+    </span>
   );
 }
 

@@ -16,7 +16,7 @@ export const Route = createFileRoute("/contact")({
       { title: pageTitle("Contact") },
       {
         name: "description",
-        content: `Contact the ${BRAND_NAME} team about partnerships, corrections, or press.`,
+        content: `Contact the ${BRAND_NAME} editorial team about corrections, listing suggestions, or press.`,
       },
       { property: "og:url", content: absoluteUrl("/contact") },
     ],
@@ -83,7 +83,7 @@ function ContactPage() {
         <p className="eyebrow text-bridge">Support</p>
         <h1 className="mt-3 font-display text-4xl font-bold tracking-tight text-navy md:text-5xl">Contact</h1>
         <p className="mt-4 max-w-2xl text-base text-ink-muted">
-          For corrections, partnership inquiries, or media requests, use the form below or email{" "}
+          For corrections, listing suggestions, or media requests, use the form below or email{" "}
           <a className="font-medium text-bridge underline-offset-2 hover:underline" href={`mailto:${contactEmail}`}>
             {contactEmail}
           </a>

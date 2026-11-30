@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { z } from "zod";
+import { z } from "zod/v3";
 import { rateLimit } from "@/lib/redis";
 import { createHash } from "node:crypto";
 

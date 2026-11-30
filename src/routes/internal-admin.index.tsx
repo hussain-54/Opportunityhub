@@ -111,7 +111,7 @@ function AdminDashboard() {
     { path: "countries", label: "Countries", count: counts.countries, Icon: Globe2 },
     { path: "subscribers", label: "Subscribers", count: counts.subscribers, Icon: Users },
     { path: "categories", label: "Categories", count: counts.categories, Icon: FolderTree },
-    { path: "blog", label: "Journal posts", count: counts.posts, Icon: Newspaper },
+    { path: "blog", label: "Articles", count: counts.posts, Icon: Newspaper },
   ];
 
   return (

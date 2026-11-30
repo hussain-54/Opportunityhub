@@ -18,6 +18,7 @@ import { Route as CookiesRouteImport } from './routes/cookies'
 import { Route as DeadlinesRouteImport } from './routes/deadlines'
 import { Route as DisclaimerRouteImport } from './routes/disclaimer'
 import { Route as FeedDotxmlRouteImport } from './routes/feed[.]xml'
+import { Route as GuidelinesRouteImport } from './routes/guidelines'
 import { Route as InternalAdminRouteImport } from './routes/internal-admin'
 import { Route as OpportunitiesRouteImport } from './routes/opportunities'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -34,6 +35,7 @@ import { Route as ApiHealthRouteImport } from './routes/api.health'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as CategorySlugRouteImport } from './routes/category.$slug'
 import { Route as CountrySlugRouteImport } from './routes/country.$slug'
+import { Route as GuidelinesSlugRouteImport } from './routes/guidelines.$slug'
 import { Route as InternalAdminIndexRouteImport } from './routes/internal-admin.index'
 import { Route as InternalAdminAdsRouteImport } from './routes/internal-admin.ads'
 import { Route as InternalAdminAnalyticsRouteImport } from './routes/internal-admin.analytics'
@@ -117,6 +119,11 @@ const FeedDotxmlRoute = FeedDotxmlRouteImport.update({
   path: '/feed.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GuidelinesRoute = GuidelinesRouteImport.update({
+  id: '/guidelines',
+  path: '/guidelines',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InternalAdminRoute = InternalAdminRouteImport.update({
   id: '/internal-admin',
   path: '/internal-admin',
@@ -196,6 +203,11 @@ const CountrySlugRoute = CountrySlugRouteImport.update({
   id: '/country/$slug',
   path: '/country/$slug',
   getParentRoute: () => rootRouteImport,
+} as any)
+const GuidelinesSlugRoute = GuidelinesSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => GuidelinesRoute,
 } as any)
 const InternalAdminIndexRoute = InternalAdminIndexRouteImport.update({
   id: '/',
@@ -400,6 +412,7 @@ export interface FileRoutesByFullPath {
   '/deadlines': typeof DeadlinesRoute
   '/disclaimer': typeof DisclaimerRoute
   '/feed.xml': typeof FeedDotxmlRoute
+  '/guidelines': typeof GuidelinesRouteWithChildren
   '/internal-admin': typeof InternalAdminRouteWithChildren
   '/opportunities': typeof OpportunitiesRoute
   '/privacy': typeof PrivacyRoute
@@ -416,6 +429,7 @@ export interface FileRoutesByFullPath {
   '/blog/$slug': typeof BlogSlugRoute
   '/category/$slug': typeof CategorySlugRoute
   '/country/$slug': typeof CountrySlugRoute
+  '/guidelines/$slug': typeof GuidelinesSlugRoute
   '/internal-admin/ads': typeof InternalAdminAdsRoute
   '/internal-admin/analytics': typeof InternalAdminAnalyticsRoute
   '/internal-admin/audit': typeof InternalAdminAuditRoute
@@ -464,6 +478,7 @@ export interface FileRoutesByTo {
   '/deadlines': typeof DeadlinesRoute
   '/disclaimer': typeof DisclaimerRoute
   '/feed.xml': typeof FeedDotxmlRoute
+  '/guidelines': typeof GuidelinesRouteWithChildren
   '/opportunities': typeof OpportunitiesRoute
   '/privacy': typeof PrivacyRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -479,6 +494,7 @@ export interface FileRoutesByTo {
   '/blog/$slug': typeof BlogSlugRoute
   '/category/$slug': typeof CategorySlugRoute
   '/country/$slug': typeof CountrySlugRoute
+  '/guidelines/$slug': typeof GuidelinesSlugRoute
   '/internal-admin/ads': typeof InternalAdminAdsRoute
   '/internal-admin/analytics': typeof InternalAdminAnalyticsRoute
   '/internal-admin/audit': typeof InternalAdminAuditRoute
@@ -528,6 +544,7 @@ export interface FileRoutesById {
   '/deadlines': typeof DeadlinesRoute
   '/disclaimer': typeof DisclaimerRoute
   '/feed.xml': typeof FeedDotxmlRoute
+  '/guidelines': typeof GuidelinesRouteWithChildren
   '/internal-admin': typeof InternalAdminRouteWithChildren
   '/opportunities': typeof OpportunitiesRoute
   '/privacy': typeof PrivacyRoute
@@ -544,6 +561,7 @@ export interface FileRoutesById {
   '/blog/$slug': typeof BlogSlugRoute
   '/category/$slug': typeof CategorySlugRoute
   '/country/$slug': typeof CountrySlugRoute
+  '/guidelines/$slug': typeof GuidelinesSlugRoute
   '/internal-admin/ads': typeof InternalAdminAdsRoute
   '/internal-admin/analytics': typeof InternalAdminAnalyticsRoute
   '/internal-admin/audit': typeof InternalAdminAuditRoute
@@ -594,6 +612,7 @@ export interface FileRouteTypes {
     | '/deadlines'
     | '/disclaimer'
     | '/feed.xml'
+    | '/guidelines'
     | '/internal-admin'
     | '/opportunities'
     | '/privacy'
@@ -610,6 +629,7 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/category/$slug'
     | '/country/$slug'
+    | '/guidelines/$slug'
     | '/internal-admin/ads'
     | '/internal-admin/analytics'
     | '/internal-admin/audit'
@@ -658,6 +678,7 @@ export interface FileRouteTypes {
     | '/deadlines'
     | '/disclaimer'
     | '/feed.xml'
+    | '/guidelines'
     | '/opportunities'
     | '/privacy'
     | '/robots.txt'
@@ -673,6 +694,7 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/category/$slug'
     | '/country/$slug'
+    | '/guidelines/$slug'
     | '/internal-admin/ads'
     | '/internal-admin/analytics'
     | '/internal-admin/audit'
@@ -721,6 +743,7 @@ export interface FileRouteTypes {
     | '/deadlines'
     | '/disclaimer'
     | '/feed.xml'
+    | '/guidelines'
     | '/internal-admin'
     | '/opportunities'
     | '/privacy'
@@ -737,6 +760,7 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/category/$slug'
     | '/country/$slug'
+    | '/guidelines/$slug'
     | '/internal-admin/ads'
     | '/internal-admin/analytics'
     | '/internal-admin/audit'
@@ -786,6 +810,7 @@ export interface RootRouteChildren {
   DeadlinesRoute: typeof DeadlinesRoute
   DisclaimerRoute: typeof DisclaimerRoute
   FeedDotxmlRoute: typeof FeedDotxmlRoute
+  GuidelinesRoute: typeof GuidelinesRouteWithChildren
   InternalAdminRoute: typeof InternalAdminRouteWithChildren
   OpportunitiesRoute: typeof OpportunitiesRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -876,6 +901,13 @@ declare module '@tanstack/react-router' {
       path: '/feed.xml'
       fullPath: '/feed.xml'
       preLoaderRoute: typeof FeedDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guidelines': {
+      id: '/guidelines'
+      path: '/guidelines'
+      fullPath: '/guidelines'
+      preLoaderRoute: typeof GuidelinesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/internal-admin': {
@@ -989,6 +1021,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/country/$slug'
       preLoaderRoute: typeof CountrySlugRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/guidelines/$slug': {
+      id: '/guidelines/$slug'
+      path: '/$slug'
+      fullPath: '/guidelines/$slug'
+      preLoaderRoute: typeof GuidelinesSlugRouteImport
+      parentRoute: typeof GuidelinesRoute
     }
     '/internal-admin/': {
       id: '/internal-admin/'
@@ -1262,6 +1301,18 @@ const BlogRouteChildren: BlogRouteChildren = {
 
 const BlogRouteWithChildren = BlogRoute._addFileChildren(BlogRouteChildren)
 
+interface GuidelinesRouteChildren {
+  GuidelinesSlugRoute: typeof GuidelinesSlugRoute
+}
+
+const GuidelinesRouteChildren: GuidelinesRouteChildren = {
+  GuidelinesSlugRoute: GuidelinesSlugRoute,
+}
+
+const GuidelinesRouteWithChildren = GuidelinesRoute._addFileChildren(
+  GuidelinesRouteChildren,
+)
+
 interface InternalAdminRouteChildren {
   InternalAdminAdsRoute: typeof InternalAdminAdsRoute
   InternalAdminAnalyticsRoute: typeof InternalAdminAnalyticsRoute
@@ -1346,6 +1397,7 @@ const rootRouteChildren: RootRouteChildren = {
   DeadlinesRoute: DeadlinesRoute,
   DisclaimerRoute: DisclaimerRoute,
   FeedDotxmlRoute: FeedDotxmlRoute,
+  GuidelinesRoute: GuidelinesRouteWithChildren,
   InternalAdminRoute: InternalAdminRouteWithChildren,
   OpportunitiesRoute: OpportunitiesRoute,
   PrivacyRoute: PrivacyRoute,

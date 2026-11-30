@@ -87,14 +87,14 @@ function OpportunitiesPage() {
     <SiteLayout>
       <section className="container-prose pb-10 pt-16">
         <span className="eyebrow text-bridge">Browse</span>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight text-navy md:text-5xl">
-          Fully funded scholarships
+        <h1 className="mt-3 font-display text-3xl font-bold tracking-tight text-navy md:text-5xl">
+          Opportunities
         </h1>
         <p className="mt-4 max-w-2xl text-base text-ink-muted md:text-lg">
           {filtered.length} {filtered.length === 1 ? "listing" : "listings"} match your filters.
           {search.fundingType === "all"
             ? " Including partially funded programs."
-            : " Showing fully funded by default."}
+            : " Showing fully funded by default — adjust filters to explore more."}
         </p>
         <div className="mt-10">
           <OpportunityFilters
@@ -111,15 +111,22 @@ function OpportunitiesPage() {
 
       <section className="container-prose pb-20">
         {filtered.length === 0 ? (
-          <div className="rounded-2xl border border-rule bg-surface p-16 text-center">
+          <div className="border border-rule bg-surface p-12 text-center md:p-16">
             <p className="font-display text-2xl text-navy">No opportunities match those filters.</p>
-            <p className="mt-2 text-ink-muted">Try widening your search or clearing status filters.</p>
+            <p className="mt-2 text-ink-muted">Try widening your search, clearing a filter, or browsing by category.</p>
+            <button
+              type="button"
+              onClick={() => onFiltersChange({ fundingType: "fully_funded", status: "open" })}
+              className="mt-6 rounded bg-navy px-5 py-2.5 text-sm font-semibold text-white hover:bg-bridge"
+            >
+              Reset filters
+            </button>
           </div>
         ) : (
           <>
-            <div className="grid gap-x-8 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-x-6 gap-y-8 md:grid-cols-2 lg:grid-cols-3">
               {page.map((op) => (
-                <OpportunityCard key={op.slug} opportunity={op} category={catMap[op.category]} />
+                <OpportunityCard key={op.slug} opportunity={op} category={catMap[op.category]} showReadTime />
               ))}
             </div>
             {visible < filtered.length && (

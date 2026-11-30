@@ -63,7 +63,7 @@ function AdminBlog() {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h2 className="font-serif text-2xl font-bold text-navy">Journal posts</h2>
+        <h2 className="font-serif text-2xl font-bold text-navy">Articles / Guidelines</h2>
         <button onClick={() => setEditing(empty())} className="inline-flex items-center gap-2 bg-navy px-4 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-white hover:bg-orange">
           <Plus className="h-3 w-3" /> New
         </button>

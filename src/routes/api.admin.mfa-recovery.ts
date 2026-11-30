@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
-import { z } from "zod";
+import { z } from "zod/v3";
 import { createSupabaseFetch, getSupabaseEnv } from "@/integrations/supabase/fetch";
 import type { Database } from "@/integrations/supabase/types";
 import { isAdminRole } from "@/lib/roles";

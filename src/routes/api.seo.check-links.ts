@@ -46,7 +46,7 @@ export const Route = createFileRoute("/api/seo/check-links")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const auth = await requireAdminFromRequest(request);
+        const auth = await requireAdminFromRequest(request, { action: "admin.access" });
         if (auth instanceof Response) return auth;
 
         const { url, anonKey } = getSupabaseEnv();

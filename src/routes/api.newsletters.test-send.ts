@@ -11,7 +11,7 @@ export const Route = createFileRoute("/api/newsletters/test-send")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const auth = await requireAdminFromRequest(request);
+        const auth = await requireAdminFromRequest(request, { action: "settings.write" });
         if (auth instanceof Response) return auth;
 
         let body: { to?: string; subject?: string; html?: string };

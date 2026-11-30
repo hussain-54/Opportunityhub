@@ -12,11 +12,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          # Match package.json engines.node
+          node-version: "24"
           cache: npm
       - run: npm ci
-      - run: npm run lint -- --max-warnings=1000
-      - run: npm test
+      - name: ESLint
+        run: npm run lint -- --max-warnings=1000
+      - name: Unit tests
+        run: npm test
       - name: Production build smoke
         env:
           NODE_ENV: production
@@ -26,13 +29,17 @@ jobs:
         run: npm run build
       - name: Fail if service role leaked into source
         run: |
+          set +e
           if grep -R --include='*.ts' --include='*.tsx' --include='*.js' --include='*.mjs' -E 'eyJhbGciOi' src scripts 2>/dev/null; then
             echo "Possible JWT/service material in source"
             exit 1
           fi
-          if grep -R --include='*.ts' --include='*.tsx' -E 'VITE_.*ADMIN_BASE_PATH|ADMIN_BASE_PATH\s*=' src | grep -v admin-path | grep -v env.ts | grep -v '.example'; then
+          hits=$(grep -R --include='*.ts' --include='*.tsx' -E 'VITE_.*ADMIN_BASE_PATH|ADMIN_BASE_PATH\s*=' src 2>/dev/null | grep -v admin-path | grep -v env.ts | grep -v '.example' || true)
+          if [ -n "$hits" ]; then
             echo "ADMIN_BASE_PATH must not be baked into client env"
+            echo "$hits"
             exit 1
           fi
       - name: npm audit (high+)
-        run: npm audit --omit=dev --audit-level=high || true
+        # Report high+ production vulns; do not soft-fail — fail the job on findings
+        run: npm audit --omit=dev --audit-level=high

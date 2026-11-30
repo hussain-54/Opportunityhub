@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { type Opportunity, type Category } from "@/data/opportunities";
 import { DeadlineChip } from "@/components/site/DeadlineChip";
 import { SaveButton } from "@/components/site/SaveButton";
+import { formatDate } from "@/lib/format";
 import {
   formatListingTitle,
   isFullyFunded,
@@ -104,14 +105,17 @@ export function OpportunityCard({
         {levels.length > 0 && (
           <p className="mt-1 text-xs text-ink-muted">{levels.join(" · ")}</p>
         )}
-        {isFeature && showReadTime && (
+        {(isFeature || showReadTime) && opportunity.excerpt && (
           <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-ink-muted">
             {opportunity.excerpt}
           </p>
         )}
-        {isFeature && showReadTime && (
-          <p className="mt-2 text-xs text-ink-muted">{opportunity.readingMinutes} min read</p>
-        )}
+        <div className="meta-row mt-2">
+          {opportunity.publishedAt && <span>Published {formatDate(opportunity.publishedAt)}</span>}
+          {showReadTime && opportunity.readingMinutes ? (
+            <span>{opportunity.readingMinutes} min read</span>
+          ) : null}
+        </div>
         <div className="mt-3 flex items-center justify-between border-t border-rule pt-3">
           <DeadlineChip
             deadline={opportunity.deadline}
@@ -119,9 +123,7 @@ export function OpportunityCard({
             confidence={opportunity.deadlineConfidence}
             note={opportunity.deadlineNote}
           />
-          {opportunity.country && (
-            <span className="text-xs font-medium text-ink-muted">{opportunity.country}</span>
-          )}
+          <span className="text-xs font-semibold text-bridge">Read more</span>
         </div>
       </Link>
     </div>

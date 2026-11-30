@@ -1,8 +1,12 @@
+# Prefer the dynamic /robots.txt route when the app is running.
+# This static file is a safe fallback for static hosts.
 User-agent: *
 Allow: /
 
 Disallow: /admin
+Disallow: /internal-admin
 Disallow: /auth
-Disallow: /unsubscribe
+Disallow: /api/
+Disallow: /account
 
-Sitemap: https://opportunityhub-iota.vercel.app/sitemap.xml
+Sitemap: /sitemap.xml
