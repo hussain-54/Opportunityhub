@@ -23,10 +23,10 @@ let bootChecked = false;
 
 function ensureBootEnv() {
   if (bootChecked) return;
-  bootChecked = true;
   // Do not throw during `vite build` — Vercel sets NODE_ENV=production while bundling
   if (isBuildTime()) {
     resolveAdminBasePath();
+    bootChecked = true;
     return;
   }
   if (process.env.NODE_ENV === "production") {
@@ -44,6 +44,7 @@ function ensureBootEnv() {
       }
     }
   }
+  bootChecked = true;
 }
 
 async function getServerEntry(): Promise<ServerEntry> {

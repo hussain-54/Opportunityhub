@@ -56,15 +56,19 @@ export const DEV_ADMIN_BASE_PATH = "fbdevconsole01x";
 
 /** True while Vite/Nitro is bundling (Vercel build sets NODE_ENV=production). */
 export function isBuildTime(): boolean {
+  // Explicit build lifecycle — reliable during `npm run build` / `vite build`.
   if (process.env.npm_lifecycle_event === "build") return true;
   if (process.env.VITE_COMMAND === "build") return true;
-  if (process.env.NITRO_BUILD === "1" || process.env.NITRO_BUILD === "true") return true;
-  // Vercel build phase before runtime
-  if (process.env.VERCEL === "1" && !process.env.VERCEL_URL && process.env.CI) {
-    // During `vite build` on Vercel, VERCEL_URL may still be set — prefer lifecycle
-  }
   const argv = process.argv.join(" ");
-  return /\bvite\b/.test(argv) && /\bbuild\b/.test(argv);
+  if (/\bvite\b/.test(argv) && /\bbuild\b/.test(argv)) return true;
+
+  // NITRO_BUILD can leak into Vercel serverless env. Only trust it when we are
+  // clearly NOT serving traffic (no VERCEL_URL).
+  if (process.env.NITRO_BUILD === "1" || process.env.NITRO_BUILD === "true") {
+    if (process.env.VERCEL === "1" && process.env.VERCEL_URL) return false;
+    return true;
+  }
+  return false;
 }
 
 export function resolveAdminBasePath(): string {

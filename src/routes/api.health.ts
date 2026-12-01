@@ -16,6 +16,8 @@ export const Route = createFileRoute("/api/health")({
               supabaseAnonKey: Boolean(anonKey),
               nodeEnv: process.env.NODE_ENV ?? null,
               vercel: process.env.VERCEL === "1",
+              vercelEnv: process.env.VERCEL_ENV ?? null,
+              hasVercelUrl: Boolean(process.env.VERCEL_URL),
             },
           },
           { status: 200 },

@@ -61,7 +61,9 @@ REQUIRE_UPSTASH=true
 CRON_SECRET=...
 ```
 
-Missing `ADMIN_BASE_PATH` in production runtime fails closed (see `src/lib/admin-path.ts` / `src/server.ts`). Missing Supabase URL/key yields empty data / auth errors rather than silent mocks.
+Missing `ADMIN_BASE_PATH` in production runtime fails closed (see `src/lib/admin-path.ts` / `src/server.ts`). Check `GET /api/health` — if boot fails you get HTTP 503 with `code: "missing_or_invalid_ADMIN_BASE_PATH"`. Missing Supabase URL/key yields empty data / auth errors rather than silent mocks.
+
+After setting or changing env vars in Vercel, **Redeploy** (existing deployments keep the values they were built/started with).
 
 ## 2. Migrations
 
