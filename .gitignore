@@ -13,10 +13,14 @@ dist
 dist-ssr
 .output
 .output.*
+.vercel
 .vinxi
 .tanstack/**
 .nitro
 *.local
+build-full.txt
+desktop-build.txt
+ci-logs.zip
 .env
 .env.*
 !.env.example

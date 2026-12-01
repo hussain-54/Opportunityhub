@@ -9,13 +9,15 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: actions/setup-node@v4
         with:
-          # Match package.json engines.node
+          # Match package.json engines.node (Vercel + local engines)
           node-version: "24"
           cache: npm
-      - run: npm ci
+      # Fail fast if package.json overrides/deps drift from the committed lockfile
+      - name: Install dependencies (npm ci)
+        run: npm ci
       - name: ESLint
         run: npm run lint -- --max-warnings=1000
       - name: Unit tests

@@ -6,12 +6,12 @@ function toHex(bytes: Uint8Array): string {
 
 async function sha256Hex(input: string): Promise<string> {
   const data = new TextEncoder().encode(input);
-  if (typeof globalThis.crypto?.subtle?.digest === "function") {
-    const digest = await globalThis.crypto.subtle.digest("SHA-256", data);
-    return toHex(new Uint8Array(digest));
+  // Web Crypto only — avoids bundling node:crypto into the client graph (Vercel/Vite).
+  if (typeof globalThis.crypto?.subtle?.digest !== "function") {
+    throw new Error("Web Crypto SubtleCrypto is required for recovery-code hashing");
   }
-  const { createHash } = await import("node:crypto");
-  return createHash("sha256").update(input, "utf8").digest("hex");
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", data);
+  return toHex(new Uint8Array(digest));
 }
 
 export async function hashRecoveryCode(code: string): Promise<string> {

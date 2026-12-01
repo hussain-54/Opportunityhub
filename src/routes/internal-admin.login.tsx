@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/use-auth";
 import { isAdminRole } from "@/lib/roles";
 import { pageTitle } from "@/lib/brand";
-import { fetchAdminBasePath } from "@/lib/admin-base.server";
+import { fetchAdminBasePath } from "@/lib/admin-base-fn";
 import { publicAdminHref } from "@/lib/admin-href";
 import { writeAuditLog } from "@/lib/ops";
 import { authPrecheck } from "@/lib/auth-precheck";
