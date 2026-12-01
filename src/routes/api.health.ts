@@ -1,10 +1,25 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { getSupabaseEnv } from "@/integrations/supabase/fetch";
+import { tryGetAdminBasePath } from "@/lib/admin-path";
 
 export const Route = createFileRoute("/api/health")({
   server: {
     handlers: {
       GET: async () => {
-        return Response.json({ ok: true }, { status: 200 });
+        const { url, anonKey } = getSupabaseEnv();
+        return Response.json(
+          {
+            ok: true,
+            boot: {
+              adminBasePath: Boolean(tryGetAdminBasePath()),
+              supabaseUrl: Boolean(url),
+              supabaseAnonKey: Boolean(anonKey),
+              nodeEnv: process.env.NODE_ENV ?? null,
+              vercel: process.env.VERCEL === "1",
+            },
+          },
+          { status: 200 },
+        );
       },
     },
   },
