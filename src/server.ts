@@ -148,12 +148,38 @@ function mapLocationHeader(response: Response, base: string): Response {
   return response;
 }
 
+function bootFailureCode(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  if (/ADMIN_BASE_PATH/i.test(message)) return "missing_or_invalid_ADMIN_BASE_PATH";
+  if (/UPSTASH/i.test(message)) return "incomplete_UPSTASH_config";
+  return "boot_error";
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
-      ensureBootEnv();
       const url = new URL(request.url);
       const pathname = url.pathname;
+
+      // Deploy/health probe must not hard-depend on admin/redis boot gates.
+      // Returns 503 + stable code when production boot env is incomplete.
+      if (pathname === "/api/health" || pathname === "/api/health/") {
+        try {
+          ensureBootEnv();
+        } catch (bootError) {
+          console.error(bootError);
+          return withSecurityHeaders(
+            Response.json(
+              { ok: false, code: bootFailureCode(bootError) },
+              { status: 503 },
+            ),
+          );
+        }
+        const healthHandler = await getServerEntry();
+        return withSecurityHeaders(await healthHandler.fetch(request, env, ctx));
+      }
+
+      ensureBootEnv();
 
       // Direct probes and raw internal path → identical 404
       if (isProbeAdminPath(pathname)) {

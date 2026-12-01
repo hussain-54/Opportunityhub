@@ -12,6 +12,7 @@ export default tseslint.config(
       ".output",
       ".output.*",
       ".output.bak*/**",
+      ".vercel/**",
       ".vinxi",
       "node_modules/**",
       "node_modules.*/**",
