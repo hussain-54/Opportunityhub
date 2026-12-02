@@ -3,13 +3,12 @@ import "./lib/error-capture";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import {
-  getAdminBasePath,
   isBuildTime,
   isProbeAdminPath,
   isSecretAdminRequest,
   rewriteInternalToSecret,
   rewriteSecretToInternal,
-  resolveAdminBasePath,
+  tryGetAdminBasePath,
   INTERNAL_ADMIN_PREFIX,
 } from "./lib/admin-path";
 import { withSecurityHeaders, withAdminSecurityHeaders } from "./lib/security-headers";
@@ -21,16 +20,19 @@ type ServerEntry = {
 let serverEntryPromise: Promise<ServerEntry> | undefined;
 let bootChecked = false;
 
+/**
+ * Hard boot gates for production traffic.
+ * ADMIN_BASE_PATH is NOT a public-site gate: missing/invalid values disable the
+ * private admin entry path only. Public SSR must keep serving.
+ */
 function ensureBootEnv() {
   if (bootChecked) return;
   // Do not throw during `vite build` — Vercel sets NODE_ENV=production while bundling
   if (isBuildTime()) {
-    resolveAdminBasePath();
     bootChecked = true;
     return;
   }
   if (process.env.NODE_ENV === "production") {
-    getAdminBasePath();
     // Phase B: set REQUIRE_UPSTASH=true (or provide Redis env) to hard-fail without Redis
     if (
       process.env.REQUIRE_UPSTASH === "true" ||
@@ -95,8 +97,8 @@ async function tryRedirect(request: Request): Promise<Response | null> {
     ) {
       return null;
     }
-    const base = resolveAdminBasePath();
-    if (isSecretAdminRequest(url.pathname, base)) return null;
+    const base = tryGetAdminBasePath();
+    if (base && isSecretAdminRequest(url.pathname, base)) return null;
 
     const { getSupabaseEnv, createSupabaseFetch } = await import("./integrations/supabase/fetch");
     const { createClient } = await import("@supabase/supabase-js");
@@ -162,8 +164,8 @@ export default {
       const url = new URL(request.url);
       const pathname = url.pathname;
 
-      // Deploy/health probe must not hard-depend on admin/redis boot gates.
-      // Returns 503 + stable code when production boot env is incomplete.
+      // Deploy/health probe: only hard-fail on fatal boot gates (e.g. incomplete Redis).
+      // Missing ADMIN_BASE_PATH is reported by /api/health JSON, not as a site outage.
       if (pathname === "/api/health" || pathname === "/api/health/") {
         try {
           ensureBootEnv();
@@ -187,11 +189,12 @@ export default {
         return withSecurityHeaders(plain404());
       }
 
-      const base = resolveAdminBasePath();
+      // Soft-resolve: public site works without ADMIN_BASE_PATH; admin console stays dark.
+      const base = tryGetAdminBasePath();
       let effectiveRequest = request;
       let isAdminTraffic = false;
 
-      if (isSecretAdminRequest(pathname, base)) {
+      if (base && isSecretAdminRequest(pathname, base)) {
         isAdminTraffic = true;
         const internalPath = rewriteSecretToInternal(pathname, base);
         effectiveRequest = rewriteRequestUrl(request, internalPath);
@@ -199,13 +202,15 @@ export default {
 
       const redirected = await tryRedirect(effectiveRequest);
       if (redirected) {
-        return withSecurityHeaders(mapLocationHeader(redirected, base));
+        return withSecurityHeaders(base ? mapLocationHeader(redirected, base) : redirected);
       }
 
       const handler = await getServerEntry();
       let response = await handler.fetch(effectiveRequest, env, ctx);
       response = await normalizeCatastrophicSsrResponse(response);
-      response = mapLocationHeader(response, base);
+      if (base) {
+        response = mapLocationHeader(response, base);
+      }
 
       if (isAdminTraffic) {
         return withAdminSecurityHeaders(response);

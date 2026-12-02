@@ -61,7 +61,7 @@ REQUIRE_UPSTASH=true
 CRON_SECRET=...
 ```
 
-Missing `ADMIN_BASE_PATH` in production runtime fails closed (see `src/lib/admin-path.ts` / `src/server.ts`). Check `GET /api/health` — if boot fails you get HTTP 503 with `code: "missing_or_invalid_ADMIN_BASE_PATH"`. Missing Supabase URL/key yields empty data / auth errors rather than silent mocks.
+Missing `ADMIN_BASE_PATH` in production **disables the private admin console** (probe paths still 404) but **does not** take down the public site. Check `GET /api/health` — look for `boot.adminBasePath` and `warnings` containing `missing_or_invalid_ADMIN_BASE_PATH`. Set `ADMIN_BASE_PATH` (via `npm run admin:path:rotate`) and redeploy to enable staff login. Missing Supabase URL/key yields empty public data / auth errors rather than silent mocks; health reports `ok: false` with `warnings: ["missing_supabase_public_env"]`.
 
 After setting or changing env vars in Vercel, **Redeploy** (existing deployments keep the values they were built/started with).
 

@@ -23,7 +23,17 @@ export function createSupabaseFetch(supabaseKey: string): typeof fetch {
 
 function firstEnv(...values: Array<string | undefined | null>): string {
   for (const value of values) {
-    const trimmed = typeof value === "string" ? value.trim() : "";
+    let trimmed = typeof value === "string" ? value.trim() : "";
+    if (!trimmed) continue;
+    // Tolerate hand-edited / dashboard values wrapped in quotes
+    if (
+      (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+      (trimmed.startsWith("'") && trimmed.endsWith("'"))
+    ) {
+      trimmed = trimmed.slice(1, -1).trim();
+    } else if (trimmed.startsWith('"') || trimmed.startsWith("'")) {
+      trimmed = trimmed.replace(/^['"]+|['"]+$/g, "").trim();
+    }
     if (trimmed) return trimmed;
   }
   return "";

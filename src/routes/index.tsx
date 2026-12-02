@@ -55,10 +55,12 @@ const CATEGORY_BROWSE = [
 
 export const Route = createFileRoute("/")({
   loader: async () => {
+    // Degrade gracefully when Supabase/network is temporarily unavailable —
+    // never turn a data outage into a blank HTTP 500 homepage.
     const [categories, all, closingSoon, regions, levels, posts] = await Promise.all([
-      listCategories(),
-      listOpportunities(),
-      listClosingSoon(8),
+      listCategories().catch(() => [] as Category[]),
+      listOpportunities().catch(() => [] as Opportunity[]),
+      listClosingSoon(8).catch(() => [] as Opportunity[]),
       listRegions().catch(() => [] as Region[]),
       listDegreeLevels().catch(() => [] as DegreeLevel[]),
       listBlogPosts({ limit: 6 }).catch(() => [] as BlogPost[]),

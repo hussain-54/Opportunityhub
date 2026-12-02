@@ -1,8 +1,8 @@
 import { z } from "zod/v3";
 import {
   AdminBasePathSchema,
-  assertAdminPathEnvForProduction,
   isBuildTime,
+  tryGetAdminBasePath,
 } from "@/lib/admin-path";
 
 const ServerEnvSchema = z.object({
@@ -38,19 +38,21 @@ export function getServerEnv(): ServerEnv {
   return cached;
 }
 
-/** Call at boot / build in production (Phase A: admin path; Phase B adds Redis). */
+/**
+ * Call at boot / build in production (Phase A: admin path; Phase B adds Redis).
+ * Missing ADMIN_BASE_PATH disables admin console only — it does not abort public SSR.
+ */
 export function assertProductionSecurityEnv(opts?: { requireRedis?: boolean }) {
-  if (isBuildTime()) {
-    assertAdminPathEnvForProduction();
-    return;
-  }
-  assertAdminPathEnvForProduction();
+  if (isBuildTime()) return;
   if (process.env.NODE_ENV !== "production") return;
 
-  const env = getServerEnv();
-  if (!env.ADMIN_BASE_PATH) {
-    throw new Error("ADMIN_BASE_PATH is required in production");
+  if (!tryGetAdminBasePath()) {
+    console.error(
+      "[security] ADMIN_BASE_PATH missing or invalid — private admin console disabled; public site continues.",
+    );
   }
+
+  const env = getServerEnv();
   // Phase B sets requireRedis: true (production hard dependency)
   if (opts?.requireRedis) {
     if (!env.UPSTASH_REDIS_REST_URL || !env.UPSTASH_REDIS_REST_TOKEN) {
@@ -61,14 +63,9 @@ export function assertProductionSecurityEnv(opts?: { requireRedis?: boolean }) {
   }
 }
 
-/** Dev-friendly: require admin path when set; allow missing Redis outside production. */
+/** Dev-friendly: validate admin path when set; allow missing outside production. */
 export function assertDevAdminPathIfSet() {
   const raw = process.env.ADMIN_BASE_PATH;
-  if (!raw?.trim()) {
-    if (process.env.NODE_ENV === "production" && !isBuildTime()) {
-      throw new Error("ADMIN_BASE_PATH is required in production");
-    }
-    return;
-  }
+  if (!raw?.trim()) return;
   AdminBasePathSchema.parse(raw.trim());
 }

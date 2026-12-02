@@ -130,9 +130,13 @@ export function rewriteInternalToSecret(pathname: string, base: string): string 
   return pathname;
 }
 
-export function assertAdminPathEnvForProduction() {
-  if (process.env.NODE_ENV !== "production") return;
+/**
+ * Soft check for operators/tests. Does not throw — public SSR must not depend on this.
+ * Returns whether a valid ADMIN_BASE_PATH is configured.
+ */
+export function assertAdminPathEnvForProduction(): boolean {
+  if (process.env.NODE_ENV !== "production") return true;
   // Vercel/Vite set NODE_ENV=production during bundling; do not fail the build.
-  if (isBuildTime()) return;
-  getAdminBasePath();
+  if (isBuildTime()) return true;
+  return tryGetAdminBasePath() !== null;
 }

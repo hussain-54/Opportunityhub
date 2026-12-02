@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   AdminBasePathSchema,
   isProbeAdminPath,
   rewriteInternalToSecret,
   rewriteSecretToInternal,
+  tryGetAdminBasePath,
   validateAdminBasePath,
 } from "./admin-path";
 
@@ -43,5 +44,26 @@ describe("path rewrite helpers", () => {
     expect(isProbeAdminPath("/internal-admin")).toBe(true);
     expect(isProbeAdminPath("/wp-admin")).toBe(true);
     expect(isProbeAdminPath("/opportunities")).toBe(false);
+  });
+});
+
+describe("tryGetAdminBasePath", () => {
+  const prev = process.env.ADMIN_BASE_PATH;
+
+  afterEach(() => {
+    if (prev === undefined) delete process.env.ADMIN_BASE_PATH;
+    else process.env.ADMIN_BASE_PATH = prev;
+  });
+
+  it("returns null when unset or invalid (no throw)", () => {
+    delete process.env.ADMIN_BASE_PATH;
+    expect(tryGetAdminBasePath()).toBeNull();
+    process.env.ADMIN_BASE_PATH = "admin";
+    expect(tryGetAdminBasePath()).toBeNull();
+  });
+
+  it("returns validated path when set", () => {
+    process.env.ADMIN_BASE_PATH = "fbconsole7k2q9x4m1d";
+    expect(tryGetAdminBasePath()).toBe("fbconsole7k2q9x4m1d");
   });
 });
