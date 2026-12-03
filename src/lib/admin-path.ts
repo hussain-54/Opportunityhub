@@ -131,6 +131,36 @@ export function rewriteInternalToSecret(pathname: string, base: string): string 
 }
 
 /**
+ * SSR-only marker so the client router can rewrite `/${ADMIN_BASE_PATH}` ↔
+ * `/internal-admin` without baking the secret into the JS bundle.
+ * Present only on successful admin SSR responses.
+ */
+export const ADMIN_BASE_META_NAME = "fb-app-base";
+
+/** Read validated admin base from the SSR meta tag (browser only). */
+export function readAdminBaseFromDocument(
+  doc: Pick<Document, "querySelector"> | null | undefined =
+    typeof document !== "undefined" ? document : undefined,
+): string | null {
+  if (!doc) return null;
+  const raw = doc
+    .querySelector(`meta[name="${ADMIN_BASE_META_NAME}"]`)
+    ?.getAttribute("content")
+    ?.trim();
+  if (!raw) return null;
+  const parsed = AdminBasePathSchema.safeParse(raw);
+  return parsed.success ? parsed.data : null;
+}
+
+/**
+ * Base used by TanStack Router `rewrite` input/output.
+ * Server: env. Client: SSR meta (never a VITE_* leak).
+ */
+export function resolveRouterAdminBase(): string | null {
+  return tryGetAdminBasePath() ?? readAdminBaseFromDocument();
+}
+
+/**
  * Soft check for operators/tests. Does not throw — public SSR must not depend on this.
  * Returns whether a valid ADMIN_BASE_PATH is configured.
  */

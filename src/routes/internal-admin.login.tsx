@@ -8,15 +8,20 @@ import { isAdminRole } from "@/lib/roles";
 import { pageTitle } from "@/lib/brand";
 import { fetchAdminBasePath } from "@/lib/admin-base-fn";
 import { publicAdminHref } from "@/lib/admin-href";
+import { ADMIN_BASE_META_NAME } from "@/lib/admin-path";
 import { writeAuditLog } from "@/lib/ops";
 import { authPrecheck } from "@/lib/auth-precheck";
+import { mustChangePasswordFromUser } from "@/lib/must-change-password";
 
 export const Route = createFileRoute("/internal-admin/login")({
   loader: async () => ({ adminBase: await fetchAdminBasePath() }),
-  head: () => ({
+  head: ({ loaderData }) => ({
     meta: [
       { title: pageTitle("Admin sign in") },
       { name: "robots", content: "noindex,nofollow,noarchive" },
+      ...(loaderData?.adminBase
+        ? [{ name: ADMIN_BASE_META_NAME, content: loaderData.adminBase }]
+        : []),
     ],
   }),
   component: AdminLoginPage,
@@ -75,6 +80,10 @@ function AdminLoginPage() {
         entityId: userId ?? null,
       });
       toast.success("Welcome back.");
+      if (mustChangePasswordFromUser(data.user)) {
+        window.location.assign(publicAdminHref(adminBase, "change-password"));
+        return;
+      }
       window.location.assign(publicAdminHref(adminBase));
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Authentication failed.";

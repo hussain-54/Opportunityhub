@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   AdminBasePathSchema,
+  ADMIN_BASE_META_NAME,
   isProbeAdminPath,
+  readAdminBaseFromDocument,
   rewriteInternalToSecret,
   rewriteSecretToInternal,
   tryGetAdminBasePath,
@@ -65,5 +67,26 @@ describe("tryGetAdminBasePath", () => {
   it("returns validated path when set", () => {
     process.env.ADMIN_BASE_PATH = "fbconsole7k2q9x4m1d";
     expect(tryGetAdminBasePath()).toBe("fbconsole7k2q9x4m1d");
+  });
+});
+
+describe("readAdminBaseFromDocument", () => {
+  it("reads validated meta content", () => {
+    const base = "fbconsole7k2q9x4m1d";
+    const doc = {
+      querySelector: (sel: string) =>
+        sel === `meta[name="${ADMIN_BASE_META_NAME}"]`
+          ? { getAttribute: () => base }
+          : null,
+    };
+    expect(readAdminBaseFromDocument(doc)).toBe(base);
+  });
+
+  it("rejects missing or invalid meta", () => {
+    expect(readAdminBaseFromDocument({ querySelector: () => null })).toBeNull();
+    const doc = {
+      querySelector: () => ({ getAttribute: () => "admin" }),
+    };
+    expect(readAdminBaseFromDocument(doc)).toBeNull();
   });
 });

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { isAdminRole, isStaffRole, normalizeRole, type UserRole } from "@/lib/roles";
+import { mustChangePasswordFromUser } from "@/lib/must-change-password";
 
 export type { UserRole };
 
@@ -80,16 +81,18 @@ export function useAuth() {
   }, []);
 
   const email = session?.user?.email ?? null;
+  const user = session?.user ?? null;
 
   return {
     session,
-    user: session?.user ?? null,
+    user,
     email,
     role,
     aal,
     loading,
     isAdmin: isAdminRole(role),
     isStaff: isStaffRole(role),
+    mustChangePassword: mustChangePasswordFromUser(user),
     signOut: () => supabase.auth.signOut(),
   };
 }

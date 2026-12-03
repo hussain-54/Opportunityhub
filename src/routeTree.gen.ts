@@ -42,6 +42,7 @@ import { Route as InternalAdminAnalyticsRouteImport } from './routes/internal-ad
 import { Route as InternalAdminAuditRouteImport } from './routes/internal-admin.audit'
 import { Route as InternalAdminBlogRouteImport } from './routes/internal-admin.blog'
 import { Route as InternalAdminCategoriesRouteImport } from './routes/internal-admin.categories'
+import { Route as InternalAdminChangePasswordRouteImport } from './routes/internal-admin.change-password'
 import { Route as InternalAdminContactRouteImport } from './routes/internal-admin.contact'
 import { Route as InternalAdminCountriesRouteImport } from './routes/internal-admin.countries'
 import { Route as InternalAdminDegreeLevelsRouteImport } from './routes/internal-admin.degree-levels'
@@ -65,6 +66,7 @@ import { Route as InternalAdminUsersRouteImport } from './routes/internal-admin.
 import { Route as OpportunitySlugRouteImport } from './routes/opportunity.$slug'
 import { Route as OrganizationSlugRouteImport } from './routes/organization.$slug'
 import { Route as RegionSlugRouteImport } from './routes/region.$slug'
+import { Route as ApiAdminChangePasswordRouteImport } from './routes/api.admin.change-password'
 import { Route as ApiAdminMfaRecoveryRouteImport } from './routes/api.admin.mfa-recovery'
 import { Route as ApiAuthPrecheckRouteImport } from './routes/api.auth.precheck'
 import { Route as ApiCronPublishRouteImport } from './routes/api.cron.publish'
@@ -239,6 +241,12 @@ const InternalAdminCategoriesRoute = InternalAdminCategoriesRouteImport.update({
   path: '/categories',
   getParentRoute: () => InternalAdminRoute,
 } as any)
+const InternalAdminChangePasswordRoute =
+  InternalAdminChangePasswordRouteImport.update({
+    id: '/change-password',
+    path: '/change-password',
+    getParentRoute: () => InternalAdminRoute,
+  } as any)
 const InternalAdminContactRoute = InternalAdminContactRouteImport.update({
   id: '/contact',
   path: '/contact',
@@ -361,6 +369,11 @@ const RegionSlugRoute = RegionSlugRouteImport.update({
   path: '/region/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminChangePasswordRoute = ApiAdminChangePasswordRouteImport.update({
+  id: '/api/admin/change-password',
+  path: '/api/admin/change-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAdminMfaRecoveryRoute = ApiAdminMfaRecoveryRouteImport.update({
   id: '/api/admin/mfa-recovery',
   path: '/api/admin/mfa-recovery',
@@ -435,6 +448,7 @@ export interface FileRoutesByFullPath {
   '/internal-admin/audit': typeof InternalAdminAuditRoute
   '/internal-admin/blog': typeof InternalAdminBlogRoute
   '/internal-admin/categories': typeof InternalAdminCategoriesRoute
+  '/internal-admin/change-password': typeof InternalAdminChangePasswordRoute
   '/internal-admin/contact': typeof InternalAdminContactRoute
   '/internal-admin/countries': typeof InternalAdminCountriesRoute
   '/internal-admin/degree-levels': typeof InternalAdminDegreeLevelsRoute
@@ -459,6 +473,7 @@ export interface FileRoutesByFullPath {
   '/organization/$slug': typeof OrganizationSlugRoute
   '/region/$slug': typeof RegionSlugRoute
   '/internal-admin/': typeof InternalAdminIndexRoute
+  '/api/admin/change-password': typeof ApiAdminChangePasswordRoute
   '/api/admin/mfa-recovery': typeof ApiAdminMfaRecoveryRoute
   '/api/auth/precheck': typeof ApiAuthPrecheckRoute
   '/api/cron/publish': typeof ApiCronPublishRoute
@@ -500,6 +515,7 @@ export interface FileRoutesByTo {
   '/internal-admin/audit': typeof InternalAdminAuditRoute
   '/internal-admin/blog': typeof InternalAdminBlogRoute
   '/internal-admin/categories': typeof InternalAdminCategoriesRoute
+  '/internal-admin/change-password': typeof InternalAdminChangePasswordRoute
   '/internal-admin/contact': typeof InternalAdminContactRoute
   '/internal-admin/countries': typeof InternalAdminCountriesRoute
   '/internal-admin/degree-levels': typeof InternalAdminDegreeLevelsRoute
@@ -524,6 +540,7 @@ export interface FileRoutesByTo {
   '/organization/$slug': typeof OrganizationSlugRoute
   '/region/$slug': typeof RegionSlugRoute
   '/internal-admin': typeof InternalAdminIndexRoute
+  '/api/admin/change-password': typeof ApiAdminChangePasswordRoute
   '/api/admin/mfa-recovery': typeof ApiAdminMfaRecoveryRoute
   '/api/auth/precheck': typeof ApiAuthPrecheckRoute
   '/api/cron/publish': typeof ApiCronPublishRoute
@@ -567,6 +584,7 @@ export interface FileRoutesById {
   '/internal-admin/audit': typeof InternalAdminAuditRoute
   '/internal-admin/blog': typeof InternalAdminBlogRoute
   '/internal-admin/categories': typeof InternalAdminCategoriesRoute
+  '/internal-admin/change-password': typeof InternalAdminChangePasswordRoute
   '/internal-admin/contact': typeof InternalAdminContactRoute
   '/internal-admin/countries': typeof InternalAdminCountriesRoute
   '/internal-admin/degree-levels': typeof InternalAdminDegreeLevelsRoute
@@ -591,6 +609,7 @@ export interface FileRoutesById {
   '/organization/$slug': typeof OrganizationSlugRoute
   '/region/$slug': typeof RegionSlugRoute
   '/internal-admin/': typeof InternalAdminIndexRoute
+  '/api/admin/change-password': typeof ApiAdminChangePasswordRoute
   '/api/admin/mfa-recovery': typeof ApiAdminMfaRecoveryRoute
   '/api/auth/precheck': typeof ApiAuthPrecheckRoute
   '/api/cron/publish': typeof ApiCronPublishRoute
@@ -635,6 +654,7 @@ export interface FileRouteTypes {
     | '/internal-admin/audit'
     | '/internal-admin/blog'
     | '/internal-admin/categories'
+    | '/internal-admin/change-password'
     | '/internal-admin/contact'
     | '/internal-admin/countries'
     | '/internal-admin/degree-levels'
@@ -659,6 +679,7 @@ export interface FileRouteTypes {
     | '/organization/$slug'
     | '/region/$slug'
     | '/internal-admin/'
+    | '/api/admin/change-password'
     | '/api/admin/mfa-recovery'
     | '/api/auth/precheck'
     | '/api/cron/publish'
@@ -700,6 +721,7 @@ export interface FileRouteTypes {
     | '/internal-admin/audit'
     | '/internal-admin/blog'
     | '/internal-admin/categories'
+    | '/internal-admin/change-password'
     | '/internal-admin/contact'
     | '/internal-admin/countries'
     | '/internal-admin/degree-levels'
@@ -724,6 +746,7 @@ export interface FileRouteTypes {
     | '/organization/$slug'
     | '/region/$slug'
     | '/internal-admin'
+    | '/api/admin/change-password'
     | '/api/admin/mfa-recovery'
     | '/api/auth/precheck'
     | '/api/cron/publish'
@@ -766,6 +789,7 @@ export interface FileRouteTypes {
     | '/internal-admin/audit'
     | '/internal-admin/blog'
     | '/internal-admin/categories'
+    | '/internal-admin/change-password'
     | '/internal-admin/contact'
     | '/internal-admin/countries'
     | '/internal-admin/degree-levels'
@@ -790,6 +814,7 @@ export interface FileRouteTypes {
     | '/organization/$slug'
     | '/region/$slug'
     | '/internal-admin/'
+    | '/api/admin/change-password'
     | '/api/admin/mfa-recovery'
     | '/api/auth/precheck'
     | '/api/cron/publish'
@@ -829,6 +854,7 @@ export interface RootRouteChildren {
   OpportunitySlugRoute: typeof OpportunitySlugRoute
   OrganizationSlugRoute: typeof OrganizationSlugRoute
   RegionSlugRoute: typeof RegionSlugRoute
+  ApiAdminChangePasswordRoute: typeof ApiAdminChangePasswordRoute
   ApiAdminMfaRecoveryRoute: typeof ApiAdminMfaRecoveryRoute
   ApiAuthPrecheckRoute: typeof ApiAuthPrecheckRoute
   ApiCronPublishRoute: typeof ApiCronPublishRoute
@@ -1071,6 +1097,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InternalAdminCategoriesRouteImport
       parentRoute: typeof InternalAdminRoute
     }
+    '/internal-admin/change-password': {
+      id: '/internal-admin/change-password'
+      path: '/change-password'
+      fullPath: '/internal-admin/change-password'
+      preLoaderRoute: typeof InternalAdminChangePasswordRouteImport
+      parentRoute: typeof InternalAdminRoute
+    }
     '/internal-admin/contact': {
       id: '/internal-admin/contact'
       path: '/contact'
@@ -1232,6 +1265,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegionSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin/change-password': {
+      id: '/api/admin/change-password'
+      path: '/api/admin/change-password'
+      fullPath: '/api/admin/change-password'
+      preLoaderRoute: typeof ApiAdminChangePasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/admin/mfa-recovery': {
       id: '/api/admin/mfa-recovery'
       path: '/api/admin/mfa-recovery'
@@ -1319,6 +1359,7 @@ interface InternalAdminRouteChildren {
   InternalAdminAuditRoute: typeof InternalAdminAuditRoute
   InternalAdminBlogRoute: typeof InternalAdminBlogRoute
   InternalAdminCategoriesRoute: typeof InternalAdminCategoriesRoute
+  InternalAdminChangePasswordRoute: typeof InternalAdminChangePasswordRoute
   InternalAdminContactRoute: typeof InternalAdminContactRoute
   InternalAdminCountriesRoute: typeof InternalAdminCountriesRoute
   InternalAdminDegreeLevelsRoute: typeof InternalAdminDegreeLevelsRoute
@@ -1348,6 +1389,7 @@ const InternalAdminRouteChildren: InternalAdminRouteChildren = {
   InternalAdminAuditRoute: InternalAdminAuditRoute,
   InternalAdminBlogRoute: InternalAdminBlogRoute,
   InternalAdminCategoriesRoute: InternalAdminCategoriesRoute,
+  InternalAdminChangePasswordRoute: InternalAdminChangePasswordRoute,
   InternalAdminContactRoute: InternalAdminContactRoute,
   InternalAdminCountriesRoute: InternalAdminCountriesRoute,
   InternalAdminDegreeLevelsRoute: InternalAdminDegreeLevelsRoute,
@@ -1416,6 +1458,7 @@ const rootRouteChildren: RootRouteChildren = {
   OpportunitySlugRoute: OpportunitySlugRoute,
   OrganizationSlugRoute: OrganizationSlugRoute,
   RegionSlugRoute: RegionSlugRoute,
+  ApiAdminChangePasswordRoute: ApiAdminChangePasswordRoute,
   ApiAdminMfaRecoveryRoute: ApiAdminMfaRecoveryRoute,
   ApiAuthPrecheckRoute: ApiAuthPrecheckRoute,
   ApiCronPublishRoute: ApiCronPublishRoute,

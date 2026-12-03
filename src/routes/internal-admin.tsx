@@ -10,16 +10,20 @@ import { dispatchAdminSave } from "@/hooks/use-admin-save-hotkey";
 import { AdminBaseProvider } from "@/lib/admin-base-context";
 import { publicAdminHref } from "@/lib/admin-href";
 import { fetchAdminBasePath } from "@/lib/admin-base-fn";
+import { ADMIN_BASE_META_NAME } from "@/lib/admin-path";
 
 export const Route = createFileRoute("/internal-admin")({
   loader: async () => {
     const adminBase = await fetchAdminBasePath();
     return { adminBase };
   },
-  head: () => ({
+  head: ({ loaderData }) => ({
     meta: [
       { title: pageTitle("Admin") },
       { name: "robots", content: "noindex,nofollow,noarchive" },
+      ...(loaderData?.adminBase
+        ? [{ name: ADMIN_BASE_META_NAME, content: loaderData.adminBase }]
+        : []),
     ],
   }),
   component: AdminLayout,
@@ -55,12 +59,14 @@ const NAV: { path: string; label: string }[] = [
 
 function AdminLayout() {
   const { adminBase } = Route.useLoaderData() as { adminBase: string };
-  const { session, isAdmin, loading, email, signOut, aal } = useAuth();
+  const { session, isAdmin, loading, email, signOut, aal, mustChangePassword } = useAuth();
   const [cmdOpen, setCmdOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isLoginRoute =
     pathname === "/internal-admin/login" || pathname.endsWith("/login");
   const isMfaRoute = pathname === "/internal-admin/mfa" || pathname.endsWith("/mfa");
+  const isChangePasswordRoute =
+    pathname === "/internal-admin/change-password" || pathname.endsWith("/change-password");
 
   useEffect(() => {
     if (isLoginRoute) return;
@@ -70,11 +76,46 @@ function AdminLayout() {
   }, [loading, session, adminBase, isLoginRoute]);
 
   useEffect(() => {
-    if (isLoginRoute || isMfaRoute || loading || !session || !isAdmin) return;
+    if (isLoginRoute || isChangePasswordRoute || loading || !session || !isAdmin) return;
+    if (mustChangePassword) {
+      window.location.assign(publicAdminHref(adminBase, "change-password"));
+    }
+  }, [
+    isLoginRoute,
+    isChangePasswordRoute,
+    loading,
+    session,
+    isAdmin,
+    mustChangePassword,
+    adminBase,
+  ]);
+
+  useEffect(() => {
+    if (
+      isLoginRoute ||
+      isMfaRoute ||
+      isChangePasswordRoute ||
+      loading ||
+      !session ||
+      !isAdmin ||
+      mustChangePassword
+    ) {
+      return;
+    }
     if (aal !== "aal2") {
       window.location.assign(publicAdminHref(adminBase, "mfa"));
     }
-  }, [isLoginRoute, isMfaRoute, loading, session, isAdmin, aal, adminBase]);
+  }, [
+    isLoginRoute,
+    isMfaRoute,
+    isChangePasswordRoute,
+    loading,
+    session,
+    isAdmin,
+    mustChangePassword,
+    aal,
+    adminBase,
+  ]);
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -96,7 +137,7 @@ function AdminLayout() {
     return () => window.removeEventListener("keydown", onKey);
   }, [isAdmin]);
 
-  if (isLoginRoute || isMfaRoute) {
+  if (isLoginRoute || isMfaRoute || isChangePasswordRoute) {
     return (
       <AdminBaseProvider base={adminBase}>
         <Outlet />
