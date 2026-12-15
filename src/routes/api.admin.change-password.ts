@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { createClient } from "@supabase/supabase-js";
+import { APIError } from "better-auth/api";
 import { z } from "zod/v3";
-import { createSupabaseFetch, getSupabaseEnv } from "@/integrations/supabase/fetch";
-import type { Database } from "@/integrations/supabase/types";
-import { isAdminRole } from "@/lib/roles";
-import { mustChangePasswordFromUser } from "@/lib/must-change-password";
+import { auth } from "@/lib/auth";
+import { getSql } from "@/lib/db";
+import { writeAuditLog } from "@/lib/ops";
 import { isPasswordPwned, validatePasswordShape } from "@/lib/password";
+import { isAdminRole } from "@/lib/roles";
+import { getSessionFromRequest } from "@/lib/session";
 
 const BodySchema = z
   .object({
@@ -18,48 +19,23 @@ const BodySchema = z
 /**
  * POST /api/admin/change-password
  * Forced first-login password change only.
- * Clears app_metadata.must_change_password server-side with service role after
- * verifying the current password. Never logs password values.
+ * Clears profiles.must_change_password after Better Auth verifies the current password.
+ * Never logs password values.
  */
 export const Route = createFileRoute("/api/admin/change-password")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const { url, anonKey } = getSupabaseEnv();
-        if (!url || !anonKey) {
-          return Response.json({ error: "Misconfigured" }, { status: 500 });
-        }
-
-        const header = request.headers.get("authorization") || "";
-        const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
-        if (!token) {
+        const session = await getSessionFromRequest(request);
+        if (!session?.userId || !session.email) {
           return Response.json({ error: "Unauthorized" }, { status: 401 });
         }
 
-        const userClient = createClient<Database>(url, anonKey, {
-          global: {
-            fetch: createSupabaseFetch(anonKey),
-            headers: { Authorization: `Bearer ${token}` },
-          },
-          auth: { persistSession: false, autoRefreshToken: false },
-        });
-
-        const { data: userData } = await userClient.auth.getUser(token);
-        const user = userData.user;
-        if (!user?.id || !user.email) {
-          return Response.json({ error: "Unauthorized" }, { status: 401 });
-        }
-
-        const { data: profile } = await userClient
-          .from("profiles")
-          .select("role")
-          .eq("id", user.id)
-          .maybeSingle();
-        if (!isAdminRole(profile?.role)) {
+        if (!isAdminRole(session.role)) {
           return Response.json({ error: "Forbidden" }, { status: 403 });
         }
 
-        if (!mustChangePasswordFromUser(user)) {
+        if (!session.mustChangePassword) {
           return Response.json(
             { error: "password_change_not_required", code: "password_change_not_required" },
             { status: 409 },
@@ -102,46 +78,34 @@ export const Route = createFileRoute("/api/admin/change-password")({
           );
         }
 
-        // Re-verify current password with a throwaway anon client (no session persist).
-        const verifyClient = createClient(url, anonKey, {
-          auth: { persistSession: false, autoRefreshToken: false },
-        });
-        const { error: verifyErr } = await verifyClient.auth.signInWithPassword({
-          email: user.email,
-          password: currentPassword,
-        });
-        await verifyClient.auth.signOut().catch(() => undefined);
-        if (verifyErr) {
-          return Response.json({ error: "Current password is incorrect." }, { status: 400 });
-        }
-
-        const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-        if (!serviceKey) {
-          return Response.json({ error: "Server cannot update password." }, { status: 503 });
-        }
-
-        const admin = createClient(url, serviceKey, {
-          auth: { persistSession: false, autoRefreshToken: false },
-        });
-
-        const prevMeta =
-          user.app_metadata && typeof user.app_metadata === "object" ? user.app_metadata : {};
-        const nextMeta = { ...prevMeta, must_change_password: false };
-
-        const { error: updateErr } = await admin.auth.admin.updateUserById(user.id, {
-          password: newPassword,
-          app_metadata: nextMeta,
-        });
-        if (updateErr) {
+        try {
+          await auth.api.changePassword({
+            body: { currentPassword, newPassword },
+            headers: request.headers,
+          });
+        } catch (err) {
+          if (err instanceof APIError) {
+            return Response.json({ error: "Current password is incorrect." }, { status: 400 });
+          }
           return Response.json({ error: "Password update failed." }, { status: 500 });
         }
 
-        await admin.from("audit_logs").insert({
-          actor_id: user.id,
+        try {
+          const sql = getSql();
+          await sql`
+            update profiles
+            set must_change_password = false, updated_at = now()
+            where id = ${session.userId}
+          `;
+        } catch {
+          return Response.json({ error: "Password update failed." }, { status: 500 });
+        }
+
+        await writeAuditLog({
+          actorId: session.userId,
           action: "auth.password_changed_forced",
           entity: "auth",
-          entity_id: user.id,
-          diff: { must_change_password: false },
+          diff: { must_change_password: false, userId: session.userId },
         });
 
         return Response.json({ ok: true });

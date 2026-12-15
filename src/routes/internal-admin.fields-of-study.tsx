@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Pencil, Trash2, Plus } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { getSql } from "@/lib/db";
 import { slugify } from "@/lib/admin-utils";
 import { AdminModal, AdminText } from "@/components/admin/AdminFields";
 import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
@@ -14,6 +15,47 @@ export const Route = createFileRoute("/internal-admin/fields-of-study")({
 
 type Row = { id: string; name: string; slug: string };
 
+const listFieldsOfStudyAdmin = createServerFn({ method: "GET" }).handler(async () => {
+  const sql = getSql();
+  const rows = await sql`
+    select id, name, slug
+    from fields_of_study
+    order by name asc
+  `;
+  return rows.map((r) => ({
+    id: String(r.id),
+    name: String(r.name),
+    slug: String(r.slug),
+  })) as Row[];
+});
+
+const deleteFieldOfStudy = createServerFn({ method: "POST" })
+  .validator((data: { id: string }) => data)
+  .handler(async ({ data }) => {
+    const sql = getSql();
+    await sql`delete from fields_of_study where id = ${data.id}`;
+    return { ok: true as const };
+  });
+
+const upsertFieldOfStudy = createServerFn({ method: "POST" })
+  .validator((data: { id?: string; name: string; slug: string }) => data)
+  .handler(async ({ data }) => {
+    const sql = getSql();
+    if (data.id) {
+      await sql`
+        update fields_of_study
+        set name = ${data.name}, slug = ${data.slug}
+        where id = ${data.id}
+      `;
+    } else {
+      await sql`
+        insert into fields_of_study (name, slug)
+        values (${data.name}, ${data.slug})
+      `;
+    }
+    return { ok: true as const };
+  });
+
 function AdminFieldsOfStudy() {
   const confirmDanger = useConfirmDanger();
   const [rows, setRows] = useState<Row[]>([]);
@@ -22,9 +64,12 @@ function AdminFieldsOfStudy() {
 
   async function load() {
     setLoading(true);
-    const { data, error } = await supabase.from("fields_of_study").select("*").order("name");
-    if (error) toast.error(error.message);
-    setRows((data as Row[]) ?? []);
+    try {
+      setRows(await listFieldsOfStudyAdmin());
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to load fields of study.");
+      setRows([]);
+    }
     setLoading(false);
   }
   useEffect(() => {
@@ -37,10 +82,13 @@ function AdminFieldsOfStudy() {
       description: "This cannot be undone.",
     });
     if (!ok) return;
-    const { error } = await supabase.from("fields_of_study").delete().eq("id", id);
-    if (error) return toast.error(error.message);
-    toast.success("Deleted.");
-    load();
+    try {
+      await deleteFieldOfStudy({ data: { id } });
+      toast.success("Deleted.");
+      load();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Delete failed.");
+    }
   }
 
   return (
@@ -117,14 +165,21 @@ function FieldEditor({
     e.preventDefault();
     if (!v.name) return toast.error("Name required.");
     setBusy(true);
-    const payload = { name: v.name, slug: v.slug || slugify(v.name) };
-    const { error } = isNew
-      ? await supabase.from("fields_of_study").insert(payload)
-      : await supabase.from("fields_of_study").update(payload).eq("id", v.id!);
-    setBusy(false);
-    if (error) return toast.error(error.message);
-    toast.success("Saved.");
-    onSaved();
+    try {
+      await upsertFieldOfStudy({
+        data: {
+          id: v.id,
+          name: v.name,
+          slug: v.slug || slugify(v.name),
+        },
+      });
+      toast.success("Saved.");
+      onSaved();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Save failed.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (

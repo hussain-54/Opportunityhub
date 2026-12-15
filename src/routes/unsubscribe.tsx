@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { SiteLayout } from "@/components/site/SiteLayout";
-import { supabase } from "@/integrations/supabase/client";
+import { unsubscribeNewsletter } from "@/lib/public-actions";
 import { BRAND_NAME, pageTitle } from "@/lib/brand";
 import { assertFormCooldown, FORM_KEYS, isHoneypotFilled, markFormSubmitted } from "@/lib/form-guard";
 
@@ -46,21 +46,17 @@ function UnsubscribePage() {
     }
 
     setBusy(true);
-    const { data, error } = await supabase.rpc("unsubscribe_newsletter", { p_email: trimmed });
+    const result = await unsubscribeNewsletter({ data: { email: trimmed } });
     setBusy(false);
 
-    if (error) {
-      if (error.message.includes("function") || error.code === "PGRST202") {
-        toast.error("Unsubscribe is not enabled yet. Run migration 003 in Supabase, or email privacy@futurebridge.app.");
-      } else {
-        toast.error(error.message || "Could not unsubscribe right now.");
-      }
+    if (!result.ok) {
+      toast.error(result.error || "Could not unsubscribe right now.");
       return;
     }
 
     markFormSubmitted(FORM_KEYS.unsubscribe);
     setDone(true);
-    toast.success(data ? "You have been unsubscribed." : "That email was not on the list.");
+    toast.success(result.removed ? "You have been unsubscribed." : "That email was not on the list.");
   }
 
   return (

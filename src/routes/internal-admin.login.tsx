@@ -2,26 +2,21 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { SiteLayout } from "@/components/site/SiteLayout";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/use-auth";
-import { isAdminRole } from "@/lib/roles";
 import { pageTitle } from "@/lib/brand";
 import { fetchAdminBasePath } from "@/lib/admin-base-fn";
 import { publicAdminHref } from "@/lib/admin-href";
-import { ADMIN_BASE_META_NAME } from "@/lib/admin-path";
 import { writeAuditLog } from "@/lib/ops";
 import { authPrecheck } from "@/lib/auth-precheck";
-import { mustChangePasswordFromUser } from "@/lib/must-change-password";
+import { authClient } from "@/lib/auth-client";
+import { assertAdminLoginAllowed } from "@/lib/auth-actions";
 
 export const Route = createFileRoute("/internal-admin/login")({
   loader: async () => ({ adminBase: await fetchAdminBasePath() }),
-  head: ({ loaderData }) => ({
+  head: () => ({
     meta: [
       { title: pageTitle("Admin sign in") },
       { name: "robots", content: "noindex,nofollow,noarchive" },
-      ...(loaderData?.adminBase
-        ? [{ name: ADMIN_BASE_META_NAME, content: loaderData.adminBase }]
-        : []),
     ],
   }),
   component: AdminLoginPage,
@@ -29,7 +24,7 @@ export const Route = createFileRoute("/internal-admin/login")({
 
 function AdminLoginPage() {
   const { adminBase } = Route.useLoaderData() as { adminBase: string };
-  const { session, isAdmin, loading } = useAuth();
+  const { session, isAdmin, loading, refresh } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -45,43 +40,40 @@ function AdminLoginPage() {
     setBusy(true);
     try {
       await authPrecheck(email, "login");
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      const { error } = await authClient.signIn.email({ email, password });
       if (error) {
         await writeAuditLog({
           action: "auth.login_failure",
           entity: "auth",
           diff: { reason: "invalid_credentials" },
         });
-        // Identical generic message (no user enumeration)
         throw new Error("Invalid email or password.");
       }
-      const userId = data.user?.id;
-      if (userId) {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("role")
-          .eq("id", userId)
-          .maybeSingle();
-        if (!isAdminRole(profile?.role)) {
-          await supabase.auth.signOut();
-          await writeAuditLog({
-            actorId: userId,
-            action: "auth.login_denied_role",
-            entity: "auth",
-            entityId: userId,
-          });
-          throw new Error("Invalid email or password.");
-        }
+
+      // Better Auth may return twoFactor redirect — client plugin handles challenge UI via MFA route
+      const gate = await assertAdminLoginAllowed();
+      if (!gate.ok) {
+        await writeAuditLog({
+          action: "auth.login_denied_role",
+          entity: "auth",
+        });
+        throw new Error("Invalid email or password.");
       }
+
       await writeAuditLog({
-        actorId: userId ?? null,
+        actorId: gate.userId,
         action: "auth.login_success",
         entity: "auth",
-        entityId: userId ?? null,
+        entityId: gate.userId,
       });
+      await refresh();
       toast.success("Welcome back.");
-      if (mustChangePasswordFromUser(data.user)) {
+      if (gate.mustChangePassword) {
         window.location.assign(publicAdminHref(adminBase, "change-password"));
+        return;
+      }
+      if (!gate.twoFactorEnabled) {
+        window.location.assign(publicAdminHref(adminBase, "mfa"));
         return;
       }
       window.location.assign(publicAdminHref(adminBase));
@@ -134,7 +126,7 @@ function AdminLoginPage() {
             disabled={busy}
             className="w-full bg-navy px-6 py-3 font-mono text-xs font-bold uppercase tracking-widest text-white transition-colors hover:bg-bridge disabled:opacity-60"
           >
-            {busy ? "Working…" : "Sign in"}
+            Sign in
           </button>
         </form>
       </section>

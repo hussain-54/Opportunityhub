@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ExternalLink, Pencil, Trash2, Plus, BadgeCheck } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { ImageUploader } from "@/components/admin/ImageUploader";
 import { RichTextEditor, htmlToParagraphs } from "@/components/admin/RichTextEditor";
 import {
@@ -17,24 +17,17 @@ import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
 import { useConfirmDanger } from "@/components/admin/ConfirmDanger";
 import { parseLines, slugify } from "@/lib/admin-utils";
 import { fundingTypeLabel } from "@/lib/funding";
-import { writeAuditLog } from "@/lib/ops";
-import { useAuth } from "@/lib/use-auth";
-import { Constants } from "@/integrations/supabase/types";
+import { writeAuditLog, type Json } from "@/lib/ops";
 import { useAdminSaveHotkey } from "@/hooks/use-admin-save-hotkey";
 import { useUnsavedWarning } from "@/hooks/use-unsaved-warning";
+import { getSql } from "@/lib/db";
+import { getSessionFromRequest } from "@/lib/session";
+import { isAdminRole } from "@/lib/roles";
+import type { ContentStatus, FundingType } from "@/data/opportunities";
 
 export const Route = createFileRoute("/internal-admin/opportunities")({
   component: AdminOpportunities,
 });
-
-type ContentStatus = "draft" | "in_review" | "scheduled" | "published" | "archived";
-type FundingType =
-  | "fully_funded"
-  | "partially_funded"
-  | "paid"
-  | "free"
-  | "self_funded"
-  | "unspecified";
 
 type DeadlineConfidence = "sourced" | "conflicting" | "estimated" | "rolling" | "unknown";
 
@@ -107,8 +100,267 @@ interface FaqDraft {
   answer: string;
 }
 
-const FUNDING_TYPES = Constants.public.Enums.funding_type as unknown as FundingType[];
-const STATUSES = Constants.public.Enums.content_status as unknown as ContentStatus[];
+type OpportunityPayload = {
+  slug: string;
+  title: string;
+  excerpt: string;
+  image: string;
+  category_slug: string;
+  country: string;
+  host_country_id: string | null;
+  organization_id: string | null;
+  deadline: string | null;
+  deadline_is_rolling: boolean;
+  funding: string;
+  funding_amount: string | null;
+  funding_type: FundingType;
+  funding_details: string | null;
+  organizer: string;
+  eligibility: string[];
+  benefits: string[];
+  documents: string[];
+  process: string[];
+  overview: string[];
+  content_html: string | null;
+  eligibility_summary: string | null;
+  official_url: string;
+  application_url: string | null;
+  featured: boolean;
+  trending: boolean;
+  published: boolean;
+  is_verified: boolean;
+  status: ContentStatus;
+  reading_minutes: number;
+  published_at: string;
+  seo_title: string | null;
+  seo_description: string | null;
+};
+
+const FUNDING_TYPES: FundingType[] = [
+  "fully_funded",
+  "partially_funded",
+  "paid",
+  "free",
+  "self_funded",
+  "unspecified",
+];
+const STATUSES: ContentStatus[] = ["draft", "in_review", "scheduled", "published", "archived"];
+
+async function assertAdmin() {
+  const session = await getSessionFromRequest();
+  if (!session || !isAdminRole(session.role)) throw new Error("Unauthorized");
+  return session;
+}
+
+async function syncJunctionsSql(
+  opportunityId: string,
+  levelIds: string[],
+  fieldIds: string[],
+  faqs: FaqDraft[],
+) {
+  const sql = getSql();
+  await sql`delete from opportunity_levels where opportunity_id = ${opportunityId}::uuid`;
+  await sql`delete from opportunity_fields where opportunity_id = ${opportunityId}::uuid`;
+  await sql`delete from opportunity_faqs where opportunity_id = ${opportunityId}::uuid`;
+
+  for (const levelId of levelIds) {
+    await sql`
+      insert into opportunity_levels (opportunity_id, level_id)
+      values (${opportunityId}::uuid, ${levelId}::uuid)
+    `;
+  }
+  for (const fieldId of fieldIds) {
+    await sql`
+      insert into opportunity_fields (opportunity_id, field_id)
+      values (${opportunityId}::uuid, ${fieldId}::uuid)
+    `;
+  }
+  const cleanFaqs = faqs.filter((f) => f.question.trim() && f.answer.trim());
+  for (let i = 0; i < cleanFaqs.length; i++) {
+    const f = cleanFaqs[i];
+    await sql`
+      insert into opportunity_faqs (opportunity_id, question, answer, sort_order)
+      values (${opportunityId}::uuid, ${f.question}, ${f.answer}, ${i})
+    `;
+  }
+}
+
+const loadOpportunitiesPage = createServerFn({ method: "GET" }).handler(async () => {
+  await assertAdmin();
+  const sql = getSql();
+  const [opportunities, categories, countries, levels, fields, organizations] = await Promise.all([
+    sql`select * from opportunities order by published_at desc nulls last`,
+    sql`select slug, label from categories order by label`,
+    sql`select id, name from countries order by name`,
+    sql`select id, name from degree_levels order by sort_order`,
+    sql`select id, name from fields_of_study order by name`,
+    sql`select id, name from organizations where is_active = true order by name`,
+  ]);
+  return {
+    opportunities: opportunities as Row[],
+    categories: categories as CatRow[],
+    countries: countries as CountryOpt[],
+    levels: levels as LevelOpt[],
+    fields: fields as FieldOpt[],
+    organizations: organizations as OrgOpt[],
+  };
+});
+
+const loadOpportunityRelations = createServerFn({ method: "GET" })
+  .validator((data: { id: string }) => data)
+  .handler(async ({ data }) => {
+    await assertAdmin();
+    const sql = getSql();
+    const [levelRows, fieldRows, faqRows] = await Promise.all([
+      sql`select level_id from opportunity_levels where opportunity_id = ${data.id}::uuid`,
+      sql`select field_id from opportunity_fields where opportunity_id = ${data.id}::uuid`,
+      sql`
+        select question, answer, sort_order
+        from opportunity_faqs
+        where opportunity_id = ${data.id}::uuid
+        order by sort_order
+      `,
+    ]);
+    return {
+      levelIds: (levelRows as Array<{ level_id: string }>).map((r) => r.level_id),
+      fieldIds: (fieldRows as Array<{ field_id: string }>).map((r) => r.field_id),
+      faqs: (faqRows as Array<{ question: string; answer: string }>).map((f) => ({
+        question: f.question,
+        answer: f.answer,
+      })),
+    };
+  });
+
+const deleteOpportunity = createServerFn({ method: "POST" })
+  .validator((data: { id: string }) => data)
+  .handler(async ({ data }) => {
+    await assertAdmin();
+    const sql = getSql();
+    await sql`delete from opportunities where id = ${data.id}::uuid`;
+    return { ok: true as const };
+  });
+
+const markOpportunityVerified = createServerFn({ method: "POST" })
+  .validator(
+    (data: {
+      id: string;
+      slug: string;
+      official_url: string | null;
+      deadline: string | null;
+      deadline_is_rolling: boolean;
+    }) => data,
+  )
+  .handler(async ({ data }) => {
+    const session = await assertAdmin();
+    const sql = getSql();
+    const now = new Date().toISOString();
+    await sql`
+      update opportunities set
+        is_verified = true,
+        verified_at = ${now}::timestamptz,
+        needs_verification = false,
+        deadline_confidence = 'sourced',
+        official_url_is_placeholder = false,
+        updated_at = now()
+      where id = ${data.id}::uuid
+    `;
+    await writeAuditLog({
+      actorId: session.userId,
+      action: "opportunity.mark_verified",
+      entity: "opportunity",
+      entityId: data.id,
+      diff: {
+        slug: data.slug,
+        official_url: data.official_url,
+        deadline: data.deadline,
+        deadline_is_rolling: data.deadline_is_rolling,
+      } as Json,
+    });
+    return { ok: true as const };
+  });
+
+const saveOpportunity = createServerFn({ method: "POST" })
+  .validator(
+    (data: {
+      id?: string;
+      payload: OpportunityPayload;
+      levelIds: string[];
+      fieldIds: string[];
+      faqs: FaqDraft[];
+    }) => data,
+  )
+  .handler(async ({ data }) => {
+    await assertAdmin();
+    const sql = getSql();
+    const p = data.payload;
+    let opportunityId = data.id;
+
+    if (!opportunityId) {
+      const rows = await sql`
+        insert into opportunities (
+          slug, title, excerpt, image, category_slug, country, host_country_id, organization_id,
+          deadline, deadline_is_rolling, funding, funding_amount, funding_type, funding_details,
+          organizer, eligibility, benefits, documents, process, overview, content_html,
+          eligibility_summary, official_url, application_url, featured, trending, published,
+          is_verified, status, reading_minutes, published_at, seo_title, seo_description
+        ) values (
+          ${p.slug}, ${p.title}, ${p.excerpt}, ${p.image}, ${p.category_slug}, ${p.country},
+          ${p.host_country_id}::uuid, ${p.organization_id}::uuid,
+          ${p.deadline}, ${p.deadline_is_rolling}, ${p.funding}, ${p.funding_amount},
+          ${p.funding_type}::funding_type, ${p.funding_details}, ${p.organizer},
+          ${p.eligibility}, ${p.benefits}, ${p.documents}, ${p.process}, ${p.overview},
+          ${p.content_html}, ${p.eligibility_summary}, ${p.official_url}, ${p.application_url},
+          ${p.featured}, ${p.trending}, ${p.published}, ${p.is_verified},
+          ${p.status}::content_status, ${p.reading_minutes}, ${p.published_at}::timestamptz,
+          ${p.seo_title}, ${p.seo_description}
+        )
+        returning id
+      `;
+      opportunityId = String(rows[0].id);
+    } else {
+      await sql`
+        update opportunities set
+          slug = ${p.slug},
+          title = ${p.title},
+          excerpt = ${p.excerpt},
+          image = ${p.image},
+          category_slug = ${p.category_slug},
+          country = ${p.country},
+          host_country_id = ${p.host_country_id}::uuid,
+          organization_id = ${p.organization_id}::uuid,
+          deadline = ${p.deadline},
+          deadline_is_rolling = ${p.deadline_is_rolling},
+          funding = ${p.funding},
+          funding_amount = ${p.funding_amount},
+          funding_type = ${p.funding_type}::funding_type,
+          funding_details = ${p.funding_details},
+          organizer = ${p.organizer},
+          eligibility = ${p.eligibility},
+          benefits = ${p.benefits},
+          documents = ${p.documents},
+          process = ${p.process},
+          overview = ${p.overview},
+          content_html = ${p.content_html},
+          eligibility_summary = ${p.eligibility_summary},
+          official_url = ${p.official_url},
+          application_url = ${p.application_url},
+          featured = ${p.featured},
+          trending = ${p.trending},
+          published = ${p.published},
+          is_verified = ${p.is_verified},
+          status = ${p.status}::content_status,
+          reading_minutes = ${p.reading_minutes},
+          published_at = ${p.published_at}::timestamptz,
+          seo_title = ${p.seo_title},
+          seo_description = ${p.seo_description},
+          updated_at = now()
+        where id = ${opportunityId}::uuid
+      `;
+    }
+
+    await syncJunctionsSql(opportunityId!, data.levelIds, data.fieldIds, data.faqs);
+    return { id: opportunityId! };
+  });
 
 const empty = (): Partial<Row> & { levelIds?: string[]; fieldIds?: string[]; faqs?: FaqDraft[] } => ({
   slug: "",
@@ -152,7 +404,6 @@ type ListView = "all" | "needs_verification";
 
 function AdminOpportunities() {
   const confirmDanger = useConfirmDanger();
-  const { user } = useAuth();
   const [rows, setRows] = useState<Row[]>([]);
   const [cats, setCats] = useState<CatRow[]>([]);
   const [countries, setCountries] = useState<CountryOpt[]>([]);
@@ -166,25 +417,19 @@ function AdminOpportunities() {
 
   async function load() {
     setLoading(true);
-    const [o, c, countriesRes, levelsRes, fieldsRes, orgsRes] = await Promise.all([
-      supabase.from("opportunities").select("*").order("published_at", { ascending: false }),
-      supabase.from("categories").select("slug,label").order("label"),
-      supabase.from("countries").select("id,name").order("name"),
-      supabase.from("degree_levels").select("id,name").order("sort_order"),
-      supabase.from("fields_of_study").select("id,name").order("name"),
-      supabase.from("organizations").select("id,name").eq("is_active", true).order("name"),
-    ]);
-    if (o.error) toast.error(o.error.message);
-    if (orgsRes.error && orgsRes.error.code !== "PGRST205") {
-      // table may not exist until migration 007
+    try {
+      const data = await loadOpportunitiesPage();
+      setRows(data.opportunities ?? []);
+      setCats(data.categories ?? []);
+      setCountries(data.countries ?? []);
+      setLevels(data.levels ?? []);
+      setFields(data.fields ?? []);
+      setOrgs(data.organizations ?? []);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to load opportunities.");
+    } finally {
+      setLoading(false);
     }
-    setRows((o.data as Row[]) ?? []);
-    setCats((c.data as CatRow[]) ?? []);
-    setCountries((countriesRes.data as CountryOpt[]) ?? []);
-    setLevels((levelsRes.data as LevelOpt[]) ?? []);
-    setFields((fieldsRes.data as FieldOpt[]) ?? []);
-    setOrgs((orgsRes.data as OrgOpt[]) ?? []);
-    setLoading(false);
   }
 
   useEffect(() => {
@@ -219,24 +464,20 @@ function AdminOpportunities() {
   const needsCount = useMemo(() => rows.filter((r) => r.needs_verification).length, [rows]);
 
   async function openEdit(row: Row) {
-    const [{ data: levelRows }, { data: fieldRows }, { data: faqRows }] = await Promise.all([
-      supabase.from("opportunity_levels").select("level_id").eq("opportunity_id", row.id),
-      supabase.from("opportunity_fields").select("field_id").eq("opportunity_id", row.id),
-      supabase
-        .from("opportunity_faqs")
-        .select("question,answer,sort_order")
-        .eq("opportunity_id", row.id)
-        .order("sort_order"),
-    ]);
-    setEditing({
-      ...row,
-      levelIds: (levelRows ?? []).map((r) => r.level_id),
-      fieldIds: (fieldRows ?? []).map((r) => r.field_id),
-      faqs: (faqRows ?? []).map((f) => ({ question: f.question, answer: f.answer })),
-      content_html:
-        row.content_html ||
-        (row.overview?.length ? row.overview.map((p) => `<p>${p}</p>`).join("") : ""),
-    });
+    try {
+      const rel = await loadOpportunityRelations({ data: { id: row.id } });
+      setEditing({
+        ...row,
+        levelIds: rel.levelIds,
+        fieldIds: rel.fieldIds,
+        faqs: rel.faqs,
+        content_html:
+          row.content_html ||
+          (row.overview?.length ? row.overview.map((p) => `<p>${p}</p>`).join("") : ""),
+      });
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to load opportunity.");
+    }
   }
 
   async function onDelete(id: string) {
@@ -245,10 +486,13 @@ function AdminOpportunities() {
       description: "This cannot be undone.",
     });
     if (!ok) return;
-    const { error } = await supabase.from("opportunities").delete().eq("id", id);
-    if (error) return toast.error(error.message);
-    toast.success("Deleted.");
-    load();
+    try {
+      await deleteOpportunity({ data: { id } });
+      toast.success("Deleted.");
+      load();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Delete failed.");
+    }
   }
 
   async function markVerified(row: Row) {
@@ -270,36 +514,23 @@ function AdminOpportunities() {
     });
     if (!ok) return;
     setMarkingId(row.id);
-    const now = new Date().toISOString();
-    const { error } = await supabase
-      .from("opportunities")
-      .update({
-        is_verified: true,
-        verified_at: now,
-        needs_verification: false,
-        deadline_confidence: "sourced",
-        official_url_is_placeholder: false,
-      } as any)
-      .eq("id", row.id);
-    if (error) {
+    try {
+      await markOpportunityVerified({
+        data: {
+          id: row.id,
+          slug: row.slug,
+          official_url: row.official_url,
+          deadline: row.deadline,
+          deadline_is_rolling: row.deadline_is_rolling,
+        },
+      });
+      toast.success("Marked verified.");
+      load();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Update failed.");
+    } finally {
       setMarkingId(null);
-      return toast.error(error.message);
     }
-    await writeAuditLog({
-      actorId: user?.id ?? null,
-      action: "opportunity.mark_verified",
-      entity: "opportunity",
-      entityId: row.id,
-      diff: {
-        slug: row.slug,
-        official_url: row.official_url,
-        deadline: row.deadline,
-        deadline_is_rolling: row.deadline_is_rolling,
-      },
-    });
-    setMarkingId(null);
-    toast.success("Marked verified.");
-    load();
   }
 
   return (
@@ -513,7 +744,7 @@ function OpportunityEditor({
     const hostCountry = countries.find((c) => c.id === current.host_country_id);
     const org = organizations.find((o) => o.id === current.organization_id);
 
-    const payload = {
+    const payload: OpportunityPayload = {
       slug,
       title: current.title!,
       excerpt: current.excerpt || "",
@@ -550,20 +781,20 @@ function OpportunityEditor({
     };
 
     try {
-      let opportunityId = current.id;
-      if (!opportunityId) {
-        const { data, error } = await supabase.from("opportunities").insert(payload).select("id").single();
-        if (error) throw error;
-        opportunityId = data.id;
+      const result = await saveOpportunity({
+        data: {
+          id: current.id,
+          payload,
+          levelIds: current.levelIds ?? [],
+          fieldIds: current.fieldIds ?? [],
+          faqs: current.faqs ?? [],
+        },
+      });
+      const opportunityId = result.id;
+      if (!current.id) {
         if (!opts?.quiet) toast.success("Opportunity created.");
-      } else {
-        const { error } = await supabase.from("opportunities").update(payload).eq("id", opportunityId);
-        if (error) throw error;
-        if (!opts?.quiet) toast.success("Saved.");
-      }
-
-      if (opportunityId) {
-        await syncJunctions(opportunityId, current.levelIds ?? [], current.fieldIds ?? [], current.faqs ?? []);
+      } else if (!opts?.quiet) {
+        toast.success("Saved.");
       }
 
       const next = { ...current, ...payload, id: opportunityId };
@@ -911,39 +1142,6 @@ function OpportunityEditor({
       </form>
     </AdminModal>
   );
-}
-
-async function syncJunctions(
-  opportunityId: string,
-  levelIds: string[],
-  fieldIds: string[],
-  faqs: FaqDraft[],
-) {
-  await supabase.from("opportunity_levels").delete().eq("opportunity_id", opportunityId);
-  await supabase.from("opportunity_fields").delete().eq("opportunity_id", opportunityId);
-  await supabase.from("opportunity_faqs").delete().eq("opportunity_id", opportunityId);
-
-  if (levelIds.length) {
-    await supabase.from("opportunity_levels").insert(
-      levelIds.map((level_id) => ({ opportunity_id: opportunityId, level_id })),
-    );
-  }
-  if (fieldIds.length) {
-    await supabase.from("opportunity_fields").insert(
-      fieldIds.map((field_id) => ({ opportunity_id: opportunityId, field_id })),
-    );
-  }
-  const cleanFaqs = faqs.filter((f) => f.question.trim() && f.answer.trim());
-  if (cleanFaqs.length) {
-    await supabase.from("opportunity_faqs").insert(
-      cleanFaqs.map((f, i) => ({
-        opportunity_id: opportunityId,
-        question: f.question,
-        answer: f.answer,
-        sort_order: i,
-      })),
-    );
-  }
 }
 
 function LinesField({

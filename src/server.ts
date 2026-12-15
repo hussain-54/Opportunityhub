@@ -5,11 +5,14 @@ import { renderErrorPage } from "./lib/error-page";
 import {
   isBuildTime,
   isProbeAdminPath,
+  isPublicAdminRequest,
   isSecretAdminRequest,
-  rewriteInternalToSecret,
-  rewriteSecretToInternal,
+  rewriteInternalToPublic,
+  rewritePublicToInternal,
+  rewriteSecretToPublic,
   tryGetAdminBasePath,
   INTERNAL_ADMIN_PREFIX,
+  PUBLIC_ADMIN_PREFIX,
 } from "./lib/admin-path";
 import { withSecurityHeaders, withAdminSecurityHeaders } from "./lib/security-headers";
 
@@ -22,18 +25,15 @@ let bootChecked = false;
 
 /**
  * Hard boot gates for production traffic.
- * ADMIN_BASE_PATH is NOT a public-site gate: missing/invalid values disable the
- * private admin entry path only. Public SSR must keep serving.
+ * Conventional /admin does not require ADMIN_BASE_PATH.
  */
 function ensureBootEnv() {
   if (bootChecked) return;
-  // Do not throw during `vite build` — Vercel sets NODE_ENV=production while bundling
   if (isBuildTime()) {
     bootChecked = true;
     return;
   }
   if (process.env.NODE_ENV === "production") {
-    // Phase B: set REQUIRE_UPSTASH=true (or provide Redis env) to hard-fail without Redis
     if (
       process.env.REQUIRE_UPSTASH === "true" ||
       process.env.UPSTASH_REDIS_REST_URL ||
@@ -93,27 +93,23 @@ async function tryRedirect(request: Request): Promise<Response | null> {
     if (
       url.pathname.startsWith("/api/") ||
       url.pathname.startsWith(INTERNAL_ADMIN_PREFIX) ||
-      url.pathname.startsWith("/admin")
+      url.pathname.startsWith(PUBLIC_ADMIN_PREFIX)
     ) {
       return null;
     }
-    const base = tryGetAdminBasePath();
-    if (base && isSecretAdminRequest(url.pathname, base)) return null;
+    const legacy = tryGetAdminBasePath();
+    if (legacy && isSecretAdminRequest(url.pathname, legacy)) return null;
 
-    const { getSupabaseEnv, createSupabaseFetch } = await import("./integrations/supabase/fetch");
-    const { createClient } = await import("@supabase/supabase-js");
-    const { url: sbUrl, anonKey } = getSupabaseEnv();
-    if (!sbUrl || !anonKey) return null;
+    const { getSql } = await import("./lib/db");
     const path = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, "") : url.pathname;
-    const supabase = createClient(sbUrl, anonKey, {
-      global: { fetch: createSupabaseFetch(anonKey) },
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-    const { data } = await supabase
-      .from("redirects")
-      .select("to_path, status_code")
-      .eq("from_path", path)
-      .maybeSingle();
+    const sql = getSql();
+    const rows = await sql`
+      select to_path, status_code
+      from redirects
+      where from_path = ${path}
+      limit 1
+    `;
+    const data = rows[0] as { to_path?: string; status_code?: number } | undefined;
     if (!data?.to_path) return null;
     const location = data.to_path.startsWith("http")
       ? data.to_path
@@ -130,13 +126,19 @@ function rewriteRequestUrl(request: Request, newPathname: string): Request {
   return new Request(url.toString(), request);
 }
 
-function mapLocationHeader(response: Response, base: string): Response {
+function normalizePath(pathname: string): string {
+  const p = pathname.replace(/\/+$/, "") || "/";
+  return p;
+}
+
+/** Map Location headers from internal routes to public /admin URLs. */
+function mapLocationHeaderToPublic(response: Response): Response {
   const loc = response.headers.get("location");
   if (!loc) return response;
   try {
     const abs = new URL(loc, "http://local.invalid");
     if (abs.pathname.startsWith(INTERNAL_ADMIN_PREFIX)) {
-      const mapped = rewriteInternalToSecret(abs.pathname, base) + abs.search + abs.hash;
+      const mapped = rewriteInternalToPublic(abs.pathname) + abs.search + abs.hash;
       const headers = new Headers(response.headers);
       headers.set("location", mapped);
       return new Response(response.body, {
@@ -151,9 +153,68 @@ function mapLocationHeader(response: Response, base: string): Response {
   return response;
 }
 
+/**
+ * Follow public↔internal admin redirects on the server so the browser never sees a
+ * 307 back to the same /admin URL (that pattern caused a redirect loop with secret paths).
+ */
+async function settleAdminResponse(
+  handler: ServerEntry,
+  response: Response,
+  request: Request,
+  env: unknown,
+  ctx: unknown,
+  originalPublicPathname: string,
+): Promise<Response> {
+  let currentRequest = request;
+  let current = response;
+  for (let hop = 0; hop < 4; hop++) {
+    if (current.status < 300 || current.status >= 400) {
+      return mapLocationHeaderToPublic(current);
+    }
+    const loc = current.headers.get("location");
+    if (!loc) return mapLocationHeaderToPublic(current);
+
+    let abs: URL;
+    try {
+      abs = new URL(loc, currentRequest.url);
+    } catch {
+      return mapLocationHeaderToPublic(current);
+    }
+
+    let nextInternal = abs.pathname;
+    if (isPublicAdminRequest(nextInternal)) {
+      nextInternal = rewritePublicToInternal(nextInternal);
+    } else if (!nextInternal.startsWith(INTERNAL_ADMIN_PREFIX)) {
+      return mapLocationHeaderToPublic(current);
+    }
+
+    const mappedPublic = rewriteInternalToPublic(nextInternal);
+    // Browser would loop if we emitted this Location for the URL it already asked for.
+    if (normalizePath(mappedPublic) === normalizePath(originalPublicPathname)) {
+      const nextUrl = new URL(currentRequest.url);
+      nextUrl.pathname = nextInternal;
+      nextUrl.search = abs.search;
+      nextUrl.hash = abs.hash;
+      currentRequest = new Request(nextUrl.toString(), {
+        method: "GET",
+        headers: currentRequest.headers,
+      });
+      current = await handler.fetch(currentRequest, env, ctx);
+      current = await normalizeCatastrophicSsrResponse(current);
+      continue;
+    }
+
+    return mapLocationHeaderToPublic(current);
+  }
+  console.error("admin redirect settle exceeded hop limit", originalPublicPathname);
+  return new Response(renderErrorPage(500), {
+    status: 500,
+    headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
+  });
+}
+
 function bootFailureCode(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
-  if (/ADMIN_BASE_PATH/i.test(message)) return "missing_or_invalid_ADMIN_BASE_PATH";
   if (/UPSTASH/i.test(message)) return "incomplete_UPSTASH_config";
   return "boot_error";
 }
@@ -164,8 +225,6 @@ export default {
       const url = new URL(request.url);
       const pathname = url.pathname;
 
-      // Deploy/health probe: only hard-fail on fatal boot gates (e.g. incomplete Redis).
-      // Missing ADMIN_BASE_PATH is reported by /api/health JSON, not as a site outage.
       if (pathname === "/api/health" || pathname === "/api/health/") {
         try {
           ensureBootEnv();
@@ -184,37 +243,47 @@ export default {
 
       ensureBootEnv();
 
-      // Direct probes and raw internal path → identical 404
+      // Raw internal path + classic CMS probes → identical 404
       if (isProbeAdminPath(pathname)) {
         return withSecurityHeaders(plain404());
       }
 
-      // Soft-resolve: public site works without ADMIN_BASE_PATH; admin console stays dark.
-      const base = tryGetAdminBasePath();
+      // Legacy secret ADMIN_BASE_PATH bookmarks → permanent /admin
+      const legacyBase = tryGetAdminBasePath();
+      if (legacyBase && isSecretAdminRequest(pathname, legacyBase)) {
+        const dest = rewriteSecretToPublic(pathname, legacyBase) + url.search + url.hash;
+        return withSecurityHeaders(Response.redirect(new URL(dest, url.origin), 301));
+      }
+
       let effectiveRequest = request;
       let isAdminTraffic = false;
 
-      if (base && isSecretAdminRequest(pathname, base)) {
+      // Conventional public admin entry
+      if (isPublicAdminRequest(pathname)) {
         isAdminTraffic = true;
-        const internalPath = rewriteSecretToInternal(pathname, base);
-        effectiveRequest = rewriteRequestUrl(request, internalPath);
+        effectiveRequest = rewriteRequestUrl(request, rewritePublicToInternal(pathname));
       }
 
       const redirected = await tryRedirect(effectiveRequest);
       if (redirected) {
-        return withSecurityHeaders(base ? mapLocationHeader(redirected, base) : redirected);
+        return withSecurityHeaders(mapLocationHeaderToPublic(redirected));
       }
 
       const handler = await getServerEntry();
       let response = await handler.fetch(effectiveRequest, env, ctx);
       response = await normalizeCatastrophicSsrResponse(response);
-      if (base) {
-        response = mapLocationHeader(response, base);
-      }
-
       if (isAdminTraffic) {
+        response = await settleAdminResponse(
+          handler,
+          response,
+          effectiveRequest,
+          env,
+          ctx,
+          pathname,
+        );
         return withAdminSecurityHeaders(response);
       }
+      response = mapLocationHeaderToPublic(response);
       return withSecurityHeaders(response);
     } catch (error) {
       console.error(error);

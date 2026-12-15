@@ -1,14 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Pencil, Trash2, Plus, X } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { ImageUploader } from "@/components/admin/ImageUploader";
 import { slugify, parseLines } from "@/lib/admin-utils";
 import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
 import { useConfirmDanger } from "@/components/admin/ConfirmDanger";
 import { useAdminSaveHotkey } from "@/hooks/use-admin-save-hotkey";
 import { useUnsavedWarning } from "@/hooks/use-unsaved-warning";
+import { getSql } from "@/lib/db";
+import { getSessionFromRequest } from "@/lib/session";
+import { isAdminRole } from "@/lib/roles";
 
 export const Route = createFileRoute("/internal-admin/blog")({
   component: AdminBlog,
@@ -28,6 +31,83 @@ interface Row {
   published_at: string | null;
 }
 
+type BlogPayload = {
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  category: string;
+  author: string;
+  image: string | null;
+  body: string[];
+  reading_minutes: number;
+  published: boolean;
+  published_at: string;
+};
+
+async function assertAdmin() {
+  const session = await getSessionFromRequest();
+  if (!session || !isAdminRole(session.role)) throw new Error("Unauthorized");
+  return session;
+}
+
+const listBlogPosts = createServerFn({ method: "GET" }).handler(async () => {
+  await assertAdmin();
+  const sql = getSql();
+  const rows = await sql`
+    select id, slug, title, excerpt, category, author, image, body,
+           reading_minutes, published, published_at
+    from blog_posts
+    order by published_at desc nulls last
+  `;
+  return rows as Row[];
+});
+
+const deleteBlogPost = createServerFn({ method: "POST" })
+  .validator((data: { id: string }) => data)
+  .handler(async ({ data }) => {
+    await assertAdmin();
+    const sql = getSql();
+    await sql`delete from blog_posts where id = ${data.id}::uuid`;
+    return { ok: true as const };
+  });
+
+const saveBlogPost = createServerFn({ method: "POST" })
+  .validator((data: { id?: string; payload: BlogPayload }) => data)
+  .handler(async ({ data }) => {
+    await assertAdmin();
+    const sql = getSql();
+    const p = data.payload;
+    if (data.id) {
+      await sql`
+        update blog_posts set
+          slug = ${p.slug},
+          title = ${p.title},
+          excerpt = ${p.excerpt},
+          category = ${p.category},
+          author = ${p.author},
+          image = ${p.image},
+          body = ${p.body},
+          reading_minutes = ${p.reading_minutes},
+          published = ${p.published},
+          published_at = ${p.published_at}::timestamptz,
+          updated_at = now()
+        where id = ${data.id}::uuid
+      `;
+      return { id: data.id };
+    }
+    const rows = await sql`
+      insert into blog_posts (
+        slug, title, excerpt, category, author, image, body,
+        reading_minutes, published, published_at
+      ) values (
+        ${p.slug}, ${p.title}, ${p.excerpt}, ${p.category}, ${p.author}, ${p.image},
+        ${p.body}, ${p.reading_minutes}, ${p.published}, ${p.published_at}::timestamptz
+      )
+      returning id
+    `;
+    return { id: String(rows[0].id) };
+  });
+
 const empty = (): Partial<Row> => ({
   slug: "", title: "", excerpt: "", category: "Editorial",
   author: "FutureBridge Editors", image: "", body: [],
@@ -42,9 +122,15 @@ function AdminBlog() {
 
   async function load() {
     setLoading(true);
-    const { data } = await supabase.from("blog_posts").select("*").order("published_at", { ascending: false });
-    setRows((data as Row[]) ?? []);
-    setLoading(false);
+    try {
+      const data = await listBlogPosts();
+      setRows(data ?? []);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to load posts.");
+      setRows([]);
+    } finally {
+      setLoading(false);
+    }
   }
   useEffect(() => { load(); }, []);
 
@@ -54,10 +140,13 @@ function AdminBlog() {
       description: "This cannot be undone.",
     });
     if (!ok) return;
-    const { error } = await supabase.from("blog_posts").delete().eq("id", id);
-    if (error) return toast.error(error.message);
-    toast.success("Deleted.");
-    load();
+    try {
+      await deleteBlogPost({ data: { id } });
+      toast.success("Deleted.");
+      load();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Delete failed.");
+    }
   }
 
   return (
@@ -127,7 +216,7 @@ function BlogEditor({ value, onClose, onSaved }: { value: Partial<Row>; onClose:
       return false;
     }
     setBusy(true);
-    const payload: any = {
+    const payload: BlogPayload = {
       slug: current.slug || slugify(current.title!),
       title: current.title!,
       excerpt: current.excerpt || null,
@@ -140,10 +229,7 @@ function BlogEditor({ value, onClose, onSaved }: { value: Partial<Row>; onClose:
       published_at: current.published_at ?? new Date().toISOString(),
     };
     try {
-      const res = isNew
-        ? await supabase.from("blog_posts").insert(payload)
-        : await supabase.from("blog_posts").update(payload).eq("id", current.id!);
-      if (res.error) throw res.error;
+      await saveBlogPost({ data: { id: isNew ? undefined : current.id, payload } });
       toast.success("Saved.");
       setDirty(false);
       if (opts?.close !== false) onSaved();

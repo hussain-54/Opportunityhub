@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { SiteLayout } from "@/components/site/SiteLayout";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/use-auth";
 import { pageTitle } from "@/lib/brand";
 import { fetchAdminBasePath } from "@/lib/admin-base-fn";
@@ -22,7 +21,7 @@ export const Route = createFileRoute("/internal-admin/change-password")({
 
 function AdminChangePasswordPage() {
   const { adminBase } = Route.useLoaderData() as { adminBase: string };
-  const { session, isAdmin, loading, user } = useAuth();
+  const { session, isAdmin, loading, user, refresh } = useAuth();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -45,15 +44,11 @@ function AdminChangePasswordPage() {
     e.preventDefault();
     setBusy(true);
     try {
-      const { data: sess } = await supabase.auth.getSession();
-      const token = sess.session?.access_token;
-      if (!token) throw new Error("Session expired. Sign in again.");
-
       const res = await fetch("/api/admin/change-password", {
         method: "POST",
+        credentials: "include",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ currentPassword, newPassword, confirmPassword }),
       });
@@ -62,8 +57,7 @@ function AdminChangePasswordPage() {
         throw new Error(body.error || "Password change failed.");
       }
 
-      // Refresh session so app_metadata.must_change_password clears client-side
-      await supabase.auth.refreshSession();
+      await refresh();
       toast.success("Password updated. Continue to MFA if prompted.");
       window.location.assign(publicAdminHref(adminBase));
     } catch (err: unknown) {

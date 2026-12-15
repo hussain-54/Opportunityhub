@@ -24,9 +24,10 @@ test.describe("FutureBridge smoke", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   });
 
-  test("legacy /admin is not found", async ({ page }) => {
-    const res = await page.goto("/admin");
-    expect(res?.status()).toBe(404);
+  test("/admin/login is the staff console entry", async ({ page }) => {
+    const res = await page.goto("/admin/login");
+    expect(res?.status()).toBeLessThan(500);
+    await expect(page.getByRole("heading", { name: /Admin sign in/i })).toBeVisible();
   });
 
   test("legacy /auth redirects to account login", async ({ page }) => {

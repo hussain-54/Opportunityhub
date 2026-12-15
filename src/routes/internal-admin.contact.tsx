@@ -1,7 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { getSql } from "@/lib/db";
+import { getSessionFromRequest } from "@/lib/session";
+import { isAdminRole } from "@/lib/roles";
 
 export const Route = createFileRoute("/internal-admin/contact")({
   component: AdminContact,
@@ -17,19 +20,51 @@ type Row = {
   created_at: string;
 };
 
+async function assertAdmin() {
+  const session = await getSessionFromRequest();
+  if (!session || !isAdminRole(session.role)) throw new Error("Unauthorized");
+  return session;
+}
+
+const listContactMessages = createServerFn({ method: "GET" }).handler(async () => {
+  await assertAdmin();
+  const sql = getSql();
+  const rows = await sql`
+    select id, name, email, subject, message, status, created_at
+    from contact_messages
+    order by created_at desc
+  `;
+  return rows as Row[];
+});
+
+const updateContactStatus = createServerFn({ method: "POST" })
+  .validator((data: { id: string; status: string }) => data)
+  .handler(async ({ data }) => {
+    await assertAdmin();
+    const sql = getSql();
+    await sql`
+      update contact_messages
+      set status = ${data.status}
+      where id = ${data.id}::uuid
+    `;
+    return { ok: true as const };
+  });
+
 function AdminContact() {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
 
   async function load() {
     setLoading(true);
-    const { data, error } = await supabase
-      .from("contact_messages")
-      .select("*")
-      .order("created_at", { ascending: false });
-    if (error) toast.error(error.message);
-    setRows((data as Row[]) ?? []);
-    setLoading(false);
+    try {
+      const data = await listContactMessages();
+      setRows(data ?? []);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to load messages.");
+      setRows([]);
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => {
@@ -37,10 +72,13 @@ function AdminContact() {
   }, []);
 
   async function setStatus(id: string, status: string) {
-    const { error } = await supabase.from("contact_messages").update({ status }).eq("id", id);
-    if (error) return toast.error(error.message);
-    toast.success("Updated.");
-    load();
+    try {
+      await updateContactStatus({ data: { id, status } });
+      toast.success("Updated.");
+      load();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Update failed.");
+    }
   }
 
   return (

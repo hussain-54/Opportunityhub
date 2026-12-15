@@ -1,7 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { getSql } from "@/lib/db";
+import { getSessionFromRequest } from "@/lib/session";
+import { isAdminRole } from "@/lib/roles";
 
 export const Route = createFileRoute("/internal-admin/analytics")({
   component: AdminAnalytics,
@@ -17,6 +20,58 @@ type EventRow = {
 
 type DayBucket = { day: string; views: number; apply_clicks: number };
 
+async function assertAdmin() {
+  const session = await getSessionFromRequest();
+  if (!session || !isAdminRole(session.role)) throw new Error("Unauthorized");
+  return session;
+}
+
+const loadAnalytics = createServerFn({ method: "GET" }).handler(async () => {
+  await assertAdmin();
+  const sql = getSql();
+  const since = new Date();
+  since.setDate(since.getDate() - 30);
+  const sinceIso = since.toISOString();
+
+  const events = (await sql`
+    select id, type, entity, entity_id, created_at
+    from events
+    where created_at >= ${sinceIso}::timestamptz
+    order by created_at asc
+    limit 5000
+  `) as EventRow[];
+
+  const viewCounts = new Map<string, number>();
+  for (const e of events) {
+    if (e.type !== "view" || !e.entity_id) continue;
+    viewCounts.set(e.entity_id, (viewCounts.get(e.entity_id) ?? 0) + 1);
+  }
+  const top = [...viewCounts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8)
+    .map(([id, count]) => ({ id, count }));
+
+  let topViews: Array<{ id: string; count: number; title?: string; slug?: string }> = top;
+  if (top.length) {
+    const ids = top.map((t) => t.id);
+    const ops = await sql`
+      select id, title, slug
+      from opportunities
+      where id = any(${ids}::uuid[])
+    `;
+    const byId = new Map(
+      (ops as Array<{ id: string; title: string; slug: string }>).map((o) => [o.id, o]),
+    );
+    topViews = top.map((t) => ({
+      ...t,
+      title: byId.get(t.id)?.title,
+      slug: byId.get(t.id)?.slug,
+    }));
+  }
+
+  return { events, topViews };
+});
+
 function AdminAnalytics() {
   const [rows, setRows] = useState<EventRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -25,54 +80,15 @@ function AdminAnalytics() {
   );
 
   useEffect(() => {
-    const since = new Date();
-    since.setDate(since.getDate() - 30);
-    const sinceIso = since.toISOString();
-
-    supabase
-      .from("events")
-      .select("id,type,entity,entity_id,created_at")
-      .gte("created_at", sinceIso)
-      .order("created_at", { ascending: true })
-      .limit(5000)
-      .then(async ({ data, error }) => {
-        if (error) {
-          toast.error(error.message);
-          setLoading(false);
-          return;
-        }
-        const events = (data as EventRow[]) ?? [];
+    loadAnalytics()
+      .then(({ events, topViews: top }) => {
         setRows(events);
-
-        const viewCounts = new Map<string, number>();
-        for (const e of events) {
-          if (e.type !== "view" || !e.entity_id) continue;
-          viewCounts.set(e.entity_id, (viewCounts.get(e.entity_id) ?? 0) + 1);
-        }
-        const top = [...viewCounts.entries()]
-          .sort((a, b) => b[1] - a[1])
-          .slice(0, 8)
-          .map(([id, count]) => ({ id, count }));
-
-        if (top.length) {
-          const { data: ops } = await supabase
-            .from("opportunities")
-            .select("id,title,slug")
-            .in(
-              "id",
-              top.map((t) => t.id),
-            );
-          const byId = new Map((ops ?? []).map((o) => [o.id, o]));
-          setTopViews(
-            top.map((t) => ({
-              ...t,
-              title: byId.get(t.id)?.title,
-              slug: byId.get(t.id)?.slug,
-            })),
-          );
-        }
-        setLoading(false);
-      });
+        setTopViews(top);
+      })
+      .catch((err: unknown) => {
+        toast.error(err instanceof Error ? err.message : "Failed to load analytics.");
+      })
+      .finally(() => setLoading(false));
   }, []);
 
   const chart: DayBucket[] = useMemo(() => {

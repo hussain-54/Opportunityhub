@@ -1,15 +1,14 @@
 import { z } from "zod/v3";
-import {
-  AdminBasePathSchema,
-  isBuildTime,
-  tryGetAdminBasePath,
-} from "@/lib/admin-path";
+import { AdminBasePathSchema, isBuildTime } from "@/lib/admin-path";
 
 const ServerEnvSchema = z.object({
-  SUPABASE_URL: z.string().url().optional(),
-  NEXT_PUBLIC_SUPABASE_URL: z.string().url().optional(),
-  VITE_SUPABASE_URL: z.string().url().optional(),
-  SUPABASE_SERVICE_ROLE_KEY: z.string().min(20).optional(),
+  DATABASE_URL: z.string().min(1).optional(),
+  BETTER_AUTH_SECRET: z.string().min(32).optional(),
+  BETTER_AUTH_URL: z.string().url().optional(),
+  R2_ACCOUNT_ID: z.string().optional(),
+  R2_ACCESS_KEY_ID: z.string().optional(),
+  R2_SECRET_ACCESS_KEY: z.string().optional(),
+  R2_BUCKET: z.string().optional(),
   CRON_SECRET: z.string().min(16).optional(),
   CRON_SECRET_PREVIOUS: z.string().min(16).optional(),
   ADMIN_BASE_PATH: AdminBasePathSchema.optional(),
@@ -38,22 +37,19 @@ export function getServerEnv(): ServerEnv {
   return cached;
 }
 
-/**
- * Call at boot / build in production (Phase A: admin path; Phase B adds Redis).
- * Missing ADMIN_BASE_PATH disables admin console only — it does not abort public SSR.
- */
+/** Production boot checks (does not abort public SSR for missing optional keys). */
 export function assertProductionSecurityEnv(opts?: { requireRedis?: boolean }) {
   if (isBuildTime()) return;
   if (process.env.NODE_ENV !== "production") return;
 
-  if (!tryGetAdminBasePath()) {
-    console.error(
-      "[security] ADMIN_BASE_PATH missing or invalid — private admin console disabled; public site continues.",
-    );
+  if (!process.env.DATABASE_URL) {
+    console.error("[security] DATABASE_URL missing — database features will fail.");
+  }
+  if (!(process.env.BETTER_AUTH_SECRET || "").trim()) {
+    console.error("[security] BETTER_AUTH_SECRET missing — auth will fail.");
   }
 
   const env = getServerEnv();
-  // Phase B sets requireRedis: true (production hard dependency)
   if (opts?.requireRedis) {
     if (!env.UPSTASH_REDIS_REST_URL || !env.UPSTASH_REDIS_REST_TOKEN) {
       throw new Error(
@@ -63,7 +59,6 @@ export function assertProductionSecurityEnv(opts?: { requireRedis?: boolean }) {
   }
 }
 
-/** Dev-friendly: validate admin path when set; allow missing outside production. */
 export function assertDevAdminPathIfSet() {
   const raw = process.env.ADMIN_BASE_PATH;
   if (!raw?.trim()) return;

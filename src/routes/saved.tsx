@@ -5,7 +5,8 @@ import { OpportunityCard } from "@/components/site/OpportunityCard";
 import { listCategories, listOpportunities, buildCategoryMap } from "@/lib/content";
 import type { Category, Opportunity } from "@/data/opportunities";
 import { useAuth } from "@/lib/use-auth";
-import { fetchCloudSavedSlugs, getLocalSavedSlugs } from "@/lib/bookmarks";
+import { getLocalSavedSlugs } from "@/lib/bookmarks";
+import { fetchCloudSavedSlugs } from "@/lib/public-actions";
 import { pageTitle } from "@/lib/brand";
 import { absoluteUrl } from "@/lib/site-url";
 
@@ -48,7 +49,7 @@ function SavedPage() {
       const local = getLocalSavedSlugs();
       if (user?.id) {
         try {
-          const cloud = await fetchCloudSavedSlugs(user.id);
+          const cloud = await fetchCloudSavedSlugs();
           if (!cancelled) setSlugs([...new Set([...local, ...cloud])]);
           return;
         } catch {

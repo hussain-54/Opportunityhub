@@ -1,7 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { getSql } from "@/lib/db";
+import { getSessionFromRequest } from "@/lib/session";
+import { isAdminRole } from "@/lib/roles";
 
 export const Route = createFileRoute("/internal-admin/audit")({
   component: AdminAudit,
@@ -14,24 +17,45 @@ type Row = {
   entity_id: string | null;
   actor_id: string | null;
   created_at: string;
-  diff: unknown;
 };
+
+async function assertAdmin() {
+  const session = await getSessionFromRequest();
+  if (!session || !isAdminRole(session.role)) throw new Error("Unauthorized");
+  return session;
+}
+
+const listAuditLogs = createServerFn({ method: "GET" }).handler(async () => {
+  await assertAdmin();
+  const sql = getSql();
+  const rows = await sql`
+    select id, action, entity, entity_id, actor_id, created_at
+    from audit_logs
+    order by created_at desc
+    limit 100
+  `;
+  return rows.map((r) => ({
+    id: String(r.id),
+    action: String(r.action),
+    entity: String(r.entity),
+    entity_id: r.entity_id == null ? null : String(r.entity_id),
+    actor_id: r.actor_id == null ? null : String(r.actor_id),
+    created_at: String(r.created_at),
+  })) satisfies Row[];
+});
 
 function AdminAudit() {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    supabase
-      .from("audit_logs")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(100)
-      .then(({ data, error }) => {
-        if (error) toast.error(error.message);
-        setRows((data as Row[]) ?? []);
-        setLoading(false);
-      });
+    listAuditLogs()
+      .then((data) => setRows(data ?? []))
+      .catch((err: unknown) => {
+        toast.error(err instanceof Error ? err.message : "Failed to load audit log.");
+        setRows([]);
+      })
+      .finally(() => setLoading(false));
   }, []);
 
   return (

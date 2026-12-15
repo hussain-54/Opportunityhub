@@ -1,5 +1,15 @@
 import { z } from "zod/v3";
 
+/**
+ * Conventional public admin URL prefix (browser-visible).
+ * File routes remain under INTERNAL_ADMIN_PREFIX; server + client rewrite map between them.
+ */
+export const PUBLIC_ADMIN_PREFIX = "/admin";
+export const PUBLIC_ADMIN_SEGMENT = "admin";
+
+/** TanStack file-route prefix (never exposed as a working public URL). */
+export const INTERNAL_ADMIN_PREFIX = "/internal-admin";
+
 const DENYLIST = new Set([
   "admin",
   "login",
@@ -20,8 +30,7 @@ const DENYLIST = new Set([
   "assets",
 ]);
 
-export const INTERNAL_ADMIN_PREFIX = "/internal-admin";
-
+/** Legacy optional secret segment (migration redirects only; not required for /admin). */
 export const AdminBasePathSchema = z
   .string()
   .min(12, "ADMIN_BASE_PATH must be at least 12 characters")
@@ -38,7 +47,7 @@ export function validateAdminBasePath(raw: string | undefined | null): string {
   return parsed.data;
 }
 
-/** Server-only: read and validate ADMIN_BASE_PATH. */
+/** Server-only: read and validate legacy ADMIN_BASE_PATH (optional). */
 export function getAdminBasePath(): string {
   return validateAdminBasePath(process.env.ADMIN_BASE_PATH);
 }
@@ -51,19 +60,16 @@ export function tryGetAdminBasePath(): string | null {
   }
 }
 
-/** Dev / build-time fallback when ADMIN_BASE_PATH is unset (never for live prod traffic). */
+/** @deprecated Dev-only legacy fallback; conventional /admin does not need this. */
 export const DEV_ADMIN_BASE_PATH = "fbdevconsole01x";
 
 /** True while Vite/Nitro is bundling (Vercel build sets NODE_ENV=production). */
 export function isBuildTime(): boolean {
-  // Explicit build lifecycle — reliable during `npm run build` / `vite build`.
   if (process.env.npm_lifecycle_event === "build") return true;
   if (process.env.VITE_COMMAND === "build") return true;
   const argv = process.argv.join(" ");
   if (/\bvite\b/.test(argv) && /\bbuild\b/.test(argv)) return true;
 
-  // NITRO_BUILD can leak into Vercel serverless env. Only trust it when we are
-  // clearly NOT serving traffic (no VERCEL_URL).
   if (process.env.NITRO_BUILD === "1" || process.env.NITRO_BUILD === "true") {
     if (process.env.VERCEL === "1" && process.env.VERCEL_URL) return false;
     return true;
@@ -71,31 +77,28 @@ export function isBuildTime(): boolean {
   return false;
 }
 
+/** @deprecated Prefer PUBLIC_ADMIN_SEGMENT; kept for legacy callers. */
 export function resolveAdminBasePath(): string {
-  const fromEnv = tryGetAdminBasePath();
-  if (fromEnv) return fromEnv;
-  // Allow bundling/prerender without failing the Vercel build when env is missing yet
-  if (process.env.NODE_ENV !== "production" || isBuildTime()) {
-    return DEV_ADMIN_BASE_PATH;
-  }
-  return getAdminBasePath();
+  return PUBLIC_ADMIN_SEGMENT;
 }
 
-/** Build a public admin URL path (leading slash, no trailing slash except root). */
+/** Build a public admin URL path under /admin. */
 export function adminPath(...segments: string[]): string {
-  const base = getAdminBasePath();
   const rest = segments
     .flatMap((s) => String(s).split("/"))
     .map((s) => s.trim())
     .filter(Boolean)
     .join("/");
-  return rest ? `/${base}/${rest}` : `/${base}`;
+  return rest ? `${PUBLIC_ADMIN_PREFIX}/${rest}` : PUBLIC_ADMIN_PREFIX;
 }
 
+/**
+ * Probe / honeypot paths that must never serve the console.
+ * /admin is the real public entry and is NOT a probe.
+ */
 export function isProbeAdminPath(pathname: string): boolean {
   const p = pathname.replace(/\/+$/, "") || "/";
   const probes = [
-    "/admin",
     "/internal-admin",
     "/wp-admin",
     "/administrator",
@@ -104,12 +107,39 @@ export function isProbeAdminPath(pathname: string): boolean {
   return probes.some((probe) => p === probe || p.startsWith(`${probe}/`));
 }
 
+export function isPublicAdminRequest(pathname: string): boolean {
+  const p = pathname.replace(/\/+$/, "") || "/";
+  return p === PUBLIC_ADMIN_PREFIX || p.startsWith(`${PUBLIC_ADMIN_PREFIX}/`);
+}
+
 export function isSecretAdminRequest(pathname: string, base: string): boolean {
   const p = pathname.replace(/\/+$/, "") || "/";
   return p === `/${base}` || p.startsWith(`/${base}/`);
 }
 
-/** Map public secret path → internal route path. */
+/** Map public /admin → internal /internal-admin route path. */
+export function rewritePublicToInternal(pathname: string): string {
+  if (pathname === PUBLIC_ADMIN_PREFIX || pathname === `${PUBLIC_ADMIN_PREFIX}/`) {
+    return INTERNAL_ADMIN_PREFIX;
+  }
+  if (pathname.startsWith(`${PUBLIC_ADMIN_PREFIX}/`)) {
+    return INTERNAL_ADMIN_PREFIX + pathname.slice(PUBLIC_ADMIN_PREFIX.length);
+  }
+  return pathname;
+}
+
+/** Map internal /internal-admin → public /admin path. */
+export function rewriteInternalToPublic(pathname: string): string {
+  if (pathname === INTERNAL_ADMIN_PREFIX || pathname === `${INTERNAL_ADMIN_PREFIX}/`) {
+    return PUBLIC_ADMIN_PREFIX;
+  }
+  if (pathname.startsWith(`${INTERNAL_ADMIN_PREFIX}/`)) {
+    return PUBLIC_ADMIN_PREFIX + pathname.slice(INTERNAL_ADMIN_PREFIX.length);
+  }
+  return pathname;
+}
+
+/** Legacy: map secret path → internal route path. */
 export function rewriteSecretToInternal(pathname: string, base: string): string {
   const prefix = `/${base}`;
   if (pathname === prefix || pathname === `${prefix}/`) return INTERNAL_ADMIN_PREFIX;
@@ -119,7 +149,7 @@ export function rewriteSecretToInternal(pathname: string, base: string): string 
   return pathname;
 }
 
-/** Map internal path → public secret path (for Location headers / links). */
+/** Legacy: map internal path → secret path (migration Location mapping only). */
 export function rewriteInternalToSecret(pathname: string, base: string): string {
   if (pathname === INTERNAL_ADMIN_PREFIX || pathname === `${INTERNAL_ADMIN_PREFIX}/`) {
     return `/${base}`;
@@ -130,43 +160,15 @@ export function rewriteInternalToSecret(pathname: string, base: string): string 
   return pathname;
 }
 
-/**
- * SSR-only marker so the client router can rewrite `/${ADMIN_BASE_PATH}` ↔
- * `/internal-admin` without baking the secret into the JS bundle.
- * Present only on successful admin SSR responses.
- */
-export const ADMIN_BASE_META_NAME = "fb-app-base";
-
-/** Read validated admin base from the SSR meta tag (browser only). */
-export function readAdminBaseFromDocument(
-  doc: Pick<Document, "querySelector"> | null | undefined =
-    typeof document !== "undefined" ? document : undefined,
-): string | null {
-  if (!doc) return null;
-  const raw = doc
-    .querySelector(`meta[name="${ADMIN_BASE_META_NAME}"]`)
-    ?.getAttribute("content")
-    ?.trim();
-  if (!raw) return null;
-  const parsed = AdminBasePathSchema.safeParse(raw);
-  return parsed.success ? parsed.data : null;
+/** Map a legacy secret URL onto the conventional /admin URL. */
+export function rewriteSecretToPublic(pathname: string, base: string): string {
+  return rewriteInternalToPublic(rewriteSecretToInternal(pathname, base));
 }
 
 /**
- * Base used by TanStack Router `rewrite` input/output.
- * Server: env. Client: SSR meta (never a VITE_* leak).
- */
-export function resolveRouterAdminBase(): string | null {
-  return tryGetAdminBasePath() ?? readAdminBaseFromDocument();
-}
-
-/**
- * Soft check for operators/tests. Does not throw — public SSR must not depend on this.
- * Returns whether a valid ADMIN_BASE_PATH is configured.
+ * Soft check — conventional /admin no longer depends on ADMIN_BASE_PATH.
+ * Always true for production boot of the public console entry.
  */
 export function assertAdminPathEnvForProduction(): boolean {
-  if (process.env.NODE_ENV !== "production") return true;
-  // Vercel/Vite set NODE_ENV=production during bundling; do not fail the build.
-  if (isBuildTime()) return true;
-  return tryGetAdminBasePath() !== null;
+  return true;
 }

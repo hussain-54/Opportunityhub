@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { getSql } from "@/lib/db";
 
 export async function trackEvent(input: {
   type: string;
@@ -8,13 +8,18 @@ export async function trackEvent(input: {
   meta?: Record<string, unknown> | null;
 }) {
   try {
-    await supabase.from("events").insert({
-      type: input.type,
-      entity: input.entity ?? null,
-      entity_id: input.entityId ?? null,
-      query: input.query ?? null,
-      meta: (input.meta as never) ?? null,
-    });
+    const sql = getSql();
+    const metaJson = input.meta == null ? null : JSON.stringify(input.meta);
+    await sql`
+      insert into events (type, entity, entity_id, query, meta)
+      values (
+        ${input.type},
+        ${input.entity ?? null},
+        ${input.entityId ?? null},
+        ${input.query ?? null},
+        ${metaJson}::jsonb
+      )
+    `;
   } catch {
     // analytics must never break UX
   }

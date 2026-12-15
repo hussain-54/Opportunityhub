@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Pencil, Trash2, Plus } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { getSql } from "@/lib/db";
 import { slugify } from "@/lib/admin-utils";
 import { AdminModal, AdminSelect, AdminText } from "@/components/admin/AdminFields";
 import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
@@ -22,6 +23,81 @@ type Row = {
 };
 type RegionOpt = { id: string; name: string };
 
+const listCountriesPage = createServerFn({ method: "GET" }).handler(async () => {
+  const sql = getSql();
+  const [countryRows, regionRows] = await Promise.all([
+    sql`
+      select
+        c.id,
+        c.name,
+        c.slug,
+        c.iso2,
+        c.region_id,
+        r.name as region_name
+      from countries c
+      left join regions r on r.id = c.region_id
+      order by c.name asc
+    `,
+    sql`
+      select id, name
+      from regions
+      order by sort_order asc
+    `,
+  ]);
+  const rows: Row[] = countryRows.map((r) => ({
+    id: String(r.id),
+    name: String(r.name),
+    slug: String(r.slug),
+    iso2: String(r.iso2),
+    region_id: r.region_id == null ? null : String(r.region_id),
+    regions: r.region_name == null ? null : { name: String(r.region_name) },
+  }));
+  const regions: RegionOpt[] = regionRows.map((r) => ({
+    id: String(r.id),
+    name: String(r.name),
+  }));
+  return { rows, regions };
+});
+
+const deleteCountry = createServerFn({ method: "POST" })
+  .validator((data: { id: string }) => data)
+  .handler(async ({ data }) => {
+    const sql = getSql();
+    await sql`delete from countries where id = ${data.id}`;
+    return { ok: true as const };
+  });
+
+const upsertCountry = createServerFn({ method: "POST" })
+  .validator(
+    (data: {
+      id?: string;
+      name: string;
+      slug: string;
+      iso2: string;
+      region_id: string | null;
+    }) => data,
+  )
+  .handler(async ({ data }) => {
+    const sql = getSql();
+    if (data.id) {
+      await sql`
+        update countries
+        set
+          name = ${data.name},
+          slug = ${data.slug},
+          iso2 = ${data.iso2},
+          region_id = ${data.region_id}
+        where id = ${data.id}
+      `;
+    } else {
+      await sql`
+        insert into countries (name, slug, iso2, region_id)
+        values (${data.name}, ${data.slug}, ${data.iso2}, ${data.region_id})
+      `;
+    }
+    return { ok: true as const };
+  });
+
 function AdminCountries() {
   const confirmDanger = useConfirmDanger();
   const [rows, setRows] = useState<Row[]>([]);
@@ -31,13 +107,15 @@ function AdminCountries() {
 
   async function load() {
     setLoading(true);
-    const [{ data, error }, { data: regs }] = await Promise.all([
-      supabase.from("countries").select("*, regions(name)").order("name"),
-      supabase.from("regions").select("id,name").order("sort_order"),
-    ]);
-    if (error) toast.error(error.message);
-    setRows((data as Row[]) ?? []);
-    setRegions((regs as RegionOpt[]) ?? []);
+    try {
+      const data = await listCountriesPage();
+      setRows(data.rows);
+      setRegions(data.regions);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to load countries.");
+      setRows([]);
+      setRegions([]);
+    }
     setLoading(false);
   }
   useEffect(() => {
@@ -50,10 +128,13 @@ function AdminCountries() {
       description: "This cannot be undone.",
     });
     if (!ok) return;
-    const { error } = await supabase.from("countries").delete().eq("id", id);
-    if (error) return toast.error(error.message);
-    toast.success("Deleted.");
-    load();
+    try {
+      await deleteCountry({ data: { id } });
+      toast.success("Deleted.");
+      load();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Delete failed.");
+    }
   }
 
   return (
@@ -135,19 +216,23 @@ function CountryEditor({
     e.preventDefault();
     if (!v.name || !v.iso2) return toast.error("Name and ISO2 required.");
     setBusy(true);
-    const payload = {
-      name: v.name,
-      slug: v.slug || slugify(v.name),
-      iso2: v.iso2.toUpperCase().slice(0, 2),
-      region_id: v.region_id || null,
-    };
-    const { error } = isNew
-      ? await supabase.from("countries").insert(payload)
-      : await supabase.from("countries").update(payload).eq("id", v.id!);
-    setBusy(false);
-    if (error) return toast.error(error.message);
-    toast.success("Saved.");
-    onSaved();
+    try {
+      await upsertCountry({
+        data: {
+          id: v.id,
+          name: v.name,
+          slug: v.slug || slugify(v.name),
+          iso2: v.iso2.toUpperCase().slice(0, 2),
+          region_id: v.region_id || null,
+        },
+      });
+      toast.success("Saved.");
+      onSaved();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Save failed.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (

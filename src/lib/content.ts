@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { getSql } from "@/lib/db";
 import { resolveImage } from "./images";
 import type { Opportunity, Category, BlogPost, OpportunityFaq } from "@/data/opportunities";
 import { BRAND_EDITORS } from "@/lib/brand";
@@ -6,17 +6,23 @@ import { daysUntil } from "@/lib/format";
 import { isFullyFunded } from "@/lib/listing-display";
 import { listCountries, listRegions, type Country, type Region } from "@/lib/taxonomy";
 
-const OPPORTUNITY_SELECT = `
-  *,
-  countries:host_country_id(name, slug, iso2, region_id, regions(slug)),
-  organizations:organization_id(id, name, slug, logo_url),
-  opportunity_levels(degree_levels(slug, name))
-`;
+/** Server-only content queries via Neon. */
 
-const OPPORTUNITY_DETAIL_SELECT = `
-  ${OPPORTUNITY_SELECT},
-  opportunity_faqs(question, answer, sort_order)
-`;
+type OpportunityQueryOpts = {
+  published?: boolean;
+  category?: string;
+  featured?: boolean;
+  trending?: boolean;
+  limit?: number;
+  organizationId?: string;
+  slug?: string;
+  includeFaqs?: boolean;
+};
+
+function isMissingRelation(err: unknown): boolean {
+  const e = err as { code?: string; message?: string };
+  return e?.code === "42P01" || /relation .* does not exist/i.test(e?.message ?? "");
+}
 
 function mapOpportunity(r: any): Opportunity {
   const levels = Array.isArray(r.opportunity_levels)
@@ -113,44 +119,126 @@ function mapBlogPost(r: any): BlogPost {
   };
 }
 
-async function queryOpportunities(
-  select: string,
-  opts?: {
-    published?: boolean;
-    category?: string;
-    featured?: boolean;
-    trending?: boolean;
-    limit?: number;
-  },
-) {
-  let q = supabase.from("opportunities").select(select);
-  if (opts?.published !== false) q = q.eq("published", true);
-  if (opts?.category) q = q.eq("category_slug", opts.category);
-  if (opts?.featured) q = q.eq("featured", true);
-  if (opts?.trending) q = q.eq("trending", true);
-  q = q.order("published_at", { ascending: false });
-  if (opts?.limit) q = q.limit(opts.limit);
-  return q;
+async function queryOpportunities(opts?: OpportunityQueryOpts): Promise<any[]> {
+  const sql = getSql();
+  const publishedOnly = opts?.published !== false;
+  const category = opts?.category ?? null;
+  const featured = opts?.featured ? true : null;
+  const trending = opts?.trending ? true : null;
+  const organizationId = opts?.organizationId ?? null;
+  const slug = opts?.slug ?? null;
+  const includeFaqs = opts?.includeFaqs === true;
+  const limit = opts?.limit ?? null;
+
+  try {
+    const rows = await sql`
+      select
+        o.*,
+        case
+          when c.id is not null then json_build_object(
+            'name', c.name,
+            'slug', c.slug,
+            'iso2', c.iso2,
+            'region_id', c.region_id,
+            'regions', case
+              when r.id is not null then json_build_object('slug', r.slug)
+              else null
+            end
+          )
+          else null
+        end as countries,
+        case
+          when org.id is not null then json_build_object(
+            'id', org.id,
+            'name', org.name,
+            'slug', org.slug,
+            'logo_url', org.logo_url
+          )
+          else null
+        end as organizations,
+        coalesce(
+          (
+            select json_agg(
+              json_build_object(
+                'degree_levels', json_build_object('slug', dl.slug, 'name', dl.name)
+              )
+            )
+            from opportunity_levels ol
+            join degree_levels dl on dl.id = ol.level_id
+            where ol.opportunity_id = o.id
+          ),
+          '[]'::json
+        ) as opportunity_levels,
+        case
+          when ${includeFaqs} then coalesce(
+            (
+              select json_agg(
+                json_build_object(
+                  'question', f.question,
+                  'answer', f.answer,
+                  'sort_order', f.sort_order
+                )
+                order by f.sort_order
+              )
+              from opportunity_faqs f
+              where f.opportunity_id = o.id
+            ),
+            '[]'::json
+          )
+          else null
+        end as opportunity_faqs
+      from opportunities o
+      left join countries c on c.id = o.host_country_id
+      left join regions r on r.id = c.region_id
+      left join organizations org on org.id = o.organization_id
+      where (${publishedOnly} = false or o.published = true)
+        and (${category}::text is null or o.category_slug = ${category})
+        and (${featured}::boolean is null or o.featured = true)
+        and (${trending}::boolean is null or o.trending = true)
+        and (${organizationId}::uuid is null or o.organization_id = ${organizationId}::uuid)
+        and (${slug}::text is null or o.slug = ${slug})
+      order by o.published_at desc nulls last
+      limit coalesce(${limit}::int, 2147483647)
+    `;
+    return rows as any[];
+  } catch (err) {
+    // Fallback when Phase 2 joins are not available yet
+    const plain = await sql`
+      select *
+      from opportunities o
+      where (${publishedOnly} = false or o.published = true)
+        and (${category}::text is null or o.category_slug = ${category})
+        and (${featured}::boolean is null or o.featured = true)
+        and (${trending}::boolean is null or o.trending = true)
+        and (${organizationId}::uuid is null or o.organization_id = ${organizationId}::uuid)
+        and (${slug}::text is null or o.slug = ${slug})
+      order by o.published_at desc nulls last
+      limit coalesce(${limit}::int, 2147483647)
+    `;
+    return plain as any[];
+  }
 }
 
 export async function listCategories(): Promise<Category[]> {
-  const { data, error } = await supabase
-    .from("categories")
-    .select("*")
-    .order("sort_order", { ascending: true })
-    .order("label", { ascending: true });
-  if (error) throw error;
-  return (data ?? []).map(mapCategory);
+  const sql = getSql();
+  const rows = await sql`
+    select *
+    from categories
+    order by sort_order asc, label asc
+  `;
+  return (rows as any[]).map(mapCategory);
 }
 
 export async function getCategoryBySlug(slug: string): Promise<Category | null> {
-  const { data, error } = await supabase
-    .from("categories")
-    .select("*")
-    .eq("slug", slug)
-    .maybeSingle();
-  if (error) throw error;
-  return data ? mapCategory(data) : null;
+  const sql = getSql();
+  const rows = await sql`
+    select *
+    from categories
+    where slug = ${slug}
+    limit 1
+  `;
+  const row = (rows as any[])[0];
+  return row ? mapCategory(row) : null;
 }
 
 export async function listOpportunities(opts?: {
@@ -160,29 +248,22 @@ export async function listOpportunities(opts?: {
   trending?: boolean;
   limit?: number;
 }): Promise<Opportunity[]> {
-  const rich = await queryOpportunities(OPPORTUNITY_SELECT, opts);
-  if (!rich.error) return (rich.data ?? []).map(mapOpportunity);
-
-  // Fallback when Phase 2 joins are not available yet
-  const plain = await queryOpportunities("*", opts);
-  if (plain.error) throw plain.error;
-  return (plain.data ?? []).map(mapOpportunity);
+  const rows = await queryOpportunities(opts);
+  return rows.map(mapOpportunity);
 }
 
 export async function getOpportunityBySlug(
   slug: string,
   opts?: { published?: boolean },
 ): Promise<Opportunity | null> {
-  let rich = supabase.from("opportunities").select(OPPORTUNITY_DETAIL_SELECT).eq("slug", slug);
-  if (opts?.published !== false) rich = rich.eq("published", true);
-  const richResult = await rich.maybeSingle();
-  if (!richResult.error && richResult.data) return mapOpportunity(richResult.data);
-
-  let plain = supabase.from("opportunities").select("*").eq("slug", slug);
-  if (opts?.published !== false) plain = plain.eq("published", true);
-  const { data, error } = await plain.maybeSingle();
-  if (error) throw error;
-  return data ? mapOpportunity(data) : null;
+  const rows = await queryOpportunities({
+    slug,
+    published: opts?.published,
+    includeFaqs: true,
+    limit: 1,
+  });
+  const row = rows[0];
+  return row ? mapOpportunity(row) : null;
 }
 
 export async function listClosingSoon(limit = 8): Promise<Opportunity[]> {
@@ -233,24 +314,34 @@ export async function listOpportunitiesForCountry(countrySlug: string): Promise<
 }
 
 export async function listBlogPosts(opts?: { published?: boolean; limit?: number }): Promise<BlogPost[]> {
-  let q = supabase.from("blog_posts").select("*");
-  if (opts?.published !== false) q = q.eq("published", true);
-  q = q.order("published_at", { ascending: false });
-  if (opts?.limit) q = q.limit(opts.limit);
-  const { data, error } = await q;
-  if (error) throw error;
-  return (data ?? []).map(mapBlogPost);
+  const sql = getSql();
+  const publishedOnly = opts?.published !== false;
+  const limit = opts?.limit ?? null;
+  const rows = await sql`
+    select *
+    from blog_posts
+    where (${publishedOnly} = false or published = true)
+    order by published_at desc nulls last
+    limit coalesce(${limit}::int, 2147483647)
+  `;
+  return (rows as any[]).map(mapBlogPost);
 }
 
 export async function getBlogPostBySlug(
   slug: string,
   opts?: { published?: boolean },
 ): Promise<BlogPost | null> {
-  let q = supabase.from("blog_posts").select("*").eq("slug", slug);
-  if (opts?.published !== false) q = q.eq("published", true);
-  const { data, error } = await q.maybeSingle();
-  if (error) throw error;
-  return data ? mapBlogPost(data) : null;
+  const sql = getSql();
+  const publishedOnly = opts?.published !== false;
+  const rows = await sql`
+    select *
+    from blog_posts
+    where slug = ${slug}
+      and (${publishedOnly} = false or published = true)
+    limit 1
+  `;
+  const row = (rows as any[])[0];
+  return row ? mapBlogPost(row) : null;
 }
 
 export function buildCategoryMap(cats: Category[]): Record<string, Category> {
@@ -280,50 +371,53 @@ function mapOrganization(r: any): OrganizationPublic {
 }
 
 export async function getOrganizationBySlug(slug: string): Promise<OrganizationPublic | null> {
-  const { data, error } = await supabase
-    .from("organizations")
-    .select("*")
-    .eq("slug", slug)
-    .eq("is_active", true)
-    .maybeSingle();
-  if (error) {
-    if (error.code === "PGRST205") return null;
-    throw error;
+  const sql = getSql();
+  try {
+    const rows = await sql`
+      select *
+      from organizations
+      where slug = ${slug}
+        and is_active = true
+      limit 1
+    `;
+    const row = (rows as any[])[0];
+    return row ? mapOrganization(row) : null;
+  } catch (err) {
+    if (isMissingRelation(err)) return null;
+    throw err;
   }
-  return data ? mapOrganization(data) : null;
 }
 
 export async function listActiveOrganizations(): Promise<OrganizationPublic[]> {
-  const { data, error } = await supabase
-    .from("organizations")
-    .select("*")
-    .eq("is_active", true)
-    .order("name");
-  if (error) {
-    if (error.code === "PGRST205") return [];
-    throw error;
+  const sql = getSql();
+  try {
+    const rows = await sql`
+      select *
+      from organizations
+      where is_active = true
+      order by name asc
+    `;
+    return (rows as any[]).map(mapOrganization);
+  } catch (err) {
+    if (isMissingRelation(err)) return [];
+    throw err;
   }
-  return (data ?? []).map(mapOrganization);
 }
 
 export async function listOpportunitiesByOrganization(organizationId: string): Promise<Opportunity[]> {
-  const rich = await supabase
-    .from("opportunities")
-    .select(OPPORTUNITY_SELECT)
-    .eq("published", true)
-    .eq("organization_id", organizationId)
-    .order("published_at", { ascending: false });
-  if (!rich.error) return (rich.data ?? []).map(mapOpportunity);
-
-  const plain = await supabase
-    .from("opportunities")
-    .select("*")
-    .eq("published", true)
-    .eq("organization_id", organizationId)
-    .order("published_at", { ascending: false });
-  if (plain.error) {
-    if (plain.error.code === "PGRST205" || plain.error.message?.includes("organization_id")) return [];
-    throw plain.error;
+  try {
+    const rows = await queryOpportunities({
+      published: true,
+      organizationId,
+    });
+    return rows.map(mapOpportunity);
+  } catch (err) {
+    if (
+      isMissingRelation(err) ||
+      /organization_id/i.test((err as { message?: string })?.message ?? "")
+    ) {
+      return [];
+    }
+    throw err;
   }
-  return (plain.data ?? []).map(mapOpportunity);
 }

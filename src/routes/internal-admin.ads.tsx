@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Pencil, Trash2, Plus } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { getSql } from "@/lib/db";
 import { AdminModal, AdminText, AdminArea, AdminToggle } from "@/components/admin/AdminFields";
-import { writeAuditLog } from "@/lib/ops";
+import { writeAuditLog, type Json } from "@/lib/ops";
 import { useAuth } from "@/lib/use-auth";
 import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
 import { useConfirmDanger } from "@/components/admin/ConfirmDanger";
@@ -30,6 +31,122 @@ type Row = {
 
 const PLACEMENTS = ["leaderboard", "rectangle", "skyscraper", "in-article", "home_top", "sidebar", "footer"];
 
+const listAdSlots = createServerFn({ method: "GET" }).handler(async () => {
+  const sql = getSql();
+  const rows = await sql`
+    select
+      id,
+      placement,
+      title,
+      image_url,
+      target_url,
+      html,
+      starts_at,
+      ends_at,
+      is_active,
+      impressions,
+      clicks,
+      sort_order
+    from ad_slots
+    order by sort_order asc
+  `;
+  return rows.map((r) => ({
+    id: String(r.id),
+    placement: String(r.placement),
+    title: r.title == null ? null : String(r.title),
+    image_url: r.image_url == null ? null : String(r.image_url),
+    target_url: r.target_url == null ? null : String(r.target_url),
+    html: r.html == null ? null : String(r.html),
+    starts_at: r.starts_at == null ? null : String(r.starts_at),
+    ends_at: r.ends_at == null ? null : String(r.ends_at),
+    is_active: Boolean(r.is_active),
+    impressions: Number(r.impressions ?? 0),
+    clicks: Number(r.clicks ?? 0),
+    sort_order: Number(r.sort_order),
+  })) as Row[];
+});
+
+const deleteAdSlot = createServerFn({ method: "POST" })
+  .validator((data: { id: string }) => data)
+  .handler(async ({ data }) => {
+    const sql = getSql();
+    await sql`delete from ad_slots where id = ${data.id}`;
+    return { ok: true as const };
+  });
+
+const upsertAdSlot = createServerFn({ method: "POST" })
+  .validator(
+    (data: {
+      id?: string;
+      placement: string;
+      title: string | null;
+      image_url: string | null;
+      target_url: string | null;
+      html: string | null;
+      starts_at: string | null;
+      ends_at: string | null;
+      is_active: boolean;
+      sort_order: number;
+      actorId?: string | null;
+    }) => data,
+  )
+  .handler(async ({ data }) => {
+    const sql = getSql();
+    if (data.id) {
+      await sql`
+        update ad_slots
+        set
+          placement = ${data.placement},
+          title = ${data.title},
+          image_url = ${data.image_url},
+          target_url = ${data.target_url},
+          html = ${data.html},
+          starts_at = ${data.starts_at},
+          ends_at = ${data.ends_at},
+          is_active = ${data.is_active},
+          sort_order = ${data.sort_order},
+          updated_at = now()
+        where id = ${data.id}
+      `;
+    } else {
+      await sql`
+        insert into ad_slots (
+          placement, title, image_url, target_url, html, starts_at, ends_at, is_active, sort_order
+        )
+        values (
+          ${data.placement},
+          ${data.title},
+          ${data.image_url},
+          ${data.target_url},
+          ${data.html},
+          ${data.starts_at},
+          ${data.ends_at},
+          ${data.is_active},
+          ${data.sort_order}
+        )
+      `;
+    }
+    const diff: Json = {
+      placement: data.placement,
+      title: data.title,
+      image_url: data.image_url,
+      target_url: data.target_url,
+      html: data.html,
+      starts_at: data.starts_at,
+      ends_at: data.ends_at,
+      is_active: data.is_active,
+      sort_order: data.sort_order,
+    };
+    await writeAuditLog({
+      actorId: data.actorId,
+      action: data.id ? "update" : "create",
+      entity: "ad_slots",
+      entityId: data.id,
+      diff,
+    });
+    return { ok: true as const };
+  });
+
 function AdminAds() {
   const confirmDanger = useConfirmDanger();
   const [rows, setRows] = useState<Row[]>([]);
@@ -38,9 +155,12 @@ function AdminAds() {
 
   async function load() {
     setLoading(true);
-    const { data, error } = await supabase.from("ad_slots").select("*").order("sort_order");
-    if (error) toast.error(error.message);
-    setRows((data as Row[]) ?? []);
+    try {
+      setRows(await listAdSlots());
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to load ad slots.");
+      setRows([]);
+    }
     setLoading(false);
   }
 
@@ -54,10 +174,13 @@ function AdminAds() {
       description: "This cannot be undone.",
     });
     if (!ok) return;
-    const { error } = await supabase.from("ad_slots").delete().eq("id", id);
-    if (error) return toast.error(error.message);
-    toast.success("Deleted.");
-    load();
+    try {
+      await deleteAdSlot({ data: { id } });
+      toast.success("Deleted.");
+      load();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Delete failed.");
+    }
   }
 
   return (
@@ -151,32 +274,29 @@ function AdEditor({
     e.preventDefault();
     if (!v.placement) return toast.error("Placement required");
     setBusy(true);
-    const payload = {
-      placement: v.placement,
-      title: v.title || null,
-      image_url: v.image_url || null,
-      target_url: v.target_url || null,
-      html: v.html || null,
-      starts_at: v.starts_at || null,
-      ends_at: v.ends_at || null,
-      is_active: !!v.is_active,
-      sort_order: Number(v.sort_order) || 0,
-      updated_at: new Date().toISOString(),
-    };
-    const { error } = isNew
-      ? await supabase.from("ad_slots").insert(payload)
-      : await supabase.from("ad_slots").update(payload).eq("id", v.id!);
-    setBusy(false);
-    if (error) return toast.error(error.message);
-    await writeAuditLog({
-      actorId: user?.id,
-      action: isNew ? "create" : "update",
-      entity: "ad_slots",
-      entityId: v.id,
-      diff: payload,
-    });
-    toast.success("Saved.");
-    onSaved();
+    try {
+      await upsertAdSlot({
+        data: {
+          id: v.id,
+          placement: v.placement,
+          title: v.title || null,
+          image_url: v.image_url || null,
+          target_url: v.target_url || null,
+          html: v.html || null,
+          starts_at: v.starts_at || null,
+          ends_at: v.ends_at || null,
+          is_active: !!v.is_active,
+          sort_order: Number(v.sort_order) || 0,
+          actorId: user?.id,
+        },
+      });
+      toast.success("Saved.");
+      onSaved();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Save failed.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (

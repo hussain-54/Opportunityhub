@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Pencil, Trash2, Plus } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { getSql } from "@/lib/db";
 import { slugify } from "@/lib/admin-utils";
 import { AdminModal, AdminText } from "@/components/admin/AdminFields";
 import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
@@ -14,6 +15,48 @@ export const Route = createFileRoute("/internal-admin/regions")({
 
 type Row = { id: string; name: string; slug: string; sort_order: number };
 
+const listRegions = createServerFn({ method: "GET" }).handler(async () => {
+  const sql = getSql();
+  const rows = await sql`
+    select id, name, slug, sort_order
+    from regions
+    order by sort_order asc
+  `;
+  return rows.map((r) => ({
+    id: String(r.id),
+    name: String(r.name),
+    slug: String(r.slug),
+    sort_order: Number(r.sort_order),
+  })) as Row[];
+});
+
+const deleteRegion = createServerFn({ method: "POST" })
+  .validator((data: { id: string }) => data)
+  .handler(async ({ data }) => {
+    const sql = getSql();
+    await sql`delete from regions where id = ${data.id}`;
+    return { ok: true as const };
+  });
+
+const upsertRegion = createServerFn({ method: "POST" })
+  .validator((data: { id?: string; name: string; slug: string; sort_order: number }) => data)
+  .handler(async ({ data }) => {
+    const sql = getSql();
+    if (data.id) {
+      await sql`
+        update regions
+        set name = ${data.name}, slug = ${data.slug}, sort_order = ${data.sort_order}
+        where id = ${data.id}
+      `;
+    } else {
+      await sql`
+        insert into regions (name, slug, sort_order)
+        values (${data.name}, ${data.slug}, ${data.sort_order})
+      `;
+    }
+    return { ok: true as const };
+  });
+
 function AdminRegions() {
   const confirmDanger = useConfirmDanger();
   const [rows, setRows] = useState<Row[]>([]);
@@ -22,9 +65,12 @@ function AdminRegions() {
 
   async function load() {
     setLoading(true);
-    const { data, error } = await supabase.from("regions").select("*").order("sort_order");
-    if (error) toast.error(error.message);
-    setRows((data as Row[]) ?? []);
+    try {
+      setRows(await listRegions());
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to load regions.");
+      setRows([]);
+    }
     setLoading(false);
   }
   useEffect(() => {
@@ -37,10 +83,13 @@ function AdminRegions() {
       description: "This cannot be undone.",
     });
     if (!ok) return;
-    const { error } = await supabase.from("regions").delete().eq("id", id);
-    if (error) return toast.error(error.message);
-    toast.success("Deleted.");
-    load();
+    try {
+      await deleteRegion({ data: { id } });
+      toast.success("Deleted.");
+      load();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Delete failed.");
+    }
   }
 
   return (
@@ -119,18 +168,22 @@ function RegionEditor({
     e.preventDefault();
     if (!v.name) return toast.error("Name required.");
     setBusy(true);
-    const payload = {
-      name: v.name,
-      slug: v.slug || slugify(v.name),
-      sort_order: Number(v.sort_order) || 0,
-    };
-    const { error } = isNew
-      ? await supabase.from("regions").insert(payload)
-      : await supabase.from("regions").update(payload).eq("id", v.id!);
-    setBusy(false);
-    if (error) return toast.error(error.message);
-    toast.success("Saved.");
-    onSaved();
+    try {
+      await upsertRegion({
+        data: {
+          id: v.id,
+          name: v.name,
+          slug: v.slug || slugify(v.name),
+          sort_order: Number(v.sort_order) || 0,
+        },
+      });
+      toast.success("Saved.");
+      onSaved();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Save failed.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (

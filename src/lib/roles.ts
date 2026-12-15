@@ -1,6 +1,4 @@
-import type { Database } from "@/integrations/supabase/types";
-
-export type UserRole = Database["public"]["Enums"]["user_role"];
+export type UserRole = "super_admin" | "admin" | "editor" | "author" | "user";
 
 export const ALL_ROLES: readonly UserRole[] = [
   "super_admin",

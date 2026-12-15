@@ -1,17 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/use-auth";
 import {
   ALL_ROLES,
   canAssignRole,
+  isAdminRole,
   isSuperAdminRole,
   type UserRole,
 } from "@/lib/roles";
 import { writeAuditLog } from "@/lib/ops";
 import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
 import { useConfirmDanger } from "@/components/admin/ConfirmDanger";
+import { getSql } from "@/lib/db";
+import { getSessionFromRequest } from "@/lib/session";
 
 export const Route = createFileRoute("/internal-admin/users")({
   component: AdminUsers,
@@ -25,6 +28,49 @@ type Row = {
   created_at: string;
 };
 
+async function assertAdmin() {
+  const session = await getSessionFromRequest();
+  if (!session || !isAdminRole(session.role)) throw new Error("Unauthorized");
+  return session;
+}
+
+const listProfiles = createServerFn({ method: "GET" }).handler(async () => {
+  await assertAdmin();
+  const sql = getSql();
+  const rows = await sql`
+    select id, email, full_name, role, created_at
+    from profiles
+    order by created_at desc
+  `;
+  return rows as Row[];
+});
+
+const updateProfileRole = createServerFn({ method: "POST" })
+  .validator((data: { id: string; role: UserRole; from: UserRole; email: string | null }) => data)
+  .handler(async ({ data }) => {
+    const session = await assertAdmin();
+    if (data.from === "super_admin" && !isSuperAdminRole(session.role)) {
+      throw new Error("Only a super admin can change another super admin.");
+    }
+    if (!canAssignRole(session.role, data.role)) {
+      throw new Error("You cannot assign that role.");
+    }
+    const sql = getSql();
+    await sql`
+      update profiles
+      set role = ${data.role}::user_role, updated_at = now()
+      where id = ${data.id}
+    `;
+    await writeAuditLog({
+      actorId: session.userId,
+      action: "role_change",
+      entity: "profiles",
+      entityId: null,
+      diff: { from: data.from, to: data.role, email: data.email, targetId: data.id },
+    });
+    return { ok: true as const };
+  });
+
 function AdminUsers() {
   const confirmDanger = useConfirmDanger();
   const { user, role: actorRole } = useAuth();
@@ -34,13 +80,15 @@ function AdminUsers() {
 
   async function load() {
     setLoading(true);
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("id, email, full_name, role, created_at")
-      .order("created_at", { ascending: false });
-    if (error) toast.error(error.message);
-    setRows((data as Row[]) ?? []);
-    setLoading(false);
+    try {
+      const data = await listProfiles();
+      setRows(data ?? []);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to load users.");
+      setRows([]);
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => {
@@ -64,17 +112,15 @@ function AdminUsers() {
       toast.error("You cannot assign that role.");
       return;
     }
-    const { error } = await supabase.from("profiles").update({ role: next }).eq("id", row.id);
-    if (error) return toast.error(error.message);
-    await writeAuditLog({
-      actorId: user?.id,
-      action: "role_change",
-      entity: "profiles",
-      entityId: row.id,
-      diff: { from: row.role, to: next, email: row.email },
-    });
-    toast.success(`Updated ${row.email || row.id.slice(0, 8)} → ${next}`);
-    load();
+    try {
+      await updateProfileRole({
+        data: { id: row.id, role: next, from: row.role, email: row.email },
+      });
+      toast.success(`Updated ${row.email || row.id.slice(0, 8)} → ${next}`);
+      load();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Update failed.");
+    }
   }
 
   const filtered = rows.filter((r) => {

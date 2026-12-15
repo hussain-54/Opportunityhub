@@ -1,21 +1,24 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   AdminBasePathSchema,
-  ADMIN_BASE_META_NAME,
   isProbeAdminPath,
-  readAdminBaseFromDocument,
-  rewriteInternalToSecret,
+  isPublicAdminRequest,
+  rewriteInternalToPublic,
+  rewritePublicToInternal,
   rewriteSecretToInternal,
+  rewriteSecretToPublic,
   tryGetAdminBasePath,
   validateAdminBasePath,
+  PUBLIC_ADMIN_PREFIX,
 } from "./admin-path";
+import { publicAdminHref } from "./admin-href";
 
-describe("AdminBasePathSchema", () => {
+describe("AdminBasePathSchema (legacy optional)", () => {
   it("accepts long random lowercase alnum", () => {
     expect(validateAdminBasePath("fbconsole7k2q9x4m1d")).toBe("fbconsole7k2q9x4m1d");
   });
 
-  it("rejects reserved words", () => {
+  it("rejects reserved words including admin", () => {
     expect(() => validateAdminBasePath("admin")).toThrow();
     expect(() => validateAdminBasePath("wp-admin")).toThrow();
     expect(AdminBasePathSchema.safeParse("dashboard").success).toBe(false);
@@ -27,7 +30,26 @@ describe("AdminBasePathSchema", () => {
   });
 });
 
-describe("path rewrite helpers", () => {
+describe("conventional /admin rewrites", () => {
+  it("maps public to internal", () => {
+    expect(rewritePublicToInternal("/admin")).toBe("/internal-admin");
+    expect(rewritePublicToInternal("/admin/login")).toBe("/internal-admin/login");
+    expect(rewritePublicToInternal("/admin/users")).toBe("/internal-admin/users");
+  });
+
+  it("maps internal to public", () => {
+    expect(rewriteInternalToPublic("/internal-admin")).toBe("/admin");
+    expect(rewriteInternalToPublic("/internal-admin/login")).toBe("/admin/login");
+  });
+
+  it("detects public admin requests", () => {
+    expect(isPublicAdminRequest("/admin")).toBe(true);
+    expect(isPublicAdminRequest("/admin/login")).toBe(true);
+    expect(isPublicAdminRequest("/opportunities")).toBe(false);
+  });
+});
+
+describe("path rewrite helpers (legacy secret)", () => {
   const base = "fbconsole7k2q9x4m1d";
 
   it("rewrites secret to internal", () => {
@@ -35,17 +57,28 @@ describe("path rewrite helpers", () => {
     expect(rewriteSecretToInternal(`/${base}/login`, base)).toBe("/internal-admin/login");
   });
 
-  it("rewrites internal to secret", () => {
-    expect(rewriteInternalToSecret("/internal-admin", base)).toBe(`/${base}`);
-    expect(rewriteInternalToSecret("/internal-admin/users", base)).toBe(`/${base}/users`);
+  it("rewrites secret bookmarks to public /admin", () => {
+    expect(rewriteSecretToPublic(`/${base}/login`, base)).toBe("/admin/login");
   });
 
-  it("detects probe paths", () => {
-    expect(isProbeAdminPath("/admin")).toBe(true);
-    expect(isProbeAdminPath("/admin/users")).toBe(true);
+  it("detects probe paths but not /admin", () => {
+    expect(isProbeAdminPath("/admin")).toBe(false);
+    expect(isProbeAdminPath("/admin/login")).toBe(false);
+    expect(isProbeAdminPath("/admin/users")).toBe(false);
     expect(isProbeAdminPath("/internal-admin")).toBe(true);
+    expect(isProbeAdminPath("/internal-admin/login")).toBe(true);
     expect(isProbeAdminPath("/wp-admin")).toBe(true);
     expect(isProbeAdminPath("/opportunities")).toBe(false);
+  });
+});
+
+describe("publicAdminHref", () => {
+  it("builds /admin URLs and ignores legacy bases", () => {
+    expect(publicAdminHref()).toBe(PUBLIC_ADMIN_PREFIX);
+    expect(publicAdminHref("login")).toBe("/admin/login");
+    expect(publicAdminHref("admin", "login")).toBe("/admin/login");
+    expect(publicAdminHref("fbconsole7k2q9x4m1d", "mfa")).toBe("/admin/mfa");
+    expect(publicAdminHref("admin")).toBe("/admin");
   });
 });
 
@@ -67,26 +100,5 @@ describe("tryGetAdminBasePath", () => {
   it("returns validated path when set", () => {
     process.env.ADMIN_BASE_PATH = "fbconsole7k2q9x4m1d";
     expect(tryGetAdminBasePath()).toBe("fbconsole7k2q9x4m1d");
-  });
-});
-
-describe("readAdminBaseFromDocument", () => {
-  it("reads validated meta content", () => {
-    const base = "fbconsole7k2q9x4m1d";
-    const doc = {
-      querySelector: (sel: string) =>
-        sel === `meta[name="${ADMIN_BASE_META_NAME}"]`
-          ? { getAttribute: () => base }
-          : null,
-    };
-    expect(readAdminBaseFromDocument(doc)).toBe(base);
-  });
-
-  it("rejects missing or invalid meta", () => {
-    expect(readAdminBaseFromDocument({ querySelector: () => null })).toBeNull();
-    const doc = {
-      querySelector: () => ({ getAttribute: () => "admin" }),
-    };
-    expect(readAdminBaseFromDocument(doc)).toBeNull();
   });
 });

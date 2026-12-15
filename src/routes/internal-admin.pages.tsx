@@ -1,12 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Pencil, Plus } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { getSql } from "@/lib/db";
 import { AdminModal, AdminText, AdminSelect } from "@/components/admin/AdminFields";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { slugify } from "@/lib/admin-utils";
-import { writeAuditLog } from "@/lib/ops";
+import { writeAuditLog, type Json } from "@/lib/ops";
 import { useAuth } from "@/lib/use-auth";
 
 export const Route = createFileRoute("/internal-admin/pages")({
@@ -24,6 +25,69 @@ type Row = {
   updated_at: string;
 };
 
+const listPages = createServerFn({ method: "GET" }).handler(async () => {
+  const sql = getSql();
+  const rows = await sql`
+    select id, slug, title, content_html, status, updated_at
+    from pages
+    order by slug asc
+  `;
+  return rows.map((r) => ({
+    id: String(r.id),
+    slug: String(r.slug),
+    title: String(r.title),
+    content_html: String(r.content_html ?? ""),
+    status: String(r.status) as Status,
+    updated_at: String(r.updated_at),
+  })) as Row[];
+});
+
+const upsertPage = createServerFn({ method: "POST" })
+  .validator(
+    (data: {
+      id?: string;
+      title: string;
+      slug: string;
+      content_html: string;
+      status: Status;
+      actorId?: string | null;
+    }) => data,
+  )
+  .handler(async ({ data }) => {
+    const sql = getSql();
+    if (data.id) {
+      await sql`
+        update pages
+        set
+          title = ${data.title},
+          slug = ${data.slug},
+          content_html = ${data.content_html},
+          status = ${data.status}::content_status,
+          updated_at = now()
+        where id = ${data.id}
+      `;
+    } else {
+      await sql`
+        insert into pages (title, slug, content_html, status)
+        values (${data.title}, ${data.slug}, ${data.content_html}, ${data.status}::content_status)
+      `;
+    }
+    const diff: Json = {
+      title: data.title,
+      slug: data.slug,
+      content_html: data.content_html,
+      status: data.status,
+    };
+    await writeAuditLog({
+      actorId: data.actorId,
+      action: data.id ? "update" : "create",
+      entity: "pages",
+      entityId: data.id,
+      diff,
+    });
+    return { ok: true as const };
+  });
+
 function AdminPages() {
   const [rows, setRows] = useState<Row[]>([]);
   const [editing, setEditing] = useState<Partial<Row> | null>(null);
@@ -31,9 +95,12 @@ function AdminPages() {
 
   async function load() {
     setLoading(true);
-    const { data, error } = await supabase.from("pages").select("*").order("slug");
-    if (error) toast.error(error.message);
-    setRows((data as Row[]) ?? []);
+    try {
+      setRows(await listPages());
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to load pages.");
+      setRows([]);
+    }
     setLoading(false);
   }
 
@@ -123,27 +190,24 @@ function PageEditor({
       return;
     }
     setBusy(true);
-    const payload = {
-      title: v.title.trim(),
-      slug: (v.slug || slugify(v.title)).trim(),
-      content_html: v.content_html || "",
-      status: (v.status as Status) || "draft",
-      updated_at: new Date().toISOString(),
-    };
-    const { error } = isNew
-      ? await supabase.from("pages").insert(payload)
-      : await supabase.from("pages").update(payload).eq("id", v.id!);
-    setBusy(false);
-    if (error) return toast.error(error.message);
-    await writeAuditLog({
-      actorId: user?.id,
-      action: isNew ? "create" : "update",
-      entity: "pages",
-      entityId: v.id,
-      diff: payload,
-    });
-    toast.success("Saved.");
-    onSaved();
+    try {
+      await upsertPage({
+        data: {
+          id: v.id,
+          title: v.title.trim(),
+          slug: (v.slug || slugify(v.title)).trim(),
+          content_html: v.content_html || "",
+          status: (v.status as Status) || "draft",
+          actorId: user?.id,
+        },
+      });
+      toast.success("Saved.");
+      onSaved();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Save failed.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (

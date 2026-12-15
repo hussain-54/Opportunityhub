@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Pencil, Trash2, Plus } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { getSql } from "@/lib/db";
 import { AdminModal, AdminText, AdminSelect } from "@/components/admin/AdminFields";
-import { normalizeRedirectPath, writeAuditLog } from "@/lib/ops";
+import { normalizeRedirectPath, writeAuditLog, type Json } from "@/lib/ops";
 import { useAuth } from "@/lib/use-auth";
 import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
 import { useConfirmDanger } from "@/components/admin/ConfirmDanger";
@@ -20,6 +21,71 @@ type Row = {
   status_code: number;
 };
 
+const listRedirects = createServerFn({ method: "GET" }).handler(async () => {
+  const sql = getSql();
+  const rows = await sql`
+    select id, from_path, to_path, status_code
+    from redirects
+    order by from_path asc
+  `;
+  return rows.map((r) => ({
+    id: String(r.id),
+    from_path: String(r.from_path),
+    to_path: String(r.to_path),
+    status_code: Number(r.status_code),
+  })) as Row[];
+});
+
+const deleteRedirect = createServerFn({ method: "POST" })
+  .validator((data: { id: string }) => data)
+  .handler(async ({ data }) => {
+    const sql = getSql();
+    await sql`delete from redirects where id = ${data.id}`;
+    return { ok: true as const };
+  });
+
+const upsertRedirect = createServerFn({ method: "POST" })
+  .validator(
+    (data: {
+      id?: string;
+      from_path: string;
+      to_path: string;
+      status_code: number;
+      actorId?: string | null;
+    }) => data,
+  )
+  .handler(async ({ data }) => {
+    const sql = getSql();
+    if (data.id) {
+      await sql`
+        update redirects
+        set
+          from_path = ${data.from_path},
+          to_path = ${data.to_path},
+          status_code = ${data.status_code}
+        where id = ${data.id}
+      `;
+    } else {
+      await sql`
+        insert into redirects (from_path, to_path, status_code)
+        values (${data.from_path}, ${data.to_path}, ${data.status_code})
+      `;
+    }
+    const diff: Json = {
+      from_path: data.from_path,
+      to_path: data.to_path,
+      status_code: data.status_code,
+    };
+    await writeAuditLog({
+      actorId: data.actorId,
+      action: data.id ? "update" : "create",
+      entity: "redirects",
+      entityId: data.id,
+      diff,
+    });
+    return { ok: true as const };
+  });
+
 function AdminRedirects() {
   const confirmDanger = useConfirmDanger();
   const [rows, setRows] = useState<Row[]>([]);
@@ -28,9 +94,12 @@ function AdminRedirects() {
 
   async function load() {
     setLoading(true);
-    const { data, error } = await supabase.from("redirects").select("*").order("from_path");
-    if (error) toast.error(error.message);
-    setRows((data as Row[]) ?? []);
+    try {
+      setRows(await listRedirects());
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to load redirects.");
+      setRows([]);
+    }
     setLoading(false);
   }
 
@@ -44,10 +113,13 @@ function AdminRedirects() {
       description: "This cannot be undone.",
     });
     if (!ok) return;
-    const { error } = await supabase.from("redirects").delete().eq("id", id);
-    if (error) return toast.error(error.message);
-    toast.success("Deleted.");
-    load();
+    try {
+      await deleteRedirect({ data: { id } });
+      toast.success("Deleted.");
+      load();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Delete failed.");
+    }
   }
 
   return (
@@ -132,25 +204,23 @@ function RedirectEditor({
     const to_path = (v.to_path || "").trim();
     if (!from_path || !to_path) return toast.error("From and to paths required");
     setBusy(true);
-    const payload = {
-      from_path,
-      to_path,
-      status_code: Number(v.status_code) || 301,
-    };
-    const { error } = isNew
-      ? await supabase.from("redirects").insert(payload)
-      : await supabase.from("redirects").update(payload).eq("id", v.id!);
-    setBusy(false);
-    if (error) return toast.error(error.message);
-    await writeAuditLog({
-      actorId: user?.id,
-      action: isNew ? "create" : "update",
-      entity: "redirects",
-      entityId: v.id,
-      diff: payload,
-    });
-    toast.success("Saved.");
-    onSaved();
+    try {
+      await upsertRedirect({
+        data: {
+          id: v.id,
+          from_path,
+          to_path,
+          status_code: Number(v.status_code) || 301,
+          actorId: user?.id,
+        },
+      });
+      toast.success("Saved.");
+      onSaved();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Save failed.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (

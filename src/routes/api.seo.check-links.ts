@@ -1,8 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
-import { createSupabaseFetch, getSupabaseEnv } from "@/integrations/supabase/fetch";
+import { getSql } from "@/lib/db";
 import { requireAdminFromRequest } from "@/lib/require-admin-request";
 
 type CheckResult = {
@@ -49,29 +47,29 @@ export const Route = createFileRoute("/api/seo/check-links")({
         const auth = await requireAdminFromRequest(request, { action: "admin.access" });
         if (auth instanceof Response) return auth;
 
-        const { url, anonKey } = getSupabaseEnv();
-        if (!url || !anonKey) {
-          return Response.json({ error: "Supabase not configured" }, { status: 500 });
-        }
-
-        const supabase = createClient<Database>(url, anonKey, {
-          global: { fetch: createSupabaseFetch(anonKey) },
-          auth: { persistSession: false, autoRefreshToken: false },
-        });
-
-        const { data, error } = await supabase
-          .from("opportunities")
-          .select("id, slug, title, official_url")
-          .eq("published", true)
-          .order("updated_at", { ascending: false })
-          .limit(40);
-
-        if (error) {
-          return Response.json({ error: error.message }, { status: 500 });
+        let data: { id: string; slug: string; title: string; official_url: string | null }[];
+        try {
+          const sql = getSql();
+          const rows = await sql`
+            select id, slug, title, official_url
+            from opportunities
+            where published = true
+            order by updated_at desc nulls last
+            limit 40
+          `;
+          data = rows.map((r) => ({
+            id: String(r.id),
+            slug: String(r.slug),
+            title: String(r.title),
+            official_url: r.official_url == null ? null : String(r.official_url),
+          }));
+        } catch (err: unknown) {
+          const message = err instanceof Error ? err.message : "Database error";
+          return Response.json({ error: message }, { status: 500 });
         }
 
         const results: CheckResult[] = [];
-        for (const row of data ?? []) {
+        for (const row of data) {
           const link = (row.official_url || "").trim();
           if (!link) {
             results.push({

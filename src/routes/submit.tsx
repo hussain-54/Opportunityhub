@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { listCategories } from "@/lib/content";
 import type { Category } from "@/data/opportunities";
-import { supabase } from "@/integrations/supabase/client";
+import { submitOpportunitySuggestion } from "@/lib/public-actions";
 import { BRAND_NAME, pageTitle } from "@/lib/brand";
 import { absoluteUrl } from "@/lib/site-url";
 import { assertFormCooldown, FORM_KEYS, isHoneypotFilled, markFormSubmitted } from "@/lib/form-guard";
@@ -80,27 +80,23 @@ function SubmitPage() {
     }
 
     setSubmitting(true);
-    const { error } = await supabase.from("opportunity_submissions").insert({
-      title,
-      organization,
-      category_slug,
-      country,
-      deadline,
-      funding,
-      official_url,
-      summary,
-      submitter_email,
+    const result = await submitOpportunitySuggestion({
+      data: {
+        title,
+        organization,
+        category_slug,
+        country,
+        deadline,
+        funding,
+        official_url,
+        summary,
+        submitter_email,
+      },
     });
     setSubmitting(false);
 
-    if (error) {
-      if (error.message.includes("relation") || error.code === "PGRST205") {
-        toast.error(
-          "Submission storage is not set up on this database yet. Run supabase/migrations/002_opportunity_submissions.sql, then try again.",
-        );
-      } else {
-        toast.error(error.message || "Submission failed. Please try again later.");
-      }
+    if (!result.ok) {
+      toast.error(result.error || "Submission failed. Please try again later.");
       return;
     }
 

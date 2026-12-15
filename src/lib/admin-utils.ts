@@ -1,43 +1,41 @@
-import { supabase } from "@/integrations/supabase/client";
-
-const BUCKET = "opportunity-images";
-const FIFTY_YEARS_SECONDS = 60 * 60 * 24 * 365 * 50;
+import { getSql } from "@/lib/db";
+import { isR2Configured, signedGetUrl, uploadPrivateObject, R2_BUCKET } from "@/lib/r2";
 
 export async function uploadImage(
   file: File,
   opts?: { alt?: string; recordMedia?: boolean; userId?: string },
 ): Promise<string> {
+  if (!isR2Configured()) {
+    throw new Error("Cloudflare R2 is not configured (R2_ACCOUNT_ID / keys)");
+  }
   const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
   const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext || "jpg"}`;
-  const { error } = await supabase.storage.from(BUCKET).upload(path, file, {
-    cacheControl: "31536000",
-    upsert: false,
-    contentType: file.type || undefined,
-  });
-  if (error) throw error;
-  const { data, error: signErr } = await supabase.storage
-    .from(BUCKET)
-    .createSignedUrl(path, FIFTY_YEARS_SECONDS);
-  if (signErr || !data) throw signErr ?? new Error("Failed to sign URL");
+  const buf = Buffer.from(await file.arrayBuffer());
+  const contentType = file.type || "application/octet-stream";
+  await uploadPrivateObject(path, buf, contentType);
+  const url = await signedGetUrl(path);
 
   if (opts?.recordMedia !== false) {
-    await supabase
-      .from("media")
-      .insert({
-        bucket: BUCKET,
-        path,
-        url: data.signedUrl,
-        alt_text: opts?.alt ?? file.name,
-        mime_type: file.type || null,
-        size_bytes: file.size,
-        uploaded_by: opts?.userId ?? null,
-      })
-      .then(({ error: mediaErr }) => {
-        if (mediaErr) console.warn("[media] catalog insert skipped:", mediaErr.message);
-      });
+    try {
+      const sql = getSql();
+      await sql`
+        insert into media (bucket, path, url, alt_text, mime_type, size_bytes, uploaded_by)
+        values (
+          ${R2_BUCKET},
+          ${path},
+          ${url},
+          ${opts?.alt ?? file.name},
+          ${file.type || null},
+          ${file.size},
+          ${opts?.userId ?? null}
+        )
+      `;
+    } catch (err) {
+      console.warn("[media] catalog insert skipped:", err instanceof Error ? err.message : err);
+    }
   }
 
-  return data.signedUrl;
+  return url;
 }
 
 export function slugify(input: string): string {

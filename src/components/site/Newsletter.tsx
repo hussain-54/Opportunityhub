@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { subscribeNewsletter } from "@/lib/public-actions";
 import { assertFormCooldown, FORM_KEYS, isHoneypotFilled, markFormSubmitted } from "@/lib/form-guard";
 import { assertTurnstileClient } from "@/lib/turnstile";
 import { TurnstileField } from "@/components/site/TurnstileField";
@@ -45,23 +45,20 @@ export function Newsletter({ variant = "banner", source = "site" }: Props) {
 
     const trimmedName = name.trim().slice(0, 100) || null;
     setLoading(true);
-    const { error } = await supabase
-      .from("newsletter_subscribers")
-      .insert({ email: trimmedEmail, first_name: trimmedName, source });
+    const result = await subscribeNewsletter({
+      data: { email: trimmedEmail, firstName: trimmedName, source },
+    });
     setLoading(false);
 
-    if (error) {
-      if (error.code === "23505") {
-        toast.success("You're already subscribed — thanks!");
-        markFormSubmitted(FORM_KEYS.newsletter);
-      } else {
-        toast.error("Couldn't subscribe right now. Please try again.");
-        return;
-      }
-    } else {
-      markFormSubmitted(FORM_KEYS.newsletter);
-      toast.success("You're subscribed. Thanks for joining the briefing.");
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
     }
+
+    markFormSubmitted(FORM_KEYS.newsletter);
+    toast.success(
+      result.already ? "You're already subscribed — thanks!" : "You're subscribed. Thanks for joining the briefing.",
+    );
     setEmail("");
     setName("");
   }

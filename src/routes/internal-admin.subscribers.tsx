@@ -1,11 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Search, Trash2, Users } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { formatDate } from "@/lib/format";
 import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
 import { useConfirmDanger } from "@/components/admin/ConfirmDanger";
+import { getSql } from "@/lib/db";
+import { getSessionFromRequest } from "@/lib/session";
+import { isAdminRole } from "@/lib/roles";
 
 export const Route = createFileRoute("/internal-admin/subscribers")({
   component: AdminSubscribers,
@@ -19,6 +22,32 @@ interface Subscriber {
   created_at: string;
 }
 
+async function assertAdmin() {
+  const session = await getSessionFromRequest();
+  if (!session || !isAdminRole(session.role)) throw new Error("Unauthorized");
+  return session;
+}
+
+const listSubscribers = createServerFn({ method: "GET" }).handler(async () => {
+  await assertAdmin();
+  const sql = getSql();
+  const rows = await sql`
+    select id, email, first_name, source, created_at
+    from newsletter_subscribers
+    order by created_at desc
+  `;
+  return rows as Subscriber[];
+});
+
+const deleteSubscriber = createServerFn({ method: "POST" })
+  .validator((data: { id: string }) => data)
+  .handler(async ({ data }) => {
+    await assertAdmin();
+    const sql = getSql();
+    await sql`delete from newsletter_subscribers where id = ${data.id}::uuid`;
+    return { ok: true as const };
+  });
+
 function AdminSubscribers() {
   const confirmDanger = useConfirmDanger();
   const [rows, setRows] = useState<Subscriber[]>([]);
@@ -27,17 +56,15 @@ function AdminSubscribers() {
 
   async function load() {
     setLoading(true);
-    const { data, error } = await supabase
-      .from("newsletter_subscribers")
-      .select("*")
-      .order("created_at", { ascending: false });
-    setLoading(false);
-    if (error) {
-      toast.error(error.message);
+    try {
+      const data = await listSubscribers();
+      setRows(data ?? []);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to load subscribers.");
       setRows([]);
-      return;
+    } finally {
+      setLoading(false);
     }
-    setRows((data as Subscriber[]) ?? []);
   }
 
   useEffect(() => {
@@ -62,13 +89,13 @@ function AdminSubscribers() {
       confirmLabel: "Remove",
     });
     if (!ok) return;
-    const { error } = await supabase.from("newsletter_subscribers").delete().eq("id", id);
-    if (error) {
-      toast.error(error.message);
-      return;
+    try {
+      await deleteSubscriber({ data: { id } });
+      toast.success("Subscriber removed.");
+      load();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Remove failed.");
     }
-    toast.success("Subscriber removed.");
-    load();
   }
 
   function exportCsv() {

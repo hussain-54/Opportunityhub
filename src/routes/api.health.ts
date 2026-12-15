@@ -1,33 +1,29 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { getSupabaseEnv } from "@/integrations/supabase/fetch";
-import { tryGetAdminBasePath } from "@/lib/admin-path";
+import { dbHealth } from "@/lib/db";
 
 export const Route = createFileRoute("/api/health")({
   server: {
     handlers: {
       GET: async () => {
-        const { url, anonKey } = getSupabaseEnv();
-        const adminBasePath = Boolean(tryGetAdminBasePath());
-        const supabaseUrl = Boolean(url);
-        const supabaseAnonKey = Boolean(anonKey);
-
+        const databaseUrl = Boolean((process.env.DATABASE_URL || "").trim());
         const warnings: string[] = [];
-        if (!adminBasePath) warnings.push("missing_or_invalid_ADMIN_BASE_PATH");
-        if (!supabaseUrl || !supabaseAnonKey) warnings.push("missing_supabase_public_env");
+        if (!databaseUrl) warnings.push("missing_database_url");
 
-        // Public site can boot without ADMIN_BASE_PATH (admin console disabled).
-        // Missing Supabase public env is a degraded public site — still 200 with ok:false
-        // so operators get a clear diagnostic without cascading SSR crashes.
-        const ok = supabaseUrl && supabaseAnonKey;
+        const health = databaseUrl ? await dbHealth() : { ok: false as const };
+        if (databaseUrl && !health.ok) warnings.push("database_unreachable");
+
+        // Conventional /admin is always available at the routing layer; authz is separate.
+        const ok = health.ok;
 
         return Response.json(
           {
             ok,
             warnings,
             boot: {
-              adminBasePath,
-              supabaseUrl,
-              supabaseAnonKey,
+              conventionalAdmin: true,
+              adminBasePath: true,
+              databaseUrl,
+              database: health.ok,
               nodeEnv: process.env.NODE_ENV ?? null,
               vercel: process.env.VERCEL === "1",
               vercelEnv: process.env.VERCEL_ENV ?? null,

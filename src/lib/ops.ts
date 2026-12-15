@@ -1,7 +1,21 @@
-import { supabase } from "@/integrations/supabase/client";
-import type { Json } from "@/integrations/supabase/types";
+import { getSql } from "@/lib/db";
 
-export type AdPlacement = "leaderboard" | "rectangle" | "skyscraper" | "in-article" | "home_top" | "sidebar" | "footer";
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
+export type AdPlacement =
+  | "leaderboard"
+  | "rectangle"
+  | "skyscraper"
+  | "in-article"
+  | "home_top"
+  | "sidebar"
+  | "footer";
 
 const PLACEMENT_ALIASES: Record<string, string[]> = {
   leaderboard: ["leaderboard", "home_top"],
@@ -15,32 +29,54 @@ const PLACEMENT_ALIASES: Record<string, string[]> = {
 
 export async function listActiveAds(placement: AdPlacement) {
   const keys = PLACEMENT_ALIASES[placement] ?? [placement];
-  const { data } = await supabase
-    .from("ad_slots")
-    .select("*")
-    .eq("is_active", true)
-    .in("placement", keys)
-    .order("sort_order");
-  const now = Date.now();
-  return (data ?? []).filter((row) => {
-    if (row.starts_at && new Date(row.starts_at).getTime() > now) return false;
-    if (row.ends_at && new Date(row.ends_at).getTime() < now) return false;
-    return true;
-  });
+  try {
+    const sql = getSql();
+    const data = await sql`
+      select *
+      from ad_slots
+      where is_active = true
+        and placement = any(${keys})
+      order by sort_order
+    `;
+    const now = Date.now();
+    return data.filter((row) => {
+      if (row.starts_at && new Date(String(row.starts_at)).getTime() > now) return false;
+      if (row.ends_at && new Date(String(row.ends_at)).getTime() < now) return false;
+      return true;
+    });
+  } catch {
+    return [];
+  }
 }
 
 export async function listActivePartners() {
-  const { data } = await supabase
-    .from("partners")
-    .select("*")
-    .eq("is_active", true)
-    .order("sort_order");
-  return data ?? [];
+  try {
+    const sql = getSql();
+    return await sql`
+      select *
+      from partners
+      where is_active = true
+      order by sort_order
+    `;
+  } catch {
+    return [];
+  }
 }
 
 export async function getSiteSetting<T = Json>(key: string): Promise<T | null> {
-  const { data } = await supabase.from("site_settings").select("value").eq("key", key).maybeSingle();
-  return (data?.value as T) ?? null;
+  try {
+    const sql = getSql();
+    const rows = await sql`
+      select value
+      from site_settings
+      where key = ${key}
+      limit 1
+    `;
+    const value = rows[0]?.value;
+    return (value as T) ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export async function writeAuditLog(input: {
@@ -50,13 +86,18 @@ export async function writeAuditLog(input: {
   entityId?: string | null;
   diff?: Json | null;
 }) {
-  await supabase.from("audit_logs").insert({
-    actor_id: input.actorId ?? null,
-    action: input.action,
-    entity: input.entity,
-    entity_id: input.entityId ?? null,
-    diff: input.diff ?? null,
-  });
+  const sql = getSql();
+  const diffJson = input.diff == null ? null : JSON.stringify(input.diff);
+  await sql`
+    insert into audit_logs (actor_id, action, entity, entity_id, diff)
+    values (
+      ${input.actorId ?? null},
+      ${input.action},
+      ${input.entity},
+      ${input.entityId ?? null},
+      ${diffJson}::jsonb
+    )
+  `;
 }
 
 export function normalizeRedirectPath(path: string): string {

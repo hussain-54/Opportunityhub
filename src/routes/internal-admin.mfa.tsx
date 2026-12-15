@@ -1,13 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import QRCode from "qrcode";
 import { toast } from "sonner";
 import { SiteLayout } from "@/components/site/SiteLayout";
-import { supabase } from "@/integrations/supabase/client";
+import { authClient } from "@/lib/auth-client";
 import { pageTitle } from "@/lib/brand";
 import { fetchAdminBasePath } from "@/lib/admin-base-fn";
 import { publicAdminHref } from "@/lib/admin-href";
-import { generateRecoveryCodes, hashRecoveryCode } from "@/lib/mfa";
+import { hashRecoveryCode } from "@/lib/mfa";
 import { writeAuditLog } from "@/lib/ops";
+import { useAuth } from "@/lib/use-auth";
 
 export const Route = createFileRoute("/internal-admin/mfa")({
   loader: async () => ({ adminBase: await fetchAdminBasePath() }),
@@ -20,11 +22,22 @@ export const Route = createFileRoute("/internal-admin/mfa")({
   component: MfaEnrollPage,
 });
 
+function secretFromTotpUri(uri: string): string | null {
+  try {
+    return new URL(uri).searchParams.get("secret");
+  } catch {
+    const match = /[?&]secret=([^&]+)/i.exec(uri);
+    return match ? decodeURIComponent(match[1]) : null;
+  }
+}
+
 function MfaEnrollPage() {
   const { adminBase } = Route.useLoaderData() as { adminBase: string };
-  const [factorId, setFactorId] = useState<string | null>(null);
+  const { user } = useAuth();
+  const [password, setPassword] = useState("");
   const [qr, setQr] = useState<string | null>(null);
   const [secret, setSecret] = useState<string | null>(null);
+  const [backupCodes, setBackupCodes] = useState<string[] | null>(null);
   const [code, setCode] = useState("");
   const [recovery, setRecovery] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -32,68 +45,71 @@ function MfaEnrollPage() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const { data: factors } = await supabase.auth.mfa.listFactors();
-      const verified = factors?.totp?.some((f) => f.status === "verified");
-      if (verified) {
-        window.location.assign(publicAdminHref(adminBase));
-        return;
-      }
-      const { data, error } = await supabase.auth.mfa.enroll({
-        factorType: "totp",
-        friendlyName: "FutureBridge Admin",
-      });
+      const { data } = await authClient.getSession();
       if (cancelled) return;
-      if (error) {
-        toast.error(error.message);
-        return;
+      const enabled = Boolean(
+        (data?.user as { twoFactorEnabled?: boolean } | undefined)?.twoFactorEnabled,
+      );
+      if (enabled) {
+        window.location.assign(publicAdminHref(adminBase));
       }
-      setFactorId(data.id);
-      setQr(data.totp.qr_code);
-      setSecret(data.totp.secret);
     })();
     return () => {
       cancelled = true;
     };
   }, [adminBase]);
 
-  async function verify() {
-    if (!factorId || !code.trim()) return;
+  async function startEnroll() {
+    if (!password) {
+      toast.error("Enter your password to enable MFA.");
+      return;
+    }
     setBusy(true);
     try {
-      const challenge = await supabase.auth.mfa.challenge({ factorId });
-      if (challenge.error) throw challenge.error;
-      const verified = await supabase.auth.mfa.verify({
-        factorId,
-        challengeId: challenge.data.id,
-        code: code.trim(),
+      const { data, error } = await authClient.twoFactor.enable({
+        password,
+        method: "totp",
       });
-      if (verified.error) throw verified.error;
+      if (error) throw new Error(error.message || "Could not start MFA enrollment.");
+      if (!data || data.method !== "totp" || !("totpURI" in data) || !data.totpURI) {
+        throw new Error("Could not start MFA enrollment.");
+      }
 
-      const codes = generateRecoveryCodes(10);
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (user?.id) {
-        // Store hashes via edge-safe upsert using service is not available on client —
-        // store hashes through a privileged RPC later; for now keep codes client-shown once
-        // and persist hashes via admin API if present.
-        try {
+      const totpURI = data.totpURI;
+      const codes = Array.isArray(data.backupCodes) ? data.backupCodes : [];
+      setBackupCodes(codes);
+      setSecret(secretFromTotpUri(totpURI));
+      setQr(await QRCode.toDataURL(totpURI, { width: 192, margin: 1 }));
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Could not start MFA enrollment.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function verify() {
+    if (!code.trim()) return;
+    setBusy(true);
+    try {
+      const { error } = await authClient.twoFactor.verifyTotp({ code: code.trim() });
+      if (error) throw new Error(error.message || "MFA verification failed.");
+
+      const codes = backupCodes ?? [];
+      try {
+        if (codes.length === 10) {
           const hashes = await Promise.all(codes.map((c) => hashRecoveryCode(c)));
-          const { data: sess } = await supabase.auth.getSession();
-          const accessToken = sess.session?.access_token;
-          if (accessToken) {
-            await fetch("/api/admin/mfa-recovery", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${accessToken}`,
-              },
-              body: JSON.stringify({ hashes }),
-            });
-          }
-        } catch {
-          /* Phase A: codes still shown once even if persist fails */
+          await fetch("/api/admin/mfa-recovery", {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ hashes }),
+          });
         }
+      } catch {
+        /* codes still shown once even if persist fails */
+      }
+
+      if (user?.id) {
         await writeAuditLog({
           actorId: user.id,
           action: "mfa.enrolled",
@@ -101,6 +117,7 @@ function MfaEnrollPage() {
           entityId: user.id,
         });
       }
+
       setRecovery(codes);
       toast.success("MFA enabled. Save your recovery codes.");
     } catch (err: unknown) {
@@ -119,6 +136,31 @@ function MfaEnrollPage() {
           Admin access requires TOTP (AAL2). Scan the QR code with your authenticator app, then enter
           a 6-digit code.
         </p>
+
+        {!qr && !recovery && (
+          <div className="mt-8 border border-rule bg-white p-6">
+            <label className="mb-2 block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-muted/70">
+              Confirm password
+            </label>
+            <input
+              type="password"
+              autoComplete="current-password"
+              minLength={12}
+              placeholder="Account password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full border border-rule px-3 py-3 text-sm outline-none focus:border-navy"
+            />
+            <button
+              type="button"
+              disabled={busy || password.length < 12}
+              onClick={() => void startEnroll()}
+              className="mt-4 w-full bg-navy px-6 py-3 font-mono text-xs font-bold uppercase tracking-widest text-white hover:bg-bridge disabled:opacity-60"
+            >
+              {busy ? "Starting…" : "Show QR code"}
+            </button>
+          </div>
+        )}
 
         {qr && (
           <div className="mt-8 border border-rule bg-white p-6">

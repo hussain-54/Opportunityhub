@@ -2,11 +2,11 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { SiteLayout } from "@/components/site/SiteLayout";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/use-auth";
-import { isAdminRole } from "@/lib/roles";
 import { pageTitle } from "@/lib/brand";
 import { authPrecheck } from "@/lib/auth-precheck";
+import { authClient } from "@/lib/auth-client";
+import { assertAccountLoginAllowed } from "@/lib/auth-actions";
 
 export const Route = createFileRoute("/account/login")({
   head: () => ({
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/account/login")({
 
 function AccountLoginPage() {
   const navigate = useNavigate();
-  const { session, loading } = useAuth();
+  const { session, loading, refresh } = useAuth();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -36,29 +36,26 @@ function AccountLoginPage() {
     try {
       await authPrecheck(email, mode === "signup" ? "signup" : "login");
       if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({
+        const { error } = await authClient.signUp.email({
           email,
           password,
-          options: { emailRedirectTo: `${window.location.origin}/account/login` },
+          name: email.split("@")[0] || "User",
         });
-        if (error) throw error;
-        toast.success("Check your email to confirm your account, then sign in.");
+        if (error) throw new Error(error.message || "Sign up failed");
+        toast.success("Account created. You can sign in now.");
         setMode("signin");
       } else {
-        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-        // Privileged users must use the private admin login — do not send them there from here
-        if (data.user?.id) {
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("role")
-            .eq("id", data.user.id)
-            .maybeSingle();
-          if (isAdminRole(profile?.role)) {
-            await supabase.auth.signOut();
-            throw new Error("Staff accounts must sign in through the admin console.");
-          }
+        const { error } = await authClient.signIn.email({ email, password });
+        if (error) throw new Error(error.message || "Invalid email or password.");
+        const gate = await assertAccountLoginAllowed();
+        if (!gate.ok) {
+          throw new Error(
+            gate.reason === "staff_must_use_admin"
+              ? "Staff accounts must sign in through the admin console."
+              : "Invalid email or password.",
+          );
         }
+        await refresh();
         toast.success("Welcome back.");
         navigate({ to: "/saved" });
       }
@@ -112,22 +109,31 @@ function AccountLoginPage() {
             disabled={busy}
             className="w-full bg-navy px-6 py-3 font-mono text-xs font-bold uppercase tracking-widest text-white transition-colors hover:bg-bridge disabled:opacity-60"
           >
-            {busy ? "Working…" : mode === "signin" ? "Sign in" : "Create account"}
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
-            className="w-full text-xs text-ink-muted hover:text-navy"
-          >
-            {mode === "signin" ? "Need an account? Sign up" : "Already have an account? Sign in"}
+            {mode === "signin" ? "Sign in" : "Create account"}
           </button>
         </form>
-        <Link
-          to="/"
-          className="mt-6 inline-block font-mono text-xs uppercase tracking-widest text-ink-muted hover:text-navy"
-        >
-          ← Back to site
-        </Link>
+        <p className="mt-6 text-sm text-ink-muted">
+          {mode === "signin" ? (
+            <>
+              No account?{" "}
+              <button type="button" className="text-bridge underline" onClick={() => setMode("signup")}>
+                Create one
+              </button>
+            </>
+          ) : (
+            <>
+              Already registered?{" "}
+              <button type="button" className="text-bridge underline" onClick={() => setMode("signin")}>
+                Sign in
+              </button>
+            </>
+          )}
+        </p>
+        <p className="mt-4 text-xs text-ink-muted">
+          <Link to="/" className="underline">
+            Back to home
+          </Link>
+        </p>
       </section>
     </SiteLayout>
   );

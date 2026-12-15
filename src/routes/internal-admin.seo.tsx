@@ -1,7 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { getSql } from "@/lib/db";
+import { getSessionFromRequest } from "@/lib/session";
+import { isAdminRole } from "@/lib/roles";
 
 export const Route = createFileRoute("/internal-admin/seo")({
   component: AdminSeo,
@@ -18,6 +21,34 @@ type CheckRow = {
   error?: string;
 };
 
+async function assertAdmin() {
+  const session = await getSessionFromRequest();
+  if (!session || !isAdminRole(session.role)) throw new Error("Unauthorized");
+  return session;
+}
+
+const loadSeoOverview = createServerFn({ method: "GET" }).handler(async () => {
+  await assertAdmin();
+  const sql = getSql();
+  const [countRows, oppRows] = await Promise.all([
+    sql`select count(*)::int as count from redirects`,
+    sql`
+      select id, slug, title, published, official_url
+      from opportunities
+      order by updated_at desc
+      limit 200
+    `,
+  ]);
+  const redirectCount = Number((countRows[0] as { count?: number } | undefined)?.count ?? 0);
+  const missing = (
+    (oppRows as Array<MissingUrl & { official_url?: string | null }>) ?? []
+  )
+    .filter((row) => !row.official_url?.trim())
+    .slice(0, 50)
+    .map(({ id, slug, title, published }) => ({ id, slug, title, published }));
+  return { redirectCount, missing };
+});
+
 function AdminSeo() {
   const [redirectCount, setRedirectCount] = useState(0);
   const [missing, setMissing] = useState<MissingUrl[]>([]);
@@ -26,37 +57,24 @@ function AdminSeo() {
   const [results, setResults] = useState<CheckRow[] | null>(null);
 
   useEffect(() => {
-    Promise.all([
-      supabase.from("redirects").select("*", { count: "exact", head: true }),
-      supabase
-        .from("opportunities")
-        .select("id, slug, title, published, official_url")
-        .order("updated_at", { ascending: false })
-        .limit(200),
-    ]).then(([r, m]) => {
-      setRedirectCount(r.count ?? 0);
-      const rows = ((m.data as Array<MissingUrl & { official_url?: string | null }>) ?? []).filter(
-        (row) => !row.official_url?.trim(),
-      );
-      setMissing(rows.slice(0, 50));
-      setLoading(false);
-      if (m.error) toast.error(m.error.message);
-    });
+    loadSeoOverview()
+      .then(({ redirectCount: count, missing: rows }) => {
+        setRedirectCount(count);
+        setMissing(rows);
+      })
+      .catch((err: unknown) => {
+        toast.error(err instanceof Error ? err.message : "Failed to load SEO data.");
+      })
+      .finally(() => setLoading(false));
   }, []);
 
   async function runLinkCheck() {
     setChecking(true);
     setResults(null);
     try {
-      const { data } = await supabase.auth.getSession();
-      const token = data.session?.access_token;
-      if (!token) {
-        toast.error("Not signed in.");
-        return;
-      }
       const res = await fetch("/api/seo/check-links", {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: "include",
       });
       const body = await res.json();
       if (!res.ok) throw new Error(body.error || "Check failed");

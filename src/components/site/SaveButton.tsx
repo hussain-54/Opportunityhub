@@ -5,11 +5,13 @@ import { useAuth } from "@/lib/use-auth";
 import {
   getLocalSavedSlugs,
   isLocalSaved,
-  syncLocalBookmarksToCloud,
-  toggleCloudBookmark,
   toggleLocalSaved,
 } from "@/lib/bookmarks";
-import { supabase } from "@/integrations/supabase/client";
+import {
+  fetchCloudBookmarkState,
+  syncLocalBookmarks,
+  toggleBookmarkBySlug,
+} from "@/lib/public-actions";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -33,19 +35,8 @@ export function SaveButton({ slug, className, size = "sm" }: Props) {
 
     (async () => {
       try {
-        const { data: op } = await supabase
-          .from("opportunities")
-          .select("id")
-          .eq("slug", slug)
-          .maybeSingle();
-        if (!op?.id || cancelled) return;
-        const { data } = await supabase
-          .from("bookmarks")
-          .select("opportunity_id")
-          .eq("user_id", user.id)
-          .eq("opportunity_id", op.id)
-          .maybeSingle();
-        if (!cancelled) setSaved(!!data || isLocalSaved(slug));
+        const state = await fetchCloudBookmarkState({ data: { slug } });
+        if (!cancelled) setSaved(state.saved || isLocalSaved(slug));
       } catch {
         /* keep local state */
       }
@@ -62,10 +53,8 @@ export function SaveButton({ slug, className, size = "sm" }: Props) {
     (async () => {
       const locals = getLocalSavedSlugs();
       if (!locals.length) return;
-      const { data } = await supabase.from("opportunities").select("id, slug").in("slug", locals);
-      if (cancelled || !data?.length) return;
-      const map = Object.fromEntries(data.map((r) => [r.slug, r.id]));
-      await syncLocalBookmarksToCloud(user.id, map).catch(() => undefined);
+      await syncLocalBookmarks({ data: { slugs: locals } }).catch(() => undefined);
+      if (cancelled) return;
     })();
     return () => {
       cancelled = true;
@@ -79,18 +68,14 @@ export function SaveButton({ slug, className, size = "sm" }: Props) {
     setBusy(true);
     try {
       if (user?.id) {
-        const { data: op } = await supabase
-          .from("opportunities")
-          .select("id")
-          .eq("slug", slug)
-          .maybeSingle();
-        if (!op?.id) {
+        const result = await toggleBookmarkBySlug({ data: { slug } });
+        if (!result.ok || !result.cloud) {
           const next = toggleLocalSaved(slug);
           setSaved(next);
           toast.success(next ? "Saved on this device" : "Removed from saved");
           return;
         }
-        const next = await toggleCloudBookmark(user.id, op.id);
+        const next = result.saved;
         const localHas = isLocalSaved(slug);
         if (next && !localHas) toggleLocalSaved(slug);
         if (!next && localHas) toggleLocalSaved(slug);

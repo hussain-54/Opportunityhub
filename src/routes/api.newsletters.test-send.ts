@@ -1,11 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
-import { createSupabaseFetch, getSupabaseEnv } from "@/integrations/supabase/fetch";
 import { requireAdminFromRequest } from "@/lib/require-admin-request";
 import { sendResendEmail } from "@/lib/resend";
-import { normalizeSiteSettings } from "@/lib/site-settings";
+import { loadSiteSettings } from "@/lib/site-settings";
 
 export const Route = createFileRoute("/api/newsletters/test-send")({
   server: {
@@ -28,16 +25,8 @@ export const Route = createFileRoute("/api/newsletters/test-send")({
           return Response.json({ error: "to and subject are required" }, { status: 400 });
         }
 
-        const { url, anonKey } = getSupabaseEnv();
-        let from: string | undefined;
-        if (url && anonKey) {
-          const supabase = createClient<Database>(url, anonKey, {
-            global: { fetch: createSupabaseFetch(anonKey) },
-            auth: { persistSession: false, autoRefreshToken: false },
-          });
-          const { data } = await supabase.from("site_settings").select("value").eq("key", "site").maybeSingle();
-          from = normalizeSiteSettings(data?.value).newsletter_from || undefined;
-        }
+        const settings = await loadSiteSettings();
+        const from = settings.newsletter_from || undefined;
 
         const result = await sendResendEmail({
           to,

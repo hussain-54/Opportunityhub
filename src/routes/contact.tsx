@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { pageTitle, BRAND_NAME } from "@/lib/brand";
 import { absoluteUrl } from "@/lib/site-url";
-import { supabase } from "@/integrations/supabase/client";
+import { submitContactMessage } from "@/lib/public-actions";
 import { assertFormCooldown, FORM_KEYS, isHoneypotFilled, markFormSubmitted } from "@/lib/form-guard";
 import { assertTurnstileClient } from "@/lib/turnstile";
 import { TurnstileField } from "@/components/site/TurnstileField";
@@ -57,16 +57,17 @@ function ContactPage() {
       return;
     }
     setBusy(true);
-    const { error } = await supabase.from("contact_messages").insert({
-      name: name.trim().slice(0, 120),
-      email: email.trim().toLowerCase().slice(0, 255),
-      subject: subject.trim().slice(0, 200) || null,
-      message: message.trim().slice(0, 5000),
-      status: "open",
+    const result = await submitContactMessage({
+      data: {
+        name: name.trim().slice(0, 120),
+        email: email.trim().toLowerCase().slice(0, 255),
+        subject: subject.trim().slice(0, 200) || null,
+        message: message.trim().slice(0, 5000),
+      },
     });
     setBusy(false);
-    if (error) {
-      toast.error(error.message || "Could not send message.");
+    if (!result.ok) {
+      toast.error(result.error || "Could not send message.");
       return;
     }
     markFormSubmitted(FORM_KEYS.contact);

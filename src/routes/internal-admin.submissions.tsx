@@ -1,11 +1,14 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ExternalLink, Inbox } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { formatDate } from "@/lib/format";
 import { slugify } from "@/lib/admin-utils";
 import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
+import { getSql } from "@/lib/db";
+import { getSessionFromRequest } from "@/lib/session";
+import { isAdminRole } from "@/lib/roles";
 
 export const Route = createFileRoute("/internal-admin/submissions")({
   component: AdminSubmissions,
@@ -28,6 +31,132 @@ interface Submission {
   created_at: string;
 }
 
+async function assertAdmin() {
+  const session = await getSessionFromRequest();
+  if (!session || !isAdminRole(session.role)) throw new Error("Unauthorized");
+  return session;
+}
+
+const listSubmissions = createServerFn({ method: "GET" })
+  .validator((data: { filter: "all" | SubmissionStatus }) => data)
+  .handler(async ({ data }) => {
+    await assertAdmin();
+    const sql = getSql();
+    const filter = data.filter;
+    const rows =
+      filter === "all"
+        ? await sql`
+            select *
+            from opportunity_submissions
+            order by created_at desc
+          `
+        : await sql`
+            select *
+            from opportunity_submissions
+            where status = ${filter}
+            order by created_at desc
+          `;
+    return rows as Submission[];
+  });
+
+const updateSubmissionStatus = createServerFn({ method: "POST" })
+  .validator((data: { id: string; status: SubmissionStatus }) => data)
+  .handler(async ({ data }) => {
+    await assertAdmin();
+    const sql = getSql();
+    await sql`
+      update opportunity_submissions
+      set status = ${data.status}
+      where id = ${data.id}::uuid
+    `;
+    return { ok: true as const };
+  });
+
+const createDraftFromSubmission = createServerFn({ method: "POST" })
+  .validator((data: { id: string }) => data)
+  .handler(async ({ data }) => {
+    await assertAdmin();
+    const sql = getSql();
+    const subs = await sql`
+      select * from opportunity_submissions where id = ${data.id}::uuid limit 1
+    `;
+    const sub = subs[0] as Submission | undefined;
+    if (!sub) throw new Error("Submission not found.");
+
+    let categorySlug = sub.category_slug;
+    if (!categorySlug) {
+      const cats = await sql`
+        select slug from categories order by sort_order limit 1
+      `;
+      categorySlug = (cats[0] as { slug?: string } | undefined)?.slug ?? null;
+    }
+    if (!categorySlug) {
+      throw new Error("Create at least one category before drafting an opportunity.");
+    }
+
+    const baseSlug = slugify(sub.title) || `submission-${sub.id.slice(0, 8)}`;
+    let slug = baseSlug;
+    for (let i = 0; i < 5; i++) {
+      const candidate = i === 0 ? baseSlug : `${baseSlug}-${i + 1}`;
+      const existing = await sql`
+        select id from opportunities where slug = ${candidate} limit 1
+      `;
+      if (!existing[0]) {
+        slug = candidate;
+        break;
+      }
+      slug = `${baseSlug}-${Date.now().toString(36)}`;
+    }
+
+    const overview = sub.summary
+      .split(/\n+/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+    const contentHtml = overview.map((p) => `<p>${p}</p>`).join("");
+    const publishedAt = new Date().toISOString();
+
+    await sql`
+      insert into opportunities (
+        slug, title, excerpt, image, category_slug, country, deadline, funding,
+        funding_amount, organizer, overview, content_html, eligibility, benefits,
+        documents, process, official_url, featured, trending, published, status,
+        published_at, reading_minutes
+      ) values (
+        ${slug},
+        ${sub.title},
+        ${overview[0]?.slice(0, 280) ?? ""},
+        ${""},
+        ${categorySlug},
+        ${sub.country ?? ""},
+        ${sub.deadline},
+        ${sub.funding ?? ""},
+        ${sub.funding},
+        ${sub.organization},
+        ${overview},
+        ${contentHtml},
+        ${[] as string[]},
+        ${[] as string[]},
+        ${[] as string[]},
+        ${[] as string[]},
+        ${sub.official_url ?? ""},
+        ${false},
+        ${false},
+        ${false},
+        ${"draft"},
+        ${publishedAt}::timestamptz,
+        ${5}
+      )
+    `;
+
+    await sql`
+      update opportunity_submissions
+      set status = 'approved'
+      where id = ${sub.id}::uuid
+    `;
+
+    return { ok: true as const, slug };
+  });
+
 function AdminSubmissions() {
   const navigate = useNavigate();
   const [rows, setRows] = useState<Submission[]>([]);
@@ -38,20 +167,15 @@ function AdminSubmissions() {
 
   async function load() {
     setLoading(true);
-    let q = supabase.from("opportunity_submissions").select("*").order("created_at", { ascending: false });
-    if (filter !== "all") q = q.eq("status", filter);
-    const { data, error } = await q;
-    setLoading(false);
-    if (error) {
-      if (error.message.includes("relation") || error.code === "PGRST205") {
-        toast.error("Run supabase/migrations/002_opportunity_submissions.sql in your project first.");
-      } else {
-        toast.error(error.message);
-      }
+    try {
+      const data = await listSubmissions({ data: { filter } });
+      setRows(data ?? []);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to load submissions.");
       setRows([]);
-      return;
+    } finally {
+      setLoading(false);
     }
-    setRows((data as Submission[]) ?? []);
   }
 
   useEffect(() => {
@@ -59,75 +183,20 @@ function AdminSubmissions() {
   }, [filter]);
 
   async function setStatus(id: string, status: SubmissionStatus) {
-    const { error } = await supabase.from("opportunity_submissions").update({ status }).eq("id", id);
-    if (error) {
-      toast.error(error.message);
-      return;
+    try {
+      await updateSubmissionStatus({ data: { id, status } });
+      toast.success(`Marked as ${status}.`);
+      if (selected?.id === id) setSelected({ ...selected, status });
+      load();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Update failed.");
     }
-    toast.success(`Marked as ${status}.`);
-    if (selected?.id === id) setSelected({ ...selected, status });
-    load();
   }
 
   async function createDraft(sub: Submission) {
     setBusy(true);
     try {
-      let categorySlug = sub.category_slug;
-      if (!categorySlug) {
-        const { data: cats } = await supabase.from("categories").select("slug").order("sort_order").limit(1);
-        categorySlug = cats?.[0]?.slug ?? null;
-      }
-      if (!categorySlug) {
-        toast.error("Create at least one category before drafting an opportunity.");
-        return;
-      }
-
-      const baseSlug = slugify(sub.title) || `submission-${sub.id.slice(0, 8)}`;
-      let slug = baseSlug;
-      for (let i = 0; i < 5; i++) {
-        const candidate = i === 0 ? baseSlug : `${baseSlug}-${i + 1}`;
-        const { data: existing } = await supabase.from("opportunities").select("id").eq("slug", candidate).maybeSingle();
-        if (!existing) {
-          slug = candidate;
-          break;
-        }
-        slug = `${baseSlug}-${Date.now().toString(36)}`;
-      }
-
-      const overview = sub.summary
-        .split(/\n+/)
-        .map((p) => p.trim())
-        .filter(Boolean);
-
-      const { error } = await supabase.from("opportunities").insert({
-        slug,
-        title: sub.title,
-        excerpt: overview[0]?.slice(0, 280) ?? "",
-        image: "",
-        category_slug: categorySlug,
-        country: sub.country ?? "",
-        deadline: sub.deadline,
-        funding: sub.funding ?? "",
-        funding_amount: sub.funding,
-        organizer: sub.organization,
-        overview,
-        content_html: overview.map((p) => `<p>${p}</p>`).join(""),
-        eligibility: [],
-        benefits: [],
-        documents: [],
-        process: [],
-        official_url: sub.official_url ?? "",
-        featured: false,
-        trending: false,
-        published: false,
-        status: "draft",
-        published_at: new Date().toISOString(),
-        reading_minutes: 5,
-      });
-
-      if (error) throw error;
-
-      await supabase.from("opportunity_submissions").update({ status: "approved" }).eq("id", sub.id);
+      await createDraftFromSubmission({ data: { id: sub.id } });
       toast.success("Draft opportunity created (unpublished). Review it under Opportunities.");
       setSelected(null);
       navigate({ to: "/internal-admin/opportunities" });

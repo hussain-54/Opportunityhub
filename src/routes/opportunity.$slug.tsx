@@ -14,10 +14,8 @@ import { getDeadlineStatus } from "@/lib/opportunity-status";
 import { fundingTypeLabel } from "@/lib/funding";
 import { pageTitle } from "@/lib/brand";
 import { absoluteUrl } from "@/lib/site-url";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/lib/use-auth";
 import { sanitizeHtml } from "@/lib/sanitize-html";
-import { trackEvent } from "@/lib/track-event";
+import { submitListingReport, trackOpportunityEvent } from "@/lib/public-actions";
 
 export const Route = createFileRoute("/opportunity/$slug")({
   loader: async ({ params }) => {
@@ -121,22 +119,13 @@ function OpportunityDetail() {
   const { op, cat, related } = Route.useLoaderData() as { op: Opportunity; cat: Category | null; related: Opportunity[] };
   const catLabel = cat?.label ?? op.category;
   const deadlineStatus = getDeadlineStatus(op.deadline);
-  const { user } = useAuth();
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState("");
   const [reportDetails, setReportDetails] = useState("");
   const [reportBusy, setReportBusy] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const { data } = await supabase.from("opportunities").select("id").eq("slug", op.slug).maybeSingle();
-      if (cancelled || !data?.id) return;
-      await trackEvent({ type: "view", entity: "opportunity", entityId: data.id });
-    })();
-    return () => {
-      cancelled = true;
-    };
+    void trackOpportunityEvent({ data: { slug: op.slug, type: "view" } });
   }, [op.slug]);
 
   async function submitReport(e: FormEvent) {
@@ -147,16 +136,14 @@ function OpportunityDetail() {
     }
     setReportBusy(true);
     try {
-      const { data: row } = await supabase.from("opportunities").select("id").eq("slug", op.slug).maybeSingle();
-      const { error } = await supabase.from("reports").insert({
-        opportunity_id: row?.id ?? null,
-        reporter_id: user?.id ?? null,
-        reporter_email: user?.email ?? null,
-        reason: reportReason.trim(),
-        details: reportDetails.trim() || null,
-        status: "open",
+      const result = await submitListingReport({
+        data: {
+          slug: op.slug,
+          reason: reportReason.trim(),
+          details: reportDetails.trim() || null,
+        },
       });
-      if (error) throw error;
+      if (!result.ok) throw new Error(result.error);
       toast.success("Thanks — we received your report.");
       setReportOpen(false);
       setReportReason("");
@@ -457,19 +444,13 @@ function OpportunityDetail() {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => {
-                      void supabase
-                        .from("opportunities")
-                        .select("id")
-                        .eq("slug", op.slug)
-                        .maybeSingle()
-                        .then(({ data }) =>
-                          trackEvent({
-                            type: "apply_click",
-                            entity: "opportunity",
-                            entityId: data?.id ?? null,
-                            meta: { href: op.applicationUrl },
-                          }),
-                        );
+                      void trackOpportunityEvent({
+                        data: {
+                          slug: op.slug,
+                          type: "apply_click",
+                          meta: { href: op.applicationUrl },
+                        },
+                      });
                     }}
                     className="inline-flex items-center gap-2 rounded-xl bg-bridge px-6 py-4 font-mono text-xs font-bold uppercase tracking-widest text-white transition-colors hover:bg-navy"
                   >
@@ -483,19 +464,13 @@ function OpportunityDetail() {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => {
-                      void supabase
-                        .from("opportunities")
-                        .select("id")
-                        .eq("slug", op.slug)
-                        .maybeSingle()
-                        .then(({ data }) =>
-                          trackEvent({
-                            type: "apply_click",
-                            entity: "opportunity",
-                            entityId: data?.id ?? null,
-                            meta: { href: op.officialUrl },
-                          }),
-                        );
+                      void trackOpportunityEvent({
+                        data: {
+                          slug: op.slug,
+                          type: "apply_click",
+                          meta: { href: op.officialUrl },
+                        },
+                      });
                     }}
                     className="inline-flex items-center gap-2 rounded-xl bg-navy px-6 py-4 font-mono text-xs font-bold uppercase tracking-widest text-white transition-colors hover:bg-bridge"
                   >

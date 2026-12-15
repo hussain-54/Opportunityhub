@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Pencil, Trash2, Plus } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { getSql } from "@/lib/db";
 import { AdminModal, AdminText, AdminToggle } from "@/components/admin/AdminFields";
-import { writeAuditLog } from "@/lib/ops";
+import { writeAuditLog, type Json } from "@/lib/ops";
 import { useAuth } from "@/lib/use-auth";
 import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
 import { useConfirmDanger } from "@/components/admin/ConfirmDanger";
@@ -22,6 +23,85 @@ type Row = {
   is_active: boolean;
 };
 
+const listPartners = createServerFn({ method: "GET" }).handler(async () => {
+  const sql = getSql();
+  const rows = await sql`
+    select id, name, logo_url, website_url, sort_order, is_active
+    from partners
+    order by sort_order asc
+  `;
+  return rows.map((r) => ({
+    id: String(r.id),
+    name: String(r.name),
+    logo_url: r.logo_url == null ? null : String(r.logo_url),
+    website_url: r.website_url == null ? null : String(r.website_url),
+    sort_order: Number(r.sort_order),
+    is_active: Boolean(r.is_active),
+  })) as Row[];
+});
+
+const deletePartner = createServerFn({ method: "POST" })
+  .validator((data: { id: string }) => data)
+  .handler(async ({ data }) => {
+    const sql = getSql();
+    await sql`delete from partners where id = ${data.id}`;
+    return { ok: true as const };
+  });
+
+const upsertPartner = createServerFn({ method: "POST" })
+  .validator(
+    (data: {
+      id?: string;
+      name: string;
+      logo_url: string | null;
+      website_url: string | null;
+      sort_order: number;
+      is_active: boolean;
+      actorId?: string | null;
+    }) => data,
+  )
+  .handler(async ({ data }) => {
+    const sql = getSql();
+    if (data.id) {
+      await sql`
+        update partners
+        set
+          name = ${data.name},
+          logo_url = ${data.logo_url},
+          website_url = ${data.website_url},
+          sort_order = ${data.sort_order},
+          is_active = ${data.is_active}
+        where id = ${data.id}
+      `;
+    } else {
+      await sql`
+        insert into partners (name, logo_url, website_url, sort_order, is_active)
+        values (
+          ${data.name},
+          ${data.logo_url},
+          ${data.website_url},
+          ${data.sort_order},
+          ${data.is_active}
+        )
+      `;
+    }
+    const diff: Json = {
+      name: data.name,
+      logo_url: data.logo_url,
+      website_url: data.website_url,
+      sort_order: data.sort_order,
+      is_active: data.is_active,
+    };
+    await writeAuditLog({
+      actorId: data.actorId,
+      action: data.id ? "update" : "create",
+      entity: "partners",
+      entityId: data.id,
+      diff,
+    });
+    return { ok: true as const };
+  });
+
 function AdminPartners() {
   const confirmDanger = useConfirmDanger();
   const [rows, setRows] = useState<Row[]>([]);
@@ -30,9 +110,12 @@ function AdminPartners() {
 
   async function load() {
     setLoading(true);
-    const { data, error } = await supabase.from("partners").select("*").order("sort_order");
-    if (error) toast.error(error.message);
-    setRows((data as Row[]) ?? []);
+    try {
+      setRows(await listPartners());
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to load partners.");
+      setRows([]);
+    }
     setLoading(false);
   }
 
@@ -46,10 +129,13 @@ function AdminPartners() {
       description: "This cannot be undone.",
     });
     if (!ok) return;
-    const { error } = await supabase.from("partners").delete().eq("id", id);
-    if (error) return toast.error(error.message);
-    toast.success("Deleted.");
-    load();
+    try {
+      await deletePartner({ data: { id } });
+      toast.success("Deleted.");
+      load();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Delete failed.");
+    }
   }
 
   return (
@@ -129,27 +215,25 @@ function PartnerEditor({
     e.preventDefault();
     if (!v.name?.trim()) return toast.error("Name required");
     setBusy(true);
-    const payload = {
-      name: v.name.trim(),
-      logo_url: v.logo_url || null,
-      website_url: v.website_url || null,
-      sort_order: Number(v.sort_order) || 0,
-      is_active: !!v.is_active,
-    };
-    const { error } = isNew
-      ? await supabase.from("partners").insert(payload)
-      : await supabase.from("partners").update(payload).eq("id", v.id!);
-    setBusy(false);
-    if (error) return toast.error(error.message);
-    await writeAuditLog({
-      actorId: user?.id,
-      action: isNew ? "create" : "update",
-      entity: "partners",
-      entityId: v.id,
-      diff: payload,
-    });
-    toast.success("Saved.");
-    onSaved();
+    try {
+      await upsertPartner({
+        data: {
+          id: v.id,
+          name: v.name.trim(),
+          logo_url: v.logo_url || null,
+          website_url: v.website_url || null,
+          sort_order: Number(v.sort_order) || 0,
+          is_active: !!v.is_active,
+          actorId: user?.id,
+        },
+      });
+      toast.success("Saved.");
+      onSaved();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Save failed.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (

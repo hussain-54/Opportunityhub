@@ -8,7 +8,7 @@ export function applySecurityHeaders(headers: Headers, opts?: { contentType?: st
     "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
   );
   headers.set("Cross-Origin-Opener-Policy", "same-origin");
-  // Keep CSP report-friendly and compatible with Vite inline theme boot + Supabase.
+  // Keep CSP report-friendly and compatible with Vite inline theme boot.
   headers.set(
     "Content-Security-Policy",
     [
@@ -22,7 +22,7 @@ export function applySecurityHeaders(headers: Headers, opts?: { contentType?: st
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
       "frame-src 'self' https://challenges.cloudflare.com",
-      "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.resend.com https://challenges.cloudflare.com",
+      "connect-src 'self' https://api.resend.com https://challenges.cloudflare.com https://*.r2.cloudflarestorage.com",
     ].join("; "),
   );
 

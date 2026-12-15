@@ -68,6 +68,7 @@ import { Route as OrganizationSlugRouteImport } from './routes/organization.$slu
 import { Route as RegionSlugRouteImport } from './routes/region.$slug'
 import { Route as ApiAdminChangePasswordRouteImport } from './routes/api.admin.change-password'
 import { Route as ApiAdminMfaRecoveryRouteImport } from './routes/api.admin.mfa-recovery'
+import { Route as ApiAuthSplatRouteImport } from './routes/api.auth.$'
 import { Route as ApiAuthPrecheckRouteImport } from './routes/api.auth.precheck'
 import { Route as ApiCronPublishRouteImport } from './routes/api.cron.publish'
 import { Route as ApiHealthDeepRouteImport } from './routes/api.health.deep'
@@ -379,6 +380,11 @@ const ApiAdminMfaRecoveryRoute = ApiAdminMfaRecoveryRouteImport.update({
   path: '/api/admin/mfa-recovery',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthPrecheckRoute = ApiAuthPrecheckRouteImport.update({
   id: '/api/auth/precheck',
   path: '/api/auth/precheck',
@@ -475,6 +481,7 @@ export interface FileRoutesByFullPath {
   '/internal-admin/': typeof InternalAdminIndexRoute
   '/api/admin/change-password': typeof ApiAdminChangePasswordRoute
   '/api/admin/mfa-recovery': typeof ApiAdminMfaRecoveryRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/auth/precheck': typeof ApiAuthPrecheckRoute
   '/api/cron/publish': typeof ApiCronPublishRoute
   '/api/health/deep': typeof ApiHealthDeepRoute
@@ -542,6 +549,7 @@ export interface FileRoutesByTo {
   '/internal-admin': typeof InternalAdminIndexRoute
   '/api/admin/change-password': typeof ApiAdminChangePasswordRoute
   '/api/admin/mfa-recovery': typeof ApiAdminMfaRecoveryRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/auth/precheck': typeof ApiAuthPrecheckRoute
   '/api/cron/publish': typeof ApiCronPublishRoute
   '/api/health/deep': typeof ApiHealthDeepRoute
@@ -611,6 +619,7 @@ export interface FileRoutesById {
   '/internal-admin/': typeof InternalAdminIndexRoute
   '/api/admin/change-password': typeof ApiAdminChangePasswordRoute
   '/api/admin/mfa-recovery': typeof ApiAdminMfaRecoveryRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/auth/precheck': typeof ApiAuthPrecheckRoute
   '/api/cron/publish': typeof ApiCronPublishRoute
   '/api/health/deep': typeof ApiHealthDeepRoute
@@ -681,6 +690,7 @@ export interface FileRouteTypes {
     | '/internal-admin/'
     | '/api/admin/change-password'
     | '/api/admin/mfa-recovery'
+    | '/api/auth/$'
     | '/api/auth/precheck'
     | '/api/cron/publish'
     | '/api/health/deep'
@@ -748,6 +758,7 @@ export interface FileRouteTypes {
     | '/internal-admin'
     | '/api/admin/change-password'
     | '/api/admin/mfa-recovery'
+    | '/api/auth/$'
     | '/api/auth/precheck'
     | '/api/cron/publish'
     | '/api/health/deep'
@@ -816,6 +827,7 @@ export interface FileRouteTypes {
     | '/internal-admin/'
     | '/api/admin/change-password'
     | '/api/admin/mfa-recovery'
+    | '/api/auth/$'
     | '/api/auth/precheck'
     | '/api/cron/publish'
     | '/api/health/deep'
@@ -856,6 +868,7 @@ export interface RootRouteChildren {
   RegionSlugRoute: typeof RegionSlugRoute
   ApiAdminChangePasswordRoute: typeof ApiAdminChangePasswordRoute
   ApiAdminMfaRecoveryRoute: typeof ApiAdminMfaRecoveryRoute
+  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiAuthPrecheckRoute: typeof ApiAuthPrecheckRoute
   ApiCronPublishRoute: typeof ApiCronPublishRoute
   ApiNewslettersTestSendRoute: typeof ApiNewslettersTestSendRoute
@@ -1279,6 +1292,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminMfaRecoveryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/precheck': {
       id: '/api/auth/precheck'
       path: '/api/auth/precheck'
@@ -1460,6 +1480,7 @@ const rootRouteChildren: RootRouteChildren = {
   RegionSlugRoute: RegionSlugRoute,
   ApiAdminChangePasswordRoute: ApiAdminChangePasswordRoute,
   ApiAdminMfaRecoveryRoute: ApiAdminMfaRecoveryRoute,
+  ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiAuthPrecheckRoute: ApiAuthPrecheckRoute,
   ApiCronPublishRoute: ApiCronPublishRoute,
   ApiNewslettersTestSendRoute: ApiNewslettersTestSendRoute,

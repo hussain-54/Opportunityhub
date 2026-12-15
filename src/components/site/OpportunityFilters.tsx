@@ -1,9 +1,8 @@
 import { Search } from "lucide-react";
-import type { Category, FundingType } from "@/data/opportunities";
+import type { Category } from "@/data/opportunities";
 import type { Country, DegreeLevel, Region } from "@/lib/taxonomy";
-import { fundingTypeLabel } from "@/lib/funding";
+import { FUNDING_TYPES, fundingTypeLabel } from "@/lib/funding";
 import type { OpportunitySearchParams, SortKey, StatusFilter } from "@/lib/opportunity-filters";
-import { Constants } from "@/integrations/supabase/types";
 
 type Props = {
   value: OpportunitySearchParams;
@@ -15,8 +14,6 @@ type Props = {
   levels: DegreeLevel[];
   showCategory?: boolean;
 };
-
-const FUNDING_TYPES = Constants.public.Enums.funding_type as unknown as FundingType[];
 
 export function OpportunityFilters({
   value,

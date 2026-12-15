@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { getSql } from "@/lib/db";
 
 export type CmsPage = {
   slug: string;
@@ -7,19 +7,28 @@ export type CmsPage = {
 };
 
 export async function getPublishedPage(slug: string): Promise<CmsPage | null> {
-  const { data, error } = await supabase
-    .from("pages")
-    .select("slug, title, content_html, status")
-    .eq("slug", slug)
-    .eq("status", "published")
-    .maybeSingle();
+  try {
+    const sql = getSql();
+    const rows = await sql`
+      select slug, title, content_html, status
+      from pages
+      where slug = ${slug}
+        and status = 'published'
+      limit 1
+    `;
+    const data = rows[0] as
+      | { slug: string; title: string; content_html: string; status: string }
+      | undefined;
 
-  if (error || !data) return null;
-  if (!data.content_html?.trim()) return null;
+    if (!data) return null;
+    if (!data.content_html?.trim()) return null;
 
-  return {
-    slug: data.slug,
-    title: data.title,
-    contentHtml: data.content_html,
-  };
+    return {
+      slug: data.slug,
+      title: data.title,
+      contentHtml: data.content_html,
+    };
+  } catch {
+    return null;
+  }
 }

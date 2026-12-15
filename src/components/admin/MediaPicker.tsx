@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { listMediaLibrary } from "@/lib/public-actions";
 import { resolveImage } from "@/lib/images";
 import {
   Dialog,
@@ -24,16 +24,16 @@ export function MediaPickerButton({ onPick }: { onPick: (url: string) => void })
   useEffect(() => {
     if (!open) return;
     setLoading(true);
-    supabase
-      .from("media")
-      .select("id,url,alt_text,created_at")
-      .order("created_at", { ascending: false })
-      .limit(48)
-      .then(({ data, error }) => {
-        if (error) toast.error(error.message);
-        setRows((data as MediaRow[]) ?? []);
-        setLoading(false);
-      });
+    listMediaLibrary()
+      .then((result) => {
+        if (!result.ok) toast.error(result.error);
+        setRows(result.rows);
+      })
+      .catch((err: unknown) => {
+        toast.error(err instanceof Error ? err.message : "Could not load media.");
+        setRows([]);
+      })
+      .finally(() => setLoading(false));
   }, [open]);
 
   return (

@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { createClient } from "@supabase/supabase-js";
-import { createSupabaseFetch, getSupabaseEnv } from "@/integrations/supabase/fetch";
+import { dbHealth, getSql } from "@/lib/db";
 import { getRedis } from "@/lib/redis";
 import { timingSafeEqualString } from "@/lib/timing-safe";
 
@@ -24,15 +23,12 @@ export const Route = createFileRoute("/api/health/deep")({
         }
         const checks: Record<string, string> = {};
         try {
-          const { url, anonKey } = getSupabaseEnv();
-          if (!url || !anonKey) throw new Error("missing supabase");
-          const sb = createClient(url, anonKey, {
-            global: { fetch: createSupabaseFetch(anonKey) },
-            auth: { persistSession: false, autoRefreshToken: false },
-          });
           const t0 = Date.now();
-          const { error } = await sb.from("categories").select("slug").limit(1);
-          if (error) throw error;
+          const health = await dbHealth();
+          if (!health.ok) throw new Error(health.error || "database unhealthy");
+          // Light table probe to confirm app schema connectivity.
+          const sql = getSql();
+          await sql`select slug from categories limit 1`;
           checks.database_ms = String(Date.now() - t0);
         } catch {
           checks.database = "fail";

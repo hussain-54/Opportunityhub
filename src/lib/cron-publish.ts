@@ -1,19 +1,6 @@
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
-import { getSupabaseEnv } from "@/integrations/supabase/fetch";
-import { createSupabaseFetch } from "@/integrations/supabase/fetch";
+import { getSql } from "@/lib/db";
 import { sendResendEmail, buildUnsubscribeUrl } from "@/lib/resend";
 import { getSiteUrl } from "@/lib/site-url";
-
-function adminClient() {
-  const { url, anonKey } = getSupabaseEnv();
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || anonKey;
-  if (!url || !key) throw new Error("Supabase env missing for cron");
-  return createClient<Database>(url, key, {
-    global: { fetch: createSupabaseFetch(key) },
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-}
 
 export type CronResult = {
   published: number;
@@ -22,99 +9,125 @@ export type CronResult = {
   errors: string[];
 };
 
+type OppRow = { id: string; slug: string; title?: string; deadline?: string | null; excerpt?: string | null };
+type NewsletterRow = {
+  id: string;
+  subject: string;
+  content_html: string;
+};
+type SiteSettingRow = { value: unknown };
+
 export async function runPublishCron(): Promise<CronResult> {
-  const supabase = adminClient();
+  const sql = getSql();
   const errors: string[] = [];
   const nowIso = new Date().toISOString();
+  const today = nowIso.slice(0, 10);
 
   let published = 0;
-  const { data: scheduled, error: schedErr } = await supabase
-    .from("opportunities")
-    .select("id, slug, title")
-    .eq("status", "scheduled")
-    .lte("scheduled_for", nowIso);
+  try {
+    const scheduled = (await sql`
+      select id, slug, title
+      from opportunities
+      where status = 'scheduled'
+        and scheduled_for <= ${nowIso}::timestamptz
+    `) as OppRow[];
 
-  if (schedErr) errors.push(`schedule query: ${schedErr.message}`);
-  else if (scheduled?.length) {
     for (const row of scheduled) {
-      const { error } = await supabase
-        .from("opportunities")
-        .update({
-          status: "published",
-          published: true,
-          published_at: nowIso,
-        })
-        .eq("id", row.id);
-      if (error) errors.push(`publish ${row.slug}: ${error.message}`);
-      else published += 1;
+      try {
+        await sql`
+          update opportunities
+          set status = 'published',
+              published = true,
+              published_at = ${nowIso}::timestamptz
+          where id = ${row.id}::uuid
+        `;
+        published += 1;
+      } catch (err) {
+        errors.push(`publish ${row.slug}: ${err instanceof Error ? err.message : String(err)}`);
+      }
     }
+  } catch (err) {
+    errors.push(`schedule query: ${err instanceof Error ? err.message : String(err)}`);
   }
 
   // Also publish blog posts scheduled via published=false + published_at in future is not a Phase 2 field;
   // keep opportunities-focused.
 
   let archived = 0;
-  const { data: expired, error: expErr } = await supabase
-    .from("opportunities")
-    .select("id, slug")
-    .eq("published", true)
-    .eq("deadline_is_rolling", false)
-    .not("deadline", "is", null)
-    .lt("deadline", nowIso.slice(0, 10))
-    .neq("status", "archived");
+  try {
+    const expired = (await sql`
+      select id, slug
+      from opportunities
+      where published = true
+        and deadline_is_rolling = false
+        and deadline is not null
+        and deadline < ${today}::date
+        and status <> 'archived'
+    `) as OppRow[];
 
-  if (expErr) errors.push(`expiry query: ${expErr.message}`);
-  else if (expired?.length) {
     for (const row of expired) {
-      const { error } = await supabase
-        .from("opportunities")
-        .update({ status: "archived" })
-        .eq("id", row.id);
-      if (error) errors.push(`archive ${row.slug}: ${error.message}`);
-      else archived += 1;
+      try {
+        await sql`
+          update opportunities
+          set status = 'archived'
+          where id = ${row.id}::uuid
+        `;
+        archived += 1;
+      } catch (err) {
+        errors.push(`archive ${row.slug}: ${err instanceof Error ? err.message : String(err)}`);
+      }
     }
+  } catch (err) {
+    errors.push(`expiry query: ${err instanceof Error ? err.message : String(err)}`);
   }
 
   let newslettersSent = 0;
-  const { data: dueNewsletters, error: newsErr } = await supabase
-    .from("newsletters")
-    .select("*")
-    .eq("status", "scheduled")
-    .lte("scheduled_for", nowIso)
-    .limit(3);
+  try {
+    const dueNewsletters = (await sql`
+      select id, subject, content_html
+      from newsletters
+      where status = 'scheduled'
+        and scheduled_for <= ${nowIso}::timestamptz
+      limit 3
+    `) as NewsletterRow[];
 
-  if (newsErr) errors.push(`newsletter query: ${newsErr.message}`);
-  else if (dueNewsletters?.length) {
     for (const campaign of dueNewsletters) {
-      await supabase.from("newsletters").update({ status: "sending" }).eq("id", campaign.id);
+      await sql`update newsletters set status = 'sending' where id = ${campaign.id}::uuid`;
 
-      const { data: subs, error: subErr } = await supabase
-        .from("newsletter_subscribers")
-        .select("email")
-        .limit(500);
-
-      if (subErr) {
-        errors.push(`subscribers: ${subErr.message}`);
-        await supabase
-          .from("newsletters")
-          .update({ status: "failed", error_message: subErr.message })
-          .eq("id", campaign.id);
+      let emails: string[] = [];
+      try {
+        const subs = (await sql`
+          select email from newsletter_subscribers limit 500
+        `) as { email: string }[];
+        emails = subs.map((s) => s.email).filter(Boolean);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        errors.push(`subscribers: ${message}`);
+        await sql`
+          update newsletters
+          set status = 'failed', error_message = ${message}
+          where id = ${campaign.id}::uuid
+        `;
         continue;
       }
 
-      const { data: siteSetting } = await supabase
-        .from("site_settings")
-        .select("value")
-        .eq("key", "site")
-        .maybeSingle();
-      const newsletterFrom =
-        siteSetting?.value &&
-        typeof siteSetting.value === "object" &&
-        typeof (siteSetting.value as { newsletter_from?: unknown }).newsletter_from === "string"
-          ? (siteSetting.value as { newsletter_from: string }).newsletter_from
-          : undefined;
+      let newsletterFrom: string | undefined;
+      try {
+        const siteRows = (await sql`
+          select value from site_settings where key = 'site' limit 1
+        `) as SiteSettingRow[];
+        const value = siteRows[0]?.value;
+        if (
+          value &&
+          typeof value === "object" &&
+          typeof (value as { newsletter_from?: unknown }).newsletter_from === "string"
+        ) {
+          newsletterFrom = (value as { newsletter_from: string }).newsletter_from;
+        }
+      } catch {
+        /* optional setting */
+      }
 
-      const emails = (subs ?? []).map((s) => s.email).filter(Boolean);
       let sentCount = 0;
       for (const email of emails) {
         const unsub = buildUnsubscribeUrl(email);
@@ -135,61 +148,68 @@ export async function runPublishCron(): Promise<CronResult> {
       }
 
       if (sentCount > 0 || emails.length === 0) {
-        await supabase
-          .from("newsletters")
-          .update({
-            status: "sent",
-            sent_at: nowIso,
-            recipient_count: sentCount,
-            error_message: null,
-          })
-          .eq("id", campaign.id);
+        await sql`
+          update newsletters
+          set status = 'sent',
+              sent_at = ${nowIso}::timestamptz,
+              recipient_count = ${sentCount},
+              error_message = null
+          where id = ${campaign.id}::uuid
+        `;
         newslettersSent += 1;
       } else {
-        await supabase
-          .from("newsletters")
-          .update({
-            status: "failed",
-            error_message: errors.slice(-1)[0] || "No emails sent",
-          })
-          .eq("id", campaign.id);
+        const failMsg = errors.slice(-1)[0] || "No emails sent";
+        await sql`
+          update newsletters
+          set status = 'failed',
+              error_message = ${failMsg}
+          where id = ${campaign.id}::uuid
+        `;
       }
     }
+  } catch (err) {
+    errors.push(`newsletter query: ${err instanceof Error ? err.message : String(err)}`);
   }
 
   // Auto-draft weekly digest if none scheduled and env flag set
   if (process.env.CRON_AUTO_DIGEST === "1") {
-    const site = getSiteUrl();
-    const { data: closing } = await supabase
-      .from("opportunities")
-      .select("title, slug, deadline, excerpt")
-      .eq("published", true)
-      .eq("deadline_is_rolling", false)
-      .gte("deadline", nowIso.slice(0, 10))
-      .order("deadline", { ascending: true })
-      .limit(8);
+    try {
+      const site = getSiteUrl();
+      const closing = (await sql`
+        select title, slug, deadline, excerpt
+        from opportunities
+        where published = true
+          and deadline_is_rolling = false
+          and deadline >= ${today}::date
+        order by deadline asc
+        limit 8
+      `) as OppRow[];
 
-    if (closing?.length) {
-      const items = closing
-        .map(
-          (o) =>
-            `<li><a href="${site}/opportunity/${o.slug}">${escapeHtml(o.title)}</a> — deadline ${o.deadline}</li>`,
-        )
-        .join("");
-      const subject = `FutureBridge weekly digest — ${new Date().toISOString().slice(0, 10)}`;
-      const { data: existing } = await supabase
-        .from("newsletters")
-        .select("id")
-        .eq("subject", subject)
-        .maybeSingle();
-      if (!existing) {
-        await supabase.from("newsletters").insert({
-          subject,
-          preview_text: "Closing soon opportunities this week",
-          content_html: `<h1>Closing soon</h1><ul>${items}</ul>`,
-          status: "draft",
-        });
+      if (closing.length) {
+        const items = closing
+          .map(
+            (o) =>
+              `<li><a href="${site}/opportunity/${o.slug}">${escapeHtml(o.title ?? "")}</a> — deadline ${o.deadline}</li>`,
+          )
+          .join("");
+        const subject = `FutureBridge weekly digest — ${today}`;
+        const existing = (await sql`
+          select id from newsletters where subject = ${subject} limit 1
+        `) as { id: string }[];
+        if (!existing.length) {
+          await sql`
+            insert into newsletters (subject, preview_text, content_html, status)
+            values (
+              ${subject},
+              ${"Closing soon opportunities this week"},
+              ${`<h1>Closing soon</h1><ul>${items}</ul>`},
+              'draft'
+            )
+          `;
+        }
       }
+    } catch (err) {
+      errors.push(`digest: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
 

@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { getSql } from "@/lib/db";
 
 export interface Region {
   id: string;
@@ -29,59 +29,69 @@ export interface FieldOfStudy {
 }
 
 export async function listRegions(): Promise<Region[]> {
-  const { data, error } = await supabase
-    .from("regions")
-    .select("*")
-    .order("sort_order", { ascending: true });
-  if (error) throw error;
-  return (data ?? []).map((r) => ({
-    id: r.id,
-    name: r.name,
-    slug: r.slug,
-    sortOrder: r.sort_order,
+  const sql = getSql();
+  const rows = await sql`
+    select id, name, slug, sort_order
+    from regions
+    order by sort_order asc
+  `;
+  return rows.map((r) => ({
+    id: String(r.id),
+    name: String(r.name),
+    slug: String(r.slug),
+    sortOrder: Number(r.sort_order),
   }));
 }
 
 export async function listCountries(regionSlug?: string): Promise<Country[]> {
-  const { data, error } = await supabase
-    .from("countries")
-    .select("*, regions(slug)")
-    .order("name", { ascending: true });
-  if (error) throw error;
-  const rows = (data ?? []).filter((r: any) =>
-    regionSlug ? r.regions?.slug === regionSlug : true,
-  );
-  return rows.map((r: any) => ({
-    id: r.id,
-    name: r.name,
-    slug: r.slug,
-    iso2: r.iso2,
-    regionId: r.region_id,
+  const sql = getSql();
+  const rows = regionSlug
+    ? await sql`
+        select c.id, c.name, c.slug, c.iso2, c.region_id
+        from countries c
+        left join regions r on r.id = c.region_id
+        where r.slug = ${regionSlug}
+        order by c.name asc
+      `
+    : await sql`
+        select id, name, slug, iso2, region_id
+        from countries
+        order by name asc
+      `;
+  return rows.map((r) => ({
+    id: String(r.id),
+    name: String(r.name),
+    slug: String(r.slug),
+    iso2: String(r.iso2),
+    regionId: r.region_id == null ? null : String(r.region_id),
   }));
 }
 
 export async function listDegreeLevels(): Promise<DegreeLevel[]> {
-  const { data, error } = await supabase
-    .from("degree_levels")
-    .select("*")
-    .order("sort_order", { ascending: true });
-  if (error) throw error;
-  return (data ?? []).map((r) => ({
-    id: r.id,
-    name: r.name,
-    slug: r.slug,
-    sortOrder: r.sort_order,
+  const sql = getSql();
+  const rows = await sql`
+    select id, name, slug, sort_order
+    from degree_levels
+    order by sort_order asc
+  `;
+  return rows.map((r) => ({
+    id: String(r.id),
+    name: String(r.name),
+    slug: String(r.slug),
+    sortOrder: Number(r.sort_order),
   }));
 }
 
 export async function listFieldsOfStudy(): Promise<FieldOfStudy[]> {
-  const { data, error } = await supabase.from("fields_of_study").select("*").order("name", {
-    ascending: true,
-  });
-  if (error) throw error;
-  return (data ?? []).map((r) => ({
-    id: r.id,
-    name: r.name,
-    slug: r.slug,
+  const sql = getSql();
+  const rows = await sql`
+    select id, name, slug
+    from fields_of_study
+    order by name asc
+  `;
+  return rows.map((r) => ({
+    id: String(r.id),
+    name: String(r.name),
+    slug: String(r.slug),
   }));
 }

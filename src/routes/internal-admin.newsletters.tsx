@@ -1,13 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Pencil, Plus, Send, Mail } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { AdminModal, AdminText, AdminSelect } from "@/components/admin/AdminFields";
 import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
-import { writeAuditLog } from "@/lib/ops";
+import { writeAuditLog, type Json } from "@/lib/ops";
 import { useAuth } from "@/lib/use-auth";
+import { getSql } from "@/lib/db";
+import { getSessionFromRequest } from "@/lib/session";
+import { isAdminRole } from "@/lib/roles";
 
 export const Route = createFileRoute("/internal-admin/newsletters")({
   component: AdminNewsletters,
@@ -27,6 +30,77 @@ type Row = {
   error_message: string | null;
 };
 
+type NewsletterPayload = {
+  subject: string;
+  preview_text: string | null;
+  content_html: string;
+  status: Status;
+  scheduled_for: string | null;
+  created_by: string | null;
+};
+
+async function assertAdmin() {
+  const session = await getSessionFromRequest();
+  if (!session || !isAdminRole(session.role)) throw new Error("Unauthorized");
+  return session;
+}
+
+const listNewsletters = createServerFn({ method: "GET" }).handler(async () => {
+  await assertAdmin();
+  const sql = getSql();
+  const rows = await sql`
+    select id, subject, preview_text, content_html, status, scheduled_for,
+           sent_at, recipient_count, error_message
+    from newsletters
+    order by created_at desc
+  `;
+  return rows as Row[];
+});
+
+const saveNewsletter = createServerFn({ method: "POST" })
+  .validator((data: { id?: string; payload: NewsletterPayload }) => data)
+  .handler(async ({ data }) => {
+    const session = await assertAdmin();
+    const sql = getSql();
+    const p = data.payload;
+    let id = data.id;
+    if (id) {
+      await sql`
+        update newsletters set
+          subject = ${p.subject},
+          preview_text = ${p.preview_text},
+          content_html = ${p.content_html},
+          status = ${p.status}::newsletter_status,
+          scheduled_for = ${p.scheduled_for}::timestamptz,
+          updated_at = now()
+        where id = ${id}::uuid
+      `;
+    } else {
+      const rows = await sql`
+        insert into newsletters (
+          subject, preview_text, content_html, status, scheduled_for, created_by
+        ) values (
+          ${p.subject},
+          ${p.preview_text},
+          ${p.content_html},
+          ${p.status}::newsletter_status,
+          ${p.scheduled_for}::timestamptz,
+          ${p.created_by ?? session.userId}
+        )
+        returning id
+      `;
+      id = String(rows[0].id);
+    }
+    await writeAuditLog({
+      actorId: session.userId,
+      action: data.id ? "update" : "create",
+      entity: "newsletters",
+      entityId: id,
+      diff: p as unknown as Json,
+    });
+    return { id };
+  });
+
 function AdminNewsletters() {
   const [rows, setRows] = useState<Row[]>([]);
   const [editing, setEditing] = useState<Partial<Row> | null>(null);
@@ -34,10 +108,15 @@ function AdminNewsletters() {
 
   async function load() {
     setLoading(true);
-    const { data, error } = await supabase.from("newsletters").select("*").order("created_at", { ascending: false });
-    if (error) toast.error(error.message);
-    setRows((data as Row[]) ?? []);
-    setLoading(false);
+    try {
+      const data = await listNewsletters();
+      setRows(data ?? []);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to load newsletters.");
+      setRows([]);
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => {
@@ -140,29 +219,23 @@ function NewsletterEditor({
     }
     setBusy(true);
     const nextStatus = status ?? (v.status as Status) ?? "draft";
-    const payload = {
+    const payload: NewsletterPayload = {
       subject: v.subject.trim(),
       preview_text: v.preview_text || null,
       content_html: v.content_html || "",
       status: nextStatus,
       scheduled_for: nextStatus === "scheduled" ? v.scheduled_for || new Date().toISOString() : v.scheduled_for || null,
       created_by: user?.id ?? null,
-      updated_at: new Date().toISOString(),
     };
-    const { data, error } = isNew
-      ? await supabase.from("newsletters").insert(payload).select("id").single()
-      : await supabase.from("newsletters").update(payload).eq("id", v.id!).select("id").single();
-    setBusy(false);
-    if (error) return toast.error(error.message);
-    await writeAuditLog({
-      actorId: user?.id,
-      action: isNew ? "create" : "update",
-      entity: "newsletters",
-      entityId: data?.id,
-      diff: payload,
-    });
-    toast.success(nextStatus === "scheduled" ? "Scheduled." : "Saved.");
-    onSaved();
+    try {
+      await saveNewsletter({ data: { id: isNew ? undefined : v.id, payload } });
+      toast.success(nextStatus === "scheduled" ? "Scheduled." : "Saved.");
+      onSaved();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Save failed.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function onSubmit(e: FormEvent) {
@@ -182,15 +255,10 @@ function NewsletterEditor({
     }
     setBusy(true);
     try {
-      const { data } = await supabase.auth.getSession();
-      const token = data.session?.access_token;
-      if (!token) throw new Error("Not authenticated");
       const res = await fetch("/api/newsletters/test-send", {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           to,
           subject: v.subject,

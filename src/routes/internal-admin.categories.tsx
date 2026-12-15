@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Pencil, Trash2, Plus, X } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { getSql } from "@/lib/db";
 import { slugify } from "@/lib/admin-utils";
 import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
 import { useConfirmDanger } from "@/components/admin/ConfirmDanger";
@@ -22,6 +23,66 @@ interface Row {
 
 const empty = (): Partial<Row> => ({ slug: "", label: "", icon: "Sparkles", blurb: "", sort_order: 0 });
 
+const listCategories = createServerFn({ method: "GET" }).handler(async () => {
+  const sql = getSql();
+  const rows = await sql`
+    select id, slug, label, icon, blurb, sort_order
+    from categories
+    order by sort_order asc, label asc
+  `;
+  return rows.map((r) => ({
+    id: String(r.id),
+    slug: String(r.slug),
+    label: String(r.label),
+    icon: r.icon == null ? null : String(r.icon),
+    blurb: r.blurb == null ? null : String(r.blurb),
+    sort_order: r.sort_order == null ? null : Number(r.sort_order),
+  })) as Row[];
+});
+
+const deleteCategory = createServerFn({ method: "POST" })
+  .validator((data: { id: string }) => data)
+  .handler(async ({ data }) => {
+    const sql = getSql();
+    await sql`delete from categories where id = ${data.id}`;
+    return { ok: true as const };
+  });
+
+const upsertCategory = createServerFn({ method: "POST" })
+  .validator(
+    (data: {
+      id?: string;
+      slug: string;
+      label: string;
+      icon: string;
+      blurb: string | null;
+      sort_order: number;
+    }) => data,
+  )
+  .handler(async ({ data }) => {
+    const sql = getSql();
+    const blurb = data.blurb ?? "";
+    if (data.id) {
+      await sql`
+        update categories
+        set
+          slug = ${data.slug},
+          label = ${data.label},
+          icon = ${data.icon},
+          blurb = ${blurb},
+          sort_order = ${data.sort_order},
+          updated_at = now()
+        where id = ${data.id}
+      `;
+    } else {
+      await sql`
+        insert into categories (slug, label, icon, blurb, sort_order)
+        values (${data.slug}, ${data.label}, ${data.icon}, ${blurb}, ${data.sort_order})
+      `;
+    }
+    return { ok: true as const };
+  });
+
 function AdminCategories() {
   const confirmDanger = useConfirmDanger();
   const [rows, setRows] = useState<Row[]>([]);
@@ -30,11 +91,17 @@ function AdminCategories() {
 
   async function load() {
     setLoading(true);
-    const { data } = await supabase.from("categories").select("*").order("sort_order").order("label");
-    setRows((data as Row[]) ?? []);
+    try {
+      setRows(await listCategories());
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to load categories.");
+      setRows([]);
+    }
     setLoading(false);
   }
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+  }, []);
 
   async function onDelete(id: string) {
     const ok = await confirmDanger({
@@ -42,10 +109,13 @@ function AdminCategories() {
       description: "Opportunities in it must be moved first.",
     });
     if (!ok) return;
-    const { error } = await supabase.from("categories").delete().eq("id", id);
-    if (error) return toast.error(error.message);
-    toast.success("Deleted.");
-    load();
+    try {
+      await deleteCategory({ data: { id } });
+      toast.success("Deleted.");
+      load();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Delete failed.");
+    }
   }
 
   return (
@@ -106,22 +176,21 @@ function CategoryEditor({ value, onClose, onSaved }: { value: Partial<Row>; onCl
     e.preventDefault();
     if (!v.label) return toast.error("Label required.");
     setBusy(true);
-    const payload: any = {
-      slug: v.slug || slugify(v.label!),
-      label: v.label!,
-      icon: v.icon || "Sparkles",
-      blurb: v.blurb || null,
-      sort_order: Number(v.sort_order) || 0,
-    };
     try {
-      const res = isNew
-        ? await supabase.from("categories").insert(payload)
-        : await supabase.from("categories").update(payload).eq("id", v.id!);
-      if (res.error) throw res.error;
+      await upsertCategory({
+        data: {
+          id: v.id,
+          slug: v.slug || slugify(v.label!),
+          label: v.label!,
+          icon: v.icon || "Sparkles",
+          blurb: v.blurb || null,
+          sort_order: Number(v.sort_order) || 0,
+        },
+      });
       toast.success("Saved.");
       onSaved();
-    } catch (err: any) {
-      toast.error(err?.message ?? "Save failed.");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Save failed.");
     } finally {
       setBusy(false);
     }

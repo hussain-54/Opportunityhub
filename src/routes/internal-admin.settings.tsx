@@ -1,10 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
 import { AdminText, AdminArea, AdminToggle } from "@/components/admin/AdminFields";
-import { writeAuditLog } from "@/lib/ops";
-import { useAuth } from "@/lib/use-auth";
+import { writeAuditLog, type Json } from "@/lib/ops";
+import { getSql } from "@/lib/db";
+import { getSessionFromRequest } from "@/lib/session";
+import { isAdminRole } from "@/lib/roles";
 
 export const Route = createFileRoute("/internal-admin/settings")({
   component: AdminSettings,
@@ -30,50 +32,77 @@ const defaults: SiteValue = {
   social: { twitter: "", linkedin: "", github: "" },
 };
 
+async function assertAdmin() {
+  const session = await getSessionFromRequest();
+  if (!session || !isAdminRole(session.role)) throw new Error("Unauthorized");
+  return session;
+}
+
+const loadSiteSettings = createServerFn({ method: "GET" }).handler(async () => {
+  await assertAdmin();
+  const sql = getSql();
+  const rows = await sql`
+    select value from site_settings where key = 'site' limit 1
+  `;
+  const raw = rows[0]?.value;
+  if (!raw || typeof raw !== "object") return null as SiteValue | null;
+  const obj = raw as Partial<SiteValue> & { social?: Partial<SiteValue["social"]> };
+  return {
+    ...defaults,
+    ...obj,
+    social: { ...defaults.social, ...(obj.social || {}) },
+  } satisfies SiteValue;
+});
+
+const saveSiteSettings = createServerFn({ method: "POST" })
+  .validator((data: { value: SiteValue }) => data)
+  .handler(async ({ data }) => {
+    const session = await assertAdmin();
+    const sql = getSql();
+    const valueJson = JSON.stringify(data.value);
+    await sql`
+      insert into site_settings (key, value, updated_at)
+      values ('site', ${valueJson}::jsonb, now())
+      on conflict (key) do update
+      set value = excluded.value, updated_at = now()
+    `;
+    await writeAuditLog({
+      actorId: session.userId,
+      action: "update",
+      entity: "site_settings",
+      entityId: null,
+      diff: data.value as unknown as Json,
+    });
+    return { ok: true as const };
+  });
+
 function AdminSettings() {
-  const { user } = useAuth();
   const [v, setV] = useState<SiteValue>(defaults);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    supabase
-      .from("site_settings")
-      .select("value")
-      .eq("key", "site")
-      .maybeSingle()
-      .then(({ data, error }) => {
-        if (error) toast.error(error.message);
-        if (data?.value && typeof data.value === "object") {
-          const raw = data.value as Record<string, unknown>;
-          setV({
-            ...defaults,
-            ...raw,
-            social: { ...defaults.social, ...((raw.social as object) || {}) },
-          } as SiteValue);
-        }
-        setLoading(false);
-      });
+    loadSiteSettings()
+      .then((raw) => {
+        if (raw) setV(raw);
+      })
+      .catch((err: unknown) => {
+        toast.error(err instanceof Error ? err.message : "Failed to load settings.");
+      })
+      .finally(() => setLoading(false));
   }, []);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
-    const { error } = await supabase.from("site_settings").upsert({
-      key: "site",
-      value: v,
-      updated_at: new Date().toISOString(),
-    });
-    setBusy(false);
-    if (error) return toast.error(error.message);
-    await writeAuditLog({
-      actorId: user?.id,
-      action: "update",
-      entity: "site_settings",
-      entityId: null,
-      diff: v as unknown as import("@/integrations/supabase/types").Json,
-    });
-    toast.success("Settings saved.");
+    try {
+      await saveSiteSettings({ data: { value: v } });
+      toast.success("Settings saved.");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Save failed.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   if (loading) return <p className="text-ink-muted">Loading…</p>;

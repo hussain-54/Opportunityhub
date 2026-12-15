@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Pencil, Trash2, Plus } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { getSql } from "@/lib/db";
 import { AdminModal, AdminText, AdminArea, AdminToggle } from "@/components/admin/AdminFields";
 import { slugify } from "@/lib/admin-utils";
-import { writeAuditLog } from "@/lib/ops";
+import { writeAuditLog, type Json } from "@/lib/ops";
 import { useAuth } from "@/lib/use-auth";
 import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
 import { useConfirmDanger } from "@/components/admin/ConfirmDanger";
@@ -25,6 +26,96 @@ type Row = {
   is_active: boolean;
 };
 
+const listOrganizations = createServerFn({ method: "GET" }).handler(async () => {
+  const sql = getSql();
+  const rows = await sql`
+    select id, name, slug, logo_url, website_url, description, country, is_active
+    from organizations
+    order by name asc
+  `;
+  return rows.map((r) => ({
+    id: String(r.id),
+    name: String(r.name),
+    slug: String(r.slug),
+    logo_url: r.logo_url == null ? null : String(r.logo_url),
+    website_url: r.website_url == null ? null : String(r.website_url),
+    description: r.description == null ? null : String(r.description),
+    country: r.country == null ? null : String(r.country),
+    is_active: Boolean(r.is_active),
+  })) as Row[];
+});
+
+const deleteOrganization = createServerFn({ method: "POST" })
+  .validator((data: { id: string }) => data)
+  .handler(async ({ data }) => {
+    const sql = getSql();
+    await sql`delete from organizations where id = ${data.id}`;
+    return { ok: true as const };
+  });
+
+const upsertOrganization = createServerFn({ method: "POST" })
+  .validator(
+    (data: {
+      id?: string;
+      name: string;
+      slug: string;
+      logo_url: string | null;
+      website_url: string | null;
+      description: string | null;
+      country: string | null;
+      is_active: boolean;
+      actorId?: string | null;
+    }) => data,
+  )
+  .handler(async ({ data }) => {
+    const sql = getSql();
+    if (data.id) {
+      await sql`
+        update organizations
+        set
+          name = ${data.name},
+          slug = ${data.slug},
+          logo_url = ${data.logo_url},
+          website_url = ${data.website_url},
+          description = ${data.description},
+          country = ${data.country},
+          is_active = ${data.is_active},
+          updated_at = now()
+        where id = ${data.id}
+      `;
+    } else {
+      await sql`
+        insert into organizations (name, slug, logo_url, website_url, description, country, is_active)
+        values (
+          ${data.name},
+          ${data.slug},
+          ${data.logo_url},
+          ${data.website_url},
+          ${data.description},
+          ${data.country},
+          ${data.is_active}
+        )
+      `;
+    }
+    const diff: Json = {
+      name: data.name,
+      slug: data.slug,
+      logo_url: data.logo_url,
+      website_url: data.website_url,
+      description: data.description,
+      country: data.country,
+      is_active: data.is_active,
+    };
+    await writeAuditLog({
+      actorId: data.actorId,
+      action: data.id ? "update" : "create",
+      entity: "organizations",
+      entityId: data.id,
+      diff,
+    });
+    return { ok: true as const };
+  });
+
 function AdminOrganizations() {
   const confirmDanger = useConfirmDanger();
   const [rows, setRows] = useState<Row[]>([]);
@@ -33,9 +124,12 @@ function AdminOrganizations() {
 
   async function load() {
     setLoading(true);
-    const { data, error } = await supabase.from("organizations").select("*").order("name");
-    if (error) toast.error(error.message);
-    setRows((data as Row[]) ?? []);
+    try {
+      setRows(await listOrganizations());
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to load organizations.");
+      setRows([]);
+    }
     setLoading(false);
   }
 
@@ -49,10 +143,13 @@ function AdminOrganizations() {
       description: "This cannot be undone.",
     });
     if (!ok) return;
-    const { error } = await supabase.from("organizations").delete().eq("id", id);
-    if (error) return toast.error(error.message);
-    toast.success("Deleted.");
-    load();
+    try {
+      await deleteOrganization({ data: { id } });
+      toast.success("Deleted.");
+      load();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Delete failed.");
+    }
   }
 
   return (
@@ -148,30 +245,27 @@ function OrgEditor({
     e.preventDefault();
     if (!v.name?.trim()) return toast.error("Name required");
     setBusy(true);
-    const payload = {
-      name: v.name.trim(),
-      slug: (v.slug || slugify(v.name)).trim(),
-      logo_url: v.logo_url || null,
-      website_url: v.website_url || null,
-      description: v.description || null,
-      country: v.country || null,
-      is_active: !!v.is_active,
-      updated_at: new Date().toISOString(),
-    };
-    const { error } = isNew
-      ? await supabase.from("organizations").insert(payload)
-      : await supabase.from("organizations").update(payload).eq("id", v.id!);
-    setBusy(false);
-    if (error) return toast.error(error.message);
-    await writeAuditLog({
-      actorId: user?.id,
-      action: isNew ? "create" : "update",
-      entity: "organizations",
-      entityId: v.id,
-      diff: payload,
-    });
-    toast.success("Saved.");
-    onSaved();
+    try {
+      await upsertOrganization({
+        data: {
+          id: v.id,
+          name: v.name.trim(),
+          slug: (v.slug || slugify(v.name)).trim(),
+          logo_url: v.logo_url || null,
+          website_url: v.website_url || null,
+          description: v.description || null,
+          country: v.country || null,
+          is_active: !!v.is_active,
+          actorId: user?.id,
+        },
+      });
+      toast.success("Saved.");
+      onSaved();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Save failed.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (

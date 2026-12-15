@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /**
- * Print a new ADMIN_BASE_PATH and remind to update Vercel + redeploy.
+ * Optional legacy ADMIN_BASE_PATH helper.
+ * Staff console entry is conventional /admin/login; this only generates a
+ * legacy secret segment for temporary 301 redirects if still configured.
  */
 import { randomBytes } from "node:crypto";
 
@@ -14,13 +16,9 @@ function generate() {
 
 const path = generate();
 console.log("");
-console.log("New ADMIN_BASE_PATH:");
+console.log("Legacy ADMIN_BASE_PATH (optional — /admin/login is the real entry):");
 console.log(`  ${path}`);
 console.log("");
-console.log("Next steps:");
-console.log("  1. Set ADMIN_BASE_PATH in Vercel project env (Production + Preview).");
-console.log("  2. Set the same value in local .env.local (never commit it).");
-console.log("  3. Redeploy production.");
-console.log("  4. Update bookmarks / password manager entry for the admin URL.");
-console.log("  5. Confirm /admin and /internal-admin still return 404.");
+console.log("If set in Vercel, requests to /${path}/* permanently redirect to /admin/*.");
+console.log("Preferred: use https://<domain>/admin/login and leave ADMIN_BASE_PATH unset.");
 console.log("");

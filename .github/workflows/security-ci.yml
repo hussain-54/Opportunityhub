@@ -28,8 +28,9 @@ jobs:
         env:
           NODE_ENV: production
           ADMIN_BASE_PATH: fbconsole7k2q9x4m1d
-          VITE_SUPABASE_URL: https://example.supabase.co
-          VITE_SUPABASE_PUBLISHABLE_KEY: test-anon-key
+          DATABASE_URL: postgresql://user:pass@127.0.0.1:5432/neondb
+          BETTER_AUTH_SECRET: ci-build-placeholder-secret-min-32-chars!!
+          BETTER_AUTH_URL: http://localhost:3000
         run: npm run build
       - name: Fail if service role leaked into source
         run: |

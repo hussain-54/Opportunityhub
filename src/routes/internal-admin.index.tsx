@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import {
   FileText,
@@ -16,13 +17,64 @@ import {
   BadgeCheck,
   AlertTriangle,
 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { getSql } from "@/lib/db";
 import { AdminDashboardSkeleton } from "@/components/admin/AdminListSkeleton";
 import { useAdminBase } from "@/lib/admin-base-context";
 import { publicAdminHref } from "@/lib/admin-href";
 
 export const Route = createFileRoute("/internal-admin/")({
   component: AdminDashboard,
+});
+
+const loadDashboardCounts = createServerFn({ method: "GET" }).handler(async () => {
+  const sql = getSql();
+  const [
+    opportunities,
+    categories,
+    posts,
+    pendingSubmissions,
+    subscribers,
+    openReports,
+    media,
+    countries,
+    openContact,
+    activeAds,
+    verified,
+    needsVerification,
+    placeholderUrls,
+  ] = await Promise.all([
+    sql`select count(*)::int as count from opportunities`,
+    sql`select count(*)::int as count from categories`,
+    sql`select count(*)::int as count from blog_posts`,
+    sql`select count(*)::int as count from opportunity_submissions where status = 'pending'`,
+    sql`select count(*)::int as count from newsletter_subscribers`,
+    sql`select count(*)::int as count from reports where status = 'open'`,
+    sql`select count(*)::int as count from media`,
+    sql`select count(*)::int as count from countries`,
+    sql`select count(*)::int as count from contact_messages where status = 'open'`,
+    sql`select count(*)::int as count from ad_slots where is_active = true`,
+    sql`select count(*)::int as count from opportunities where is_verified = true`,
+    sql`select count(*)::int as count from opportunities where needs_verification = true`,
+    sql`select count(*)::int as count from opportunities where official_url_is_placeholder = true`,
+  ]);
+
+  const n = (rows: Array<{ count?: unknown }>) => Number(rows[0]?.count ?? 0);
+
+  return {
+    opportunities: n(opportunities),
+    categories: n(categories),
+    posts: n(posts),
+    pendingSubmissions: n(pendingSubmissions),
+    subscribers: n(subscribers),
+    openReports: n(openReports),
+    media: n(media),
+    countries: n(countries),
+    openContact: n(openContact),
+    activeAds: n(activeAds),
+    verified: n(verified),
+    needsVerification: n(needsVerification),
+    placeholderUrls: n(placeholderUrls),
+  };
 });
 
 function AdminDashboard() {
@@ -45,47 +97,14 @@ function AdminDashboard() {
   });
 
   useEffect(() => {
-    Promise.all([
-      supabase.from("opportunities").select("*", { count: "exact", head: true }),
-      supabase.from("categories").select("*", { count: "exact", head: true }),
-      supabase.from("blog_posts").select("*", { count: "exact", head: true }),
-      supabase
-        .from("opportunity_submissions")
-        .select("*", { count: "exact", head: true })
-        .eq("status", "pending"),
-      supabase.from("newsletter_subscribers").select("*", { count: "exact", head: true }),
-      supabase.from("reports").select("*", { count: "exact", head: true }).eq("status", "open"),
-      supabase.from("media").select("*", { count: "exact", head: true }),
-      supabase.from("countries").select("*", { count: "exact", head: true }),
-      supabase.from("contact_messages").select("*", { count: "exact", head: true }).eq("status", "open"),
-      supabase.from("ad_slots").select("*", { count: "exact", head: true }).eq("is_active", true),
-      supabase.from("opportunities").select("*", { count: "exact", head: true }).eq("is_verified", true),
-      supabase
-        .from("opportunities")
-        .select("*", { count: "exact", head: true })
-        .eq("needs_verification", true),
-      supabase
-        .from("opportunities")
-        .select("*", { count: "exact", head: true })
-        .eq("official_url_is_placeholder", true),
-    ]).then(([o, c, b, s, n, r, m, co, cm, ads, verified, needs, placeholders]) => {
-      setCounts({
-        opportunities: o.count ?? 0,
-        categories: c.count ?? 0,
-        posts: b.count ?? 0,
-        pendingSubmissions: s.count ?? 0,
-        subscribers: n.count ?? 0,
-        openReports: r.count ?? 0,
-        media: m.count ?? 0,
-        countries: co.count ?? 0,
-        openContact: cm.count ?? 0,
-        activeAds: ads.count ?? 0,
-        verified: verified.count ?? 0,
-        needsVerification: needs.count ?? 0,
-        placeholderUrls: placeholders.count ?? 0,
+    loadDashboardCounts()
+      .then((data) => {
+        setCounts(data);
+        setLoading(false);
+      })
+      .catch(() => {
+        setLoading(false);
       });
-      setLoading(false);
-    });
   }, []);
 
   const cards = [

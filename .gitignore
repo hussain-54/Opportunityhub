@@ -54,3 +54,10 @@ scripts/build-and-mark*
 *.sln
 *.sw?
 supabase/.temp/
+
+# Migration dumps (never commit)
+backups/
+.neon
+
+.neon/
+

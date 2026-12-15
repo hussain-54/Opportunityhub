@@ -10,20 +10,16 @@ import { dispatchAdminSave } from "@/hooks/use-admin-save-hotkey";
 import { AdminBaseProvider } from "@/lib/admin-base-context";
 import { publicAdminHref } from "@/lib/admin-href";
 import { fetchAdminBasePath } from "@/lib/admin-base-fn";
-import { ADMIN_BASE_META_NAME } from "@/lib/admin-path";
 
 export const Route = createFileRoute("/internal-admin")({
   loader: async () => {
     const adminBase = await fetchAdminBasePath();
     return { adminBase };
   },
-  head: ({ loaderData }) => ({
+  head: () => ({
     meta: [
       { title: pageTitle("Admin") },
       { name: "robots", content: "noindex,nofollow,noarchive" },
-      ...(loaderData?.adminBase
-        ? [{ name: ADMIN_BASE_META_NAME, content: loaderData.adminBase }]
-        : []),
     ],
   }),
   component: AdminLayout,
