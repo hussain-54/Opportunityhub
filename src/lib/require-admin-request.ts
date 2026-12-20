@@ -1,6 +1,5 @@
-import { can, type Action, type Resource } from "@/lib/permissions";
-import { isAdminRole, isStaffRole } from "@/lib/roles";
-import { getSessionFromRequest } from "@/lib/session";
+import { type Action, type Resource } from "@/lib/permissions";
+import { AuthzError, requirePermission, aalFromSession } from "@/lib/authorize";
 
 export type AdminAuthOk = {
   userId: string;
@@ -10,30 +9,27 @@ export type AdminAuthOk = {
 
 /**
  * Validate cookie session for an administrative API call.
- * Deny-by-default: requires staff/admin role, MFA (aal2) for privileged actions,
- * and an explicit permission via `can()` when `action` is provided.
+ * Deny-by-default via requirePermission (role + session MFA assurance).
  */
 export async function requireAdminFromRequest(
   request: Request,
   opts?: { action?: Action; resource?: Resource; allowStaff?: boolean },
 ): Promise<AdminAuthOk | Response> {
-  const session = await getSessionFromRequest(request);
-  if (!session?.userId) {
+  try {
+    const action = opts?.action ?? "admin.access";
+    const resource = opts?.resource ?? "*";
+    // admin.access already allows staff+aal2; allowStaff is retained for call-site clarity.
+    void opts?.allowStaff;
+    const session = await requirePermission(action, resource, request);
+    return {
+      userId: session.userId,
+      role: session.role,
+      aal: aalFromSession(session),
+    };
+  } catch (err) {
+    if (err instanceof AuthzError) {
+      return Response.json({ error: err.message, code: err.code }, { status: err.status });
+    }
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
-
-  const role = session.role;
-  const allowStaff = opts?.allowStaff === true;
-  if (allowStaff ? !isStaffRole(role) : !isAdminRole(role)) {
-    return Response.json({ error: "Forbidden" }, { status: 403 });
-  }
-
-  const aal = session.mfaVerified ? "aal2" : "aal1";
-  const action = opts?.action ?? "admin.access";
-  const resource = opts?.resource ?? "*";
-  if (!can({ id: session.userId, role, aal }, action, resource)) {
-    return Response.json({ error: "Forbidden" }, { status: 403 });
-  }
-
-  return { userId: session.userId, role, aal };
 }

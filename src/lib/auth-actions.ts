@@ -1,12 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getSql } from "@/lib/db";
 import { isAdminRole } from "@/lib/roles";
-import { getSessionFromRequest } from "@/lib/session";
-import { auth } from "@/lib/auth";
-import { getRequest } from "@tanstack/react-start/server";
 
 /** After client sign-in, verify profile role for account vs admin consoles. */
 export const assertAccountLoginAllowed = createServerFn({ method: "POST" }).handler(async () => {
+  const { getRequest } = await import("@tanstack/react-start/server");
+  const { auth } = await import("@/lib/auth");
+  const { getSessionFromRequest } = await import("@/lib/session.server");
+
   const session = await getSessionFromRequest();
   if (!session) return { ok: false as const, reason: "unauthenticated" };
   if (isAdminRole(session.role)) {
@@ -18,6 +18,10 @@ export const assertAccountLoginAllowed = createServerFn({ method: "POST" }).hand
 });
 
 export const assertAdminLoginAllowed = createServerFn({ method: "POST" }).handler(async () => {
+  const { getRequest } = await import("@tanstack/react-start/server");
+  const { auth } = await import("@/lib/auth");
+  const { getSessionFromRequest } = await import("@/lib/session.server");
+
   const session = await getSessionFromRequest();
   if (!session) return { ok: false as const, reason: "unauthenticated" };
   if (!isAdminRole(session.role)) {
@@ -30,13 +34,23 @@ export const assertAdminLoginAllowed = createServerFn({ method: "POST" }).handle
     userId: session.userId,
     mustChangePassword: session.mustChangePassword,
     twoFactorEnabled: session.twoFactorEnabled,
+    mfaVerified: session.mfaVerified,
   };
 });
 
+/** Own role only, unless caller is MFA-verified admin (then any id). */
 export const getProfileRole = createServerFn({ method: "GET" })
   .validator((data: { userId: string }) => data)
   .handler(async ({ data }) => {
+    const { requireAdminMfa, requireSession } = await import("@/lib/authorize");
+    const { getSql } = await import("@/lib/db");
+
+    const session = await requireSession();
+    const targetId = String(data.userId || "");
+    if (targetId !== session.userId) {
+      await requireAdminMfa();
+    }
     const sql = getSql();
-    const rows = await sql`select role from profiles where id = ${data.userId} limit 1`;
+    const rows = await sql`select role from profiles where id = ${targetId} limit 1`;
     return { role: (rows[0] as { role?: string } | undefined)?.role ?? null };
   });

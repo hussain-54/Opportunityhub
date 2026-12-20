@@ -1,8 +1,21 @@
 import type { DeadlineConfidence } from "@/data/opportunities";
 
-export function formatDate(iso: string | null | undefined, opts?: Intl.DateTimeFormatOptions) {
-  if (!iso?.trim()) return "—";
-  const d = new Date(iso);
+function asIsoString(value: string | Date | null | undefined): string | null {
+  if (value == null) return null;
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : value.toISOString();
+  }
+  const s = String(value).trim();
+  return s || null;
+}
+
+export function formatDate(
+  iso: string | Date | null | undefined,
+  opts?: Intl.DateTimeFormatOptions,
+) {
+  const raw = asIsoString(iso);
+  if (!raw) return "—";
+  const d = new Date(raw);
   if (Number.isNaN(d.getTime())) return "—";
   return d.toLocaleDateString("en-US", {
     month: "short",
@@ -12,9 +25,10 @@ export function formatDate(iso: string | null | undefined, opts?: Intl.DateTimeF
   });
 }
 
-export function shortDate(iso: string | null | undefined) {
-  if (!iso?.trim()) return "—";
-  const d = new Date(iso);
+export function shortDate(iso: string | Date | null | undefined) {
+  const raw = asIsoString(iso);
+  if (!raw) return "—";
+  const d = new Date(raw);
   if (Number.isNaN(d.getTime())) return "—";
   return d
     .toLocaleDateString("en-US", {
@@ -26,8 +40,9 @@ export function shortDate(iso: string | null | undefined) {
 }
 
 /** Calendar-day difference using UTC midnight to reduce timezone flicker. */
-export function daysUntil(iso: string | null | undefined) {
-  if (!iso?.trim()) return Number.NaN;
+export function daysUntil(iso: string | Date | null | undefined) {
+  const raw = asIsoString(iso);
+  if (!raw) return Number.NaN;
   const target = new Date(iso);
   if (Number.isNaN(target.getTime())) return Number.NaN;
   const today = new Date();

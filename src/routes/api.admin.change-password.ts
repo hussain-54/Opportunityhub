@@ -6,7 +6,7 @@ import { getSql } from "@/lib/db";
 import { writeAuditLog } from "@/lib/ops";
 import { isPasswordPwned, validatePasswordShape } from "@/lib/password";
 import { isAdminRole } from "@/lib/roles";
-import { getSessionFromRequest } from "@/lib/session";
+import { getSessionFromRequest } from "@/lib/session.server";
 
 const BodySchema = z
   .object({

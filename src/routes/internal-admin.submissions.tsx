@@ -7,8 +7,7 @@ import { formatDate } from "@/lib/format";
 import { slugify } from "@/lib/admin-utils";
 import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
 import { getSql } from "@/lib/db";
-import { getSessionFromRequest } from "@/lib/session";
-import { isAdminRole } from "@/lib/roles";
+import { requireAdminMfa } from "@/lib/authorize";
 
 export const Route = createFileRoute("/internal-admin/submissions")({
   component: AdminSubmissions,
@@ -32,9 +31,7 @@ interface Submission {
 }
 
 async function assertAdmin() {
-  const session = await getSessionFromRequest();
-  if (!session || !isAdminRole(session.role)) throw new Error("Unauthorized");
-  return session;
+  return requireAdminMfa();
 }
 
 const listSubmissions = createServerFn({ method: "GET" })

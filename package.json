@@ -111,7 +111,7 @@
     "vitest": "^5.1.2"
   },
   "engines": {
-    "node": "24.x"
+    "node": "22.x"
   },
   "overrides": {
     "@tanstack/react-start": "1.169.7",

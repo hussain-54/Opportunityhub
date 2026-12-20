@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
+import { requireAdminMfa } from "@/lib/authorize";
 import { useEffect, useState } from "react";
 import {
   FileText,
@@ -27,6 +28,7 @@ export const Route = createFileRoute("/internal-admin/")({
 });
 
 const loadDashboardCounts = createServerFn({ method: "GET" }).handler(async () => {
+  await requireAdminMfa();
   const sql = getSql();
   const [
     opportunities,

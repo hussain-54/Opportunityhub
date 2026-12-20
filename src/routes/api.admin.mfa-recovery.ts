@@ -1,8 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v3";
+import { AuthzError, requireAdminMfa } from "@/lib/authorize";
 import { getSql } from "@/lib/db";
-import { isAdminRole } from "@/lib/roles";
-import { getSessionFromRequest } from "@/lib/session";
 
 const BodySchema = z
   .object({
@@ -14,13 +13,14 @@ export const Route = createFileRoute("/api/admin/mfa-recovery")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const session = await getSessionFromRequest(request);
-        if (!session?.userId) {
+        let session;
+        try {
+          session = await requireAdminMfa(request);
+        } catch (err) {
+          if (err instanceof AuthzError) {
+            return Response.json({ error: err.message, code: err.code }, { status: err.status });
+          }
           return Response.json({ error: "Unauthorized" }, { status: 401 });
-        }
-
-        if (!isAdminRole(session.role)) {
-          return Response.json({ error: "Forbidden" }, { status: 403 });
         }
 
         const json = await request.json().catch(() => null);
@@ -38,9 +38,8 @@ export const Route = createFileRoute("/api/admin/mfa-recovery")({
               values (${session.userId}, ${codeHash})
             `;
           }
-        } catch (err) {
-          const message = err instanceof Error ? err.message : "Failed to store codes";
-          return Response.json({ error: message }, { status: 500 });
+        } catch {
+          return Response.json({ error: "Failed to store codes" }, { status: 500 });
         }
 
         return Response.json({ ok: true });

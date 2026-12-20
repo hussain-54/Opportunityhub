@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
+import { requireAdminMfa } from "@/lib/authorize";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Pencil, Trash2, Plus } from "lucide-react";
@@ -24,6 +25,7 @@ type Row = {
 };
 
 const listPartners = createServerFn({ method: "GET" }).handler(async () => {
+  await requireAdminMfa();
   const sql = getSql();
   const rows = await sql`
     select id, name, logo_url, website_url, sort_order, is_active
@@ -43,6 +45,7 @@ const listPartners = createServerFn({ method: "GET" }).handler(async () => {
 const deletePartner = createServerFn({ method: "POST" })
   .validator((data: { id: string }) => data)
   .handler(async ({ data }) => {
+    await requireAdminMfa();
     const sql = getSql();
     await sql`delete from partners where id = ${data.id}`;
     return { ok: true as const };
@@ -61,6 +64,7 @@ const upsertPartner = createServerFn({ method: "POST" })
     }) => data,
   )
   .handler(async ({ data }) => {
+    await requireAdminMfa();
     const sql = getSql();
     if (data.id) {
       await sql`

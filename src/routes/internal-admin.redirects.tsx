@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
+import { requireAdminMfa } from "@/lib/authorize";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Pencil, Trash2, Plus } from "lucide-react";
@@ -22,6 +23,7 @@ type Row = {
 };
 
 const listRedirects = createServerFn({ method: "GET" }).handler(async () => {
+  await requireAdminMfa();
   const sql = getSql();
   const rows = await sql`
     select id, from_path, to_path, status_code
@@ -39,6 +41,7 @@ const listRedirects = createServerFn({ method: "GET" }).handler(async () => {
 const deleteRedirect = createServerFn({ method: "POST" })
   .validator((data: { id: string }) => data)
   .handler(async ({ data }) => {
+    await requireAdminMfa();
     const sql = getSql();
     await sql`delete from redirects where id = ${data.id}`;
     return { ok: true as const };
@@ -55,6 +58,7 @@ const upsertRedirect = createServerFn({ method: "POST" })
     }) => data,
   )
   .handler(async ({ data }) => {
+    await requireAdminMfa();
     const sql = getSql();
     if (data.id) {
       await sql`

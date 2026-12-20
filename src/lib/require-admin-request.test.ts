@@ -1,8 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { can } from "./permissions";
 
+import { aalFromSession } from "@/lib/authorize";
+import type { AppSession } from "@/lib/session";
+
 function aalFromMfaVerified(mfaVerified: boolean): "aal1" | "aal2" {
-  return mfaVerified ? "aal2" : "aal1";
+  return aalFromSession({
+    userId: "t",
+    email: "t@example.com",
+    name: "t",
+    role: "admin",
+    twoFactorEnabled: true,
+    mfaVerified,
+    mustChangePassword: false,
+    sessionId: "s",
+  } satisfies AppSession);
 }
 
 describe("admin authorization matrix", () => {

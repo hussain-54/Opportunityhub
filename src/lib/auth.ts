@@ -1,10 +1,7 @@
 import { betterAuth } from "better-auth";
 import { twoFactor } from "better-auth/plugins";
-import { Pool, neonConfig } from "@neondatabase/serverless";
-import ws from "ws";
-import { getSql } from "@/lib/db";
-
-neonConfig.webSocketConstructor = ws;
+import { Pool } from "@neondatabase/serverless";
+import { getPool, getSql } from "@/lib/db";
 
 function authSecret(): string {
   const secret = (process.env.BETTER_AUTH_SECRET || "").trim();
@@ -14,21 +11,32 @@ function authSecret(): string {
   return secret;
 }
 
+function vercelPreviewOrigin(): string {
+  // Unique Preview deployment hosts change every deploy; production should keep SITE_URL / BETTER_AUTH_URL.
+  if ((process.env.VERCEL_ENV || "").trim() !== "preview") return "";
+  const host = (process.env.VERCEL_URL || "").trim();
+  if (!host) return "";
+  return host.startsWith("http") ? host.replace(/\/$/, "") : `https://${host}`;
+}
+
 function authBaseURL(): string {
   return (
     (process.env.BETTER_AUTH_URL || "").trim() ||
+    vercelPreviewOrigin() ||
     (process.env.SITE_URL || "").trim() ||
     (process.env.NEXT_PUBLIC_SITE_URL || "").trim() ||
     "http://localhost:3000"
   );
 }
 
-function getAuthPool() {
-  return new Pool({ connectionString: process.env.DATABASE_URL || "postgresql://127.0.0.1/neondb" });
+/** Prefer shared singleton; placeholder Pool only so the module can load at build time. */
+function authDatabase() {
+  if ((process.env.DATABASE_URL || "").trim()) return getPool();
+  return new Pool({ connectionString: "postgresql://127.0.0.1/neondb" });
 }
 
 export const auth = betterAuth({
-  database: getAuthPool(),
+  database: authDatabase(),
   secret:
     (process.env.BETTER_AUTH_SECRET || "").trim().length >= 32
       ? authSecret()
@@ -38,6 +46,12 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: 12,
   },
+  trustedOrigins: [
+    authBaseURL(),
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    vercelPreviewOrigin(),
+  ].filter(Boolean),
   session: {
     expiresIn: 60 * 60 * 24 * 7,
     updateAge: 60 * 60 * 24,
@@ -47,12 +61,17 @@ export const auth = betterAuth({
     },
   },
   advanced: {
-    useSecureCookies: process.env.NODE_ENV === "production",
+    // Secure cookies only on HTTPS origins (Vercel Preview/Production). Local HTTP must not use __Secure-.
+    useSecureCookies: authBaseURL().startsWith("https://"),
     defaultCookieAttributes: {
       httpOnly: true,
       sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
+      secure: authBaseURL().startsWith("https://"),
       path: "/",
+    },
+    // Schema already managed via db/migrations; skip runtime introspection that can hang.
+    database: {
+      validateSchema: false,
     },
   },
   databaseHooks: {
@@ -68,10 +87,19 @@ export const auth = betterAuth({
         },
       },
     },
+    session: {
+      delete: {
+        // session_mfa_assurance CASCADE on session_id; no extra work required.
+        after: async () => {},
+      },
+    },
   },
   plugins: [
     twoFactor({
       issuer: "FutureBridge",
+      // Prefer short-lived 2FA challenge cookie; AAL2 is our session_mfa_assurance table.
+      // trustDevice must not grant admin AAL2 — verifyTotpAndGrantMfa always passes trustDevice: false.
+      trustDeviceMaxAge: 0,
     }),
   ],
 });

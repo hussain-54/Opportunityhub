@@ -10,8 +10,7 @@ import { useConfirmDanger } from "@/components/admin/ConfirmDanger";
 import { useAdminSaveHotkey } from "@/hooks/use-admin-save-hotkey";
 import { useUnsavedWarning } from "@/hooks/use-unsaved-warning";
 import { getSql } from "@/lib/db";
-import { getSessionFromRequest } from "@/lib/session";
-import { isAdminRole } from "@/lib/roles";
+import { requireAdminMfa } from "@/lib/authorize";
 
 export const Route = createFileRoute("/internal-admin/blog")({
   component: AdminBlog,
@@ -45,9 +44,7 @@ type BlogPayload = {
 };
 
 async function assertAdmin() {
-  const session = await getSessionFromRequest();
-  if (!session || !isAdminRole(session.role)) throw new Error("Unauthorized");
-  return session;
+  return requireAdminMfa();
 }
 
 const listBlogPosts = createServerFn({ method: "GET" }).handler(async () => {

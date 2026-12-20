@@ -1,6 +1,5 @@
 import { useState, type ChangeEvent } from "react";
 import { toast } from "sonner";
-import { uploadImage } from "@/lib/admin-utils";
 import { resolveImage } from "@/lib/images";
 import { MediaPickerButton } from "@/components/admin/MediaPicker";
 
@@ -11,22 +10,46 @@ interface Props {
 
 export function ImageUploader({ value, onChange }: Props) {
   const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState<string | null>(null);
 
   async function onFile(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
     setBusy(true);
     try {
-      const url = await uploadImage(file);
-      onChange(url);
+      const body = new FormData();
+      body.set("file", file);
+      body.set("alt", file.name);
+      const res = await fetch("/api/admin/upload-image", {
+        method: "POST",
+        credentials: "include",
+        body,
+      });
+      const json = (await res.json().catch(() => null)) as
+        | { ok?: boolean; ref?: string; url?: string; error?: string }
+        | null;
+      if (!res.ok || !json?.ref) {
+        const msg = json?.error || "Upload failed.";
+        if (/R2 not configured|R2_ACCOUNT_ID|R2_ACCESS_KEY/i.test(msg)) {
+          throw new Error(
+            "R2 not configured — uploads are disabled until R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_BUCKET are set.",
+          );
+        }
+        throw new Error(msg);
+      }
+      // Persist durable R2 key ref in the form / DB — not the expiring signed URL.
+      onChange(json.ref);
+      setPreview(json.url ?? null);
       toast.success("Image uploaded.");
-    } catch (err: any) {
-      toast.error(err?.message ?? "Upload failed.");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Upload failed.");
     } finally {
       setBusy(false);
       e.target.value = "";
     }
   }
+
+  const displaySrc = preview || (value.startsWith("r2:") ? "" : resolveImage(value));
 
   return (
     <div className="space-y-2">
@@ -34,8 +57,11 @@ export function ImageUploader({ value, onChange }: Props) {
         <input
           type="text"
           value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="https://… or seed filename"
+          onChange={(e) => {
+            setPreview(null);
+            onChange(e.target.value);
+          }}
+          placeholder="r2:object-key, https://…, or seed filename"
           className="flex-1 min-w-[200px] border border-rule px-3 py-2 outline-none text-sm focus:border-navy"
         />
         <MediaPickerButton onPick={onChange} />
@@ -44,10 +70,13 @@ export function ImageUploader({ value, onChange }: Props) {
           <input type="file" accept="image/*" onChange={onFile} disabled={busy} className="hidden" />
         </label>
       </div>
-      {value && (
+      {displaySrc && (
         <div className="border border-rule p-2 inline-block bg-white">
-          <img src={resolveImage(value)} alt="" className="h-24 w-auto object-cover" />
+          <img src={displaySrc} alt="" className="h-24 w-auto object-cover" />
         </div>
+      )}
+      {value.startsWith("r2:") && !preview && (
+        <p className="text-xs text-ink-muted">Stored as private R2 key; signed URL minted on page load.</p>
       )}
     </div>
   );

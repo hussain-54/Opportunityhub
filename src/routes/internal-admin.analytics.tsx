@@ -3,8 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { getSql } from "@/lib/db";
-import { getSessionFromRequest } from "@/lib/session";
-import { isAdminRole } from "@/lib/roles";
+import { requireAdminMfa } from "@/lib/authorize";
 
 export const Route = createFileRoute("/internal-admin/analytics")({
   component: AdminAnalytics,
@@ -21,9 +20,7 @@ type EventRow = {
 type DayBucket = { day: string; views: number; apply_clicks: number };
 
 async function assertAdmin() {
-  const session = await getSessionFromRequest();
-  if (!session || !isAdminRole(session.role)) throw new Error("Unauthorized");
-  return session;
+  return requireAdminMfa();
 }
 
 const loadAnalytics = createServerFn({ method: "GET" }).handler(async () => {

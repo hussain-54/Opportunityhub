@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
+import { requireAdminMfa } from "@/lib/authorize";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Pencil, Trash2, Plus } from "lucide-react";
@@ -16,6 +17,7 @@ export const Route = createFileRoute("/internal-admin/degree-levels")({
 type Row = { id: string; name: string; slug: string; sort_order: number };
 
 const listDegreeLevelsAdmin = createServerFn({ method: "GET" }).handler(async () => {
+  await requireAdminMfa();
   const sql = getSql();
   const rows = await sql`
     select id, name, slug, sort_order
@@ -33,6 +35,7 @@ const listDegreeLevelsAdmin = createServerFn({ method: "GET" }).handler(async ()
 const deleteDegreeLevel = createServerFn({ method: "POST" })
   .validator((data: { id: string }) => data)
   .handler(async ({ data }) => {
+    await requireAdminMfa();
     const sql = getSql();
     await sql`delete from degree_levels where id = ${data.id}`;
     return { ok: true as const };
@@ -41,6 +44,7 @@ const deleteDegreeLevel = createServerFn({ method: "POST" })
 const upsertDegreeLevel = createServerFn({ method: "POST" })
   .validator((data: { id?: string; name: string; slug: string; sort_order: number }) => data)
   .handler(async ({ data }) => {
+    await requireAdminMfa();
     const sql = getSql();
     if (data.id) {
       await sql`

@@ -61,3 +61,10 @@ backups/
 
 .neon/
 
+# One-time admin bootstrap credentials (never commit)
+.super-admin-credentials.local
+docs/_phase2b_neon_inventory.json
+
+.vercel
+.env*
+!.env.example

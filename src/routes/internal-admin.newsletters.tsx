@@ -9,8 +9,7 @@ import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { writeAuditLog, type Json } from "@/lib/ops";
 import { useAuth } from "@/lib/use-auth";
 import { getSql } from "@/lib/db";
-import { getSessionFromRequest } from "@/lib/session";
-import { isAdminRole } from "@/lib/roles";
+import { requireAdminMfa } from "@/lib/authorize";
 
 export const Route = createFileRoute("/internal-admin/newsletters")({
   component: AdminNewsletters,
@@ -40,9 +39,7 @@ type NewsletterPayload = {
 };
 
 async function assertAdmin() {
-  const session = await getSessionFromRequest();
-  if (!session || !isAdminRole(session.role)) throw new Error("Unauthorized");
-  return session;
+  return requireAdminMfa();
 }
 
 const listNewsletters = createServerFn({ method: "GET" }).handler(async () => {

@@ -7,8 +7,7 @@ import { formatDate } from "@/lib/format";
 import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
 import { useConfirmDanger } from "@/components/admin/ConfirmDanger";
 import { getSql } from "@/lib/db";
-import { getSessionFromRequest } from "@/lib/session";
-import { isAdminRole } from "@/lib/roles";
+import { requireAdminMfa } from "@/lib/authorize";
 
 export const Route = createFileRoute("/internal-admin/subscribers")({
   component: AdminSubscribers,
@@ -23,9 +22,7 @@ interface Subscriber {
 }
 
 async function assertAdmin() {
-  const session = await getSessionFromRequest();
-  if (!session || !isAdminRole(session.role)) throw new Error("Unauthorized");
-  return session;
+  return requireAdminMfa();
 }
 
 const listSubscribers = createServerFn({ method: "GET" }).handler(async () => {

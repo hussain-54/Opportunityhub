@@ -61,6 +61,8 @@ const ORDER = [
   "events",
   "reports",
   "audit_logs",
+  "bookmarks",
+  "mfa_recovery_codes",
 ];
 
 const pool = new Pool({ connectionString: url });

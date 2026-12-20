@@ -13,11 +13,20 @@ export default defineConfig({
     baseURL,
     trace: "on-first-retry",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    {
+      name: "chromium",
+      use: {
+        ...devices["Desktop Chrome"],
+        // Sandbox Chromium extract often hits Windows EPERM on chrome_elf.dll.
+        ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}),
+      },
+    },
+  ],
   webServer: process.env.PLAYWRIGHT_BASE_URL
     ? undefined
     : {
-        command: "npm run dev -- --host 127.0.0.1 --port 3000",
+        command: "npx vite --host 127.0.0.1 --port 3000",
         url: baseURL,
         reuseExistingServer: !process.env.CI,
         timeout: 180_000,

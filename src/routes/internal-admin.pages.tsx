@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
+import { requireAdminMfa } from "@/lib/authorize";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Pencil, Plus } from "lucide-react";
@@ -26,6 +27,7 @@ type Row = {
 };
 
 const listPages = createServerFn({ method: "GET" }).handler(async () => {
+  await requireAdminMfa();
   const sql = getSql();
   const rows = await sql`
     select id, slug, title, content_html, status, updated_at
@@ -54,6 +56,7 @@ const upsertPage = createServerFn({ method: "POST" })
     }) => data,
   )
   .handler(async ({ data }) => {
+    await requireAdminMfa();
     const sql = getSql();
     if (data.id) {
       await sql`

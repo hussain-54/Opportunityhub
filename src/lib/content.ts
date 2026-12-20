@@ -1,10 +1,23 @@
 import { getSql } from "@/lib/db";
 import { resolveImage } from "./images";
+import { isR2MediaRef, resolveStoredMediaUrl } from "@/lib/media-url";
 import type { Opportunity, Category, BlogPost, OpportunityFaq } from "@/data/opportunities";
 import { BRAND_EDITORS } from "@/lib/brand";
 import { daysUntil } from "@/lib/format";
 import { isFullyFunded } from "@/lib/listing-display";
 import { listCountries, listRegions, type Country, type Region } from "@/lib/taxonomy";
+
+async function resolveContentImage(raw: string | null | undefined, slug?: string): Promise<string> {
+  if (isR2MediaRef(raw)) {
+    try {
+      const signed = await resolveStoredMediaUrl(raw);
+      return resolveImage(signed, slug);
+    } catch {
+      return resolveImage(null, slug);
+    }
+  }
+  return resolveImage(raw, slug);
+}
 
 /** Server-only content queries via Neon. */
 
@@ -24,7 +37,7 @@ function isMissingRelation(err: unknown): boolean {
   return e?.code === "42P01" || /relation .* does not exist/i.test(e?.message ?? "");
 }
 
-function mapOpportunity(r: any): Opportunity {
+async function mapOpportunity(r: any): Promise<Opportunity> {
   const levels = Array.isArray(r.opportunity_levels)
     ? r.opportunity_levels
         .map((row: any) => row?.degree_levels)
@@ -43,12 +56,13 @@ function mapOpportunity(r: any): Opportunity {
 
   const host = r.countries ?? null;
   const org = r.organizations ?? null;
+  const image = await resolveContentImage(r.image, r.slug);
 
   return {
     slug: r.slug,
     title: r.title,
     excerpt: r.excerpt ?? "",
-    image: resolveImage(r.image, r.slug),
+    image,
     category: r.category_slug,
     country: host?.name ?? r.country ?? "",
     deadline: r.deadline ?? "",
@@ -105,7 +119,7 @@ function mapCategory(r: any): Category {
   };
 }
 
-function mapBlogPost(r: any): BlogPost {
+async function mapBlogPost(r: any): Promise<BlogPost> {
   return {
     slug: r.slug,
     title: r.title,
@@ -114,7 +128,7 @@ function mapBlogPost(r: any): BlogPost {
     author: r.author ?? BRAND_EDITORS,
     publishedAt: r.published_at ?? r.created_at,
     readingMinutes: r.reading_minutes ?? 5,
-    image: resolveImage(r.image),
+    image: await resolveContentImage(r.image),
     body: r.body ?? [],
   };
 }
@@ -249,7 +263,7 @@ export async function listOpportunities(opts?: {
   limit?: number;
 }): Promise<Opportunity[]> {
   const rows = await queryOpportunities(opts);
-  return rows.map(mapOpportunity);
+  return Promise.all(rows.map(mapOpportunity));
 }
 
 export async function getOpportunityBySlug(
@@ -324,7 +338,7 @@ export async function listBlogPosts(opts?: { published?: boolean; limit?: number
     order by published_at desc nulls last
     limit coalesce(${limit}::int, 2147483647)
   `;
-  return (rows as any[]).map(mapBlogPost);
+  return Promise.all((rows as any[]).map(mapBlogPost));
 }
 
 export async function getBlogPostBySlug(
@@ -410,7 +424,7 @@ export async function listOpportunitiesByOrganization(organizationId: string): P
       published: true,
       organizationId,
     });
-    return rows.map(mapOpportunity);
+    return Promise.all(rows.map(mapOpportunity));
   } catch (err) {
     if (
       isMissingRelation(err) ||

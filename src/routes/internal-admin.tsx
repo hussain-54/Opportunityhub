@@ -65,11 +65,12 @@ function AdminLayout() {
     pathname === "/internal-admin/change-password" || pathname.endsWith("/change-password");
 
   useEffect(() => {
-    if (isLoginRoute) return;
+    // Mid sign-in TOTP challenge has a 2FA cookie and no full session yet.
+    if (isLoginRoute || isMfaRoute) return;
     if (!loading && !session) {
       window.location.assign(publicAdminHref(adminBase, "login"));
     }
-  }, [loading, session, adminBase, isLoginRoute]);
+  }, [loading, session, adminBase, isLoginRoute, isMfaRoute]);
 
   useEffect(() => {
     if (isLoginRoute || isChangePasswordRoute || loading || !session || !isAdmin) return;

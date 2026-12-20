@@ -1,19 +1,23 @@
 import { getSql } from "@/lib/db";
-import { isR2Configured, signedGetUrl, uploadPrivateObject, R2_BUCKET } from "@/lib/r2";
+import { isR2Configured, uploadPrivateObject, R2_BUCKET } from "@/lib/r2";
+import { r2KeyRef, resolveStoredMediaUrl } from "@/lib/media-url";
 
 export async function uploadImage(
   file: File,
   opts?: { alt?: string; recordMedia?: boolean; userId?: string },
-): Promise<string> {
+): Promise<{ key: string; ref: string; url: string }> {
   if (!isR2Configured()) {
-    throw new Error("Cloudflare R2 is not configured (R2_ACCOUNT_ID / keys)");
+    throw new Error(
+      "R2 not configured. Set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_BUCKET on the server.",
+    );
   }
   const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
-  const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext || "jpg"}`;
+  const key = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext || "jpg"}`;
   const buf = Buffer.from(await file.arrayBuffer());
   const contentType = file.type || "application/octet-stream";
-  await uploadPrivateObject(path, buf, contentType);
-  const url = await signedGetUrl(path);
+  await uploadPrivateObject(key, buf, contentType);
+  const ref = r2KeyRef(key);
+  const url = await resolveStoredMediaUrl(ref);
 
   if (opts?.recordMedia !== false) {
     try {
@@ -22,8 +26,8 @@ export async function uploadImage(
         insert into media (bucket, path, url, alt_text, mime_type, size_bytes, uploaded_by)
         values (
           ${R2_BUCKET},
-          ${path},
-          ${url},
+          ${key},
+          ${ref},
           ${opts?.alt ?? file.name},
           ${file.type || null},
           ${file.size},
@@ -35,7 +39,7 @@ export async function uploadImage(
     }
   }
 
-  return url;
+  return { key, ref, url: url ?? ref };
 }
 
 export function slugify(input: string): string {

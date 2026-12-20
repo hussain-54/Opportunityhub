@@ -68,6 +68,7 @@ import { Route as OrganizationSlugRouteImport } from './routes/organization.$slu
 import { Route as RegionSlugRouteImport } from './routes/region.$slug'
 import { Route as ApiAdminChangePasswordRouteImport } from './routes/api.admin.change-password'
 import { Route as ApiAdminMfaRecoveryRouteImport } from './routes/api.admin.mfa-recovery'
+import { Route as ApiAdminUploadImageRouteImport } from './routes/api.admin.upload-image'
 import { Route as ApiAuthSplatRouteImport } from './routes/api.auth.$'
 import { Route as ApiAuthPrecheckRouteImport } from './routes/api.auth.precheck'
 import { Route as ApiCronPublishRouteImport } from './routes/api.cron.publish'
@@ -380,6 +381,11 @@ const ApiAdminMfaRecoveryRoute = ApiAdminMfaRecoveryRouteImport.update({
   path: '/api/admin/mfa-recovery',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminUploadImageRoute = ApiAdminUploadImageRouteImport.update({
+  id: '/api/admin/upload-image',
+  path: '/api/admin/upload-image',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -481,6 +487,7 @@ export interface FileRoutesByFullPath {
   '/internal-admin/': typeof InternalAdminIndexRoute
   '/api/admin/change-password': typeof ApiAdminChangePasswordRoute
   '/api/admin/mfa-recovery': typeof ApiAdminMfaRecoveryRoute
+  '/api/admin/upload-image': typeof ApiAdminUploadImageRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/auth/precheck': typeof ApiAuthPrecheckRoute
   '/api/cron/publish': typeof ApiCronPublishRoute
@@ -549,6 +556,7 @@ export interface FileRoutesByTo {
   '/internal-admin': typeof InternalAdminIndexRoute
   '/api/admin/change-password': typeof ApiAdminChangePasswordRoute
   '/api/admin/mfa-recovery': typeof ApiAdminMfaRecoveryRoute
+  '/api/admin/upload-image': typeof ApiAdminUploadImageRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/auth/precheck': typeof ApiAuthPrecheckRoute
   '/api/cron/publish': typeof ApiCronPublishRoute
@@ -619,6 +627,7 @@ export interface FileRoutesById {
   '/internal-admin/': typeof InternalAdminIndexRoute
   '/api/admin/change-password': typeof ApiAdminChangePasswordRoute
   '/api/admin/mfa-recovery': typeof ApiAdminMfaRecoveryRoute
+  '/api/admin/upload-image': typeof ApiAdminUploadImageRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/auth/precheck': typeof ApiAuthPrecheckRoute
   '/api/cron/publish': typeof ApiCronPublishRoute
@@ -690,6 +699,7 @@ export interface FileRouteTypes {
     | '/internal-admin/'
     | '/api/admin/change-password'
     | '/api/admin/mfa-recovery'
+    | '/api/admin/upload-image'
     | '/api/auth/$'
     | '/api/auth/precheck'
     | '/api/cron/publish'
@@ -758,6 +768,7 @@ export interface FileRouteTypes {
     | '/internal-admin'
     | '/api/admin/change-password'
     | '/api/admin/mfa-recovery'
+    | '/api/admin/upload-image'
     | '/api/auth/$'
     | '/api/auth/precheck'
     | '/api/cron/publish'
@@ -827,6 +838,7 @@ export interface FileRouteTypes {
     | '/internal-admin/'
     | '/api/admin/change-password'
     | '/api/admin/mfa-recovery'
+    | '/api/admin/upload-image'
     | '/api/auth/$'
     | '/api/auth/precheck'
     | '/api/cron/publish'
@@ -868,6 +880,7 @@ export interface RootRouteChildren {
   RegionSlugRoute: typeof RegionSlugRoute
   ApiAdminChangePasswordRoute: typeof ApiAdminChangePasswordRoute
   ApiAdminMfaRecoveryRoute: typeof ApiAdminMfaRecoveryRoute
+  ApiAdminUploadImageRoute: typeof ApiAdminUploadImageRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiAuthPrecheckRoute: typeof ApiAuthPrecheckRoute
   ApiCronPublishRoute: typeof ApiCronPublishRoute
@@ -1292,6 +1305,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminMfaRecoveryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin/upload-image': {
+      id: '/api/admin/upload-image'
+      path: '/api/admin/upload-image'
+      fullPath: '/api/admin/upload-image'
+      preLoaderRoute: typeof ApiAdminUploadImageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -1480,6 +1500,7 @@ const rootRouteChildren: RootRouteChildren = {
   RegionSlugRoute: RegionSlugRoute,
   ApiAdminChangePasswordRoute: ApiAdminChangePasswordRoute,
   ApiAdminMfaRecoveryRoute: ApiAdminMfaRecoveryRoute,
+  ApiAdminUploadImageRoute: ApiAdminUploadImageRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiAuthPrecheckRoute: ApiAuthPrecheckRoute,
   ApiCronPublishRoute: ApiCronPublishRoute,

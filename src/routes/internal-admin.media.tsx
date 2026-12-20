@@ -7,8 +7,8 @@ import { ImageUploader } from "@/components/admin/ImageUploader";
 import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
 import { useConfirmDanger } from "@/components/admin/ConfirmDanger";
 import { getSql } from "@/lib/db";
-import { getSessionFromRequest } from "@/lib/session";
-import { isAdminRole } from "@/lib/roles";
+import { requireAdminMfa } from "@/lib/authorize";
+import { deletePrivateObject } from "@/lib/r2";
 
 export const Route = createFileRoute("/internal-admin/media")({
   component: AdminMedia,
@@ -25,9 +25,7 @@ type Row = {
 };
 
 async function assertAdmin() {
-  const session = await getSessionFromRequest();
-  if (!session || !isAdminRole(session.role)) throw new Error("Unauthorized");
-  return session;
+  return requireAdminMfa();
 }
 
 const listMedia = createServerFn({ method: "GET" }).handler(async () => {
@@ -46,7 +44,18 @@ const deleteMedia = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     await assertAdmin();
     const sql = getSql();
+    const found = (await sql`select path from media where id = ${data.id}::uuid`) as {
+      path: string | null;
+    }[];
+    const path = found[0]?.path;
     await sql`delete from media where id = ${data.id}::uuid`;
+    if (path) {
+      try {
+        await deletePrivateObject(path);
+      } catch (err) {
+        console.error("Failed to delete R2 object", path, err);
+      }
+    }
     return { ok: true as const };
   });
 
@@ -94,6 +103,7 @@ function AdminMedia() {
         <h2 className="font-display text-2xl font-bold text-navy">Media library</h2>
         <p className="mt-2 text-sm text-ink-muted">
           Uploads from opportunity editors are cataloged here when the media table is available.
+          Requires Cloudflare R2 env vars; without them uploads show a clear error and the app keeps running.
         </p>
       </div>
 

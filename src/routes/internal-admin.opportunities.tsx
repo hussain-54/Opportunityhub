@@ -21,8 +21,7 @@ import { writeAuditLog, type Json } from "@/lib/ops";
 import { useAdminSaveHotkey } from "@/hooks/use-admin-save-hotkey";
 import { useUnsavedWarning } from "@/hooks/use-unsaved-warning";
 import { getSql } from "@/lib/db";
-import { getSessionFromRequest } from "@/lib/session";
-import { isAdminRole } from "@/lib/roles";
+import { requireAdminMfa } from "@/lib/authorize";
 import type { ContentStatus, FundingType } from "@/data/opportunities";
 
 export const Route = createFileRoute("/internal-admin/opportunities")({
@@ -147,9 +146,7 @@ const FUNDING_TYPES: FundingType[] = [
 const STATUSES: ContentStatus[] = ["draft", "in_review", "scheduled", "published", "archived"];
 
 async function assertAdmin() {
-  const session = await getSessionFromRequest();
-  if (!session || !isAdminRole(session.role)) throw new Error("Unauthorized");
-  return session;
+  return requireAdminMfa();
 }
 
 async function syncJunctionsSql(

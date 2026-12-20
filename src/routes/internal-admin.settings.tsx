@@ -5,8 +5,7 @@ import { toast } from "sonner";
 import { AdminText, AdminArea, AdminToggle } from "@/components/admin/AdminFields";
 import { writeAuditLog, type Json } from "@/lib/ops";
 import { getSql } from "@/lib/db";
-import { getSessionFromRequest } from "@/lib/session";
-import { isAdminRole } from "@/lib/roles";
+import { requireAdminMfa } from "@/lib/authorize";
 
 export const Route = createFileRoute("/internal-admin/settings")({
   component: AdminSettings,
@@ -33,9 +32,7 @@ const defaults: SiteValue = {
 };
 
 async function assertAdmin() {
-  const session = await getSessionFromRequest();
-  if (!session || !isAdminRole(session.role)) throw new Error("Unauthorized");
-  return session;
+  return requireAdminMfa();
 }
 
 const loadSiteSettings = createServerFn({ method: "GET" }).handler(async () => {

@@ -1,27 +1,33 @@
 #!/usr/bin/env node
 /**
- * Secure Super Admin provisioning (server-side only).
+ * Secure Super Admin provisioning for Neon + Better Auth (CLI only).
  *
- * Reads credentials from environment / .env.local — never hardcodes secrets.
+ * Never a public HTTP endpoint. Never hardcodes passwords.
+ * Never assigns roles from browser input.
  *
  * Required:
- *   SUPABASE_URL (or VITE_SUPABASE_URL)
- *   SUPABASE_SERVICE_ROLE_KEY
- *   SUPER_ADMIN_EMAIL
+ *   DATABASE_URL
+ *   SUPER_ADMIN_EMAIL (or BOOTSTRAP_ADMIN_EMAIL)
  *
- * For new accounts (or when SUPER_ADMIN_RESET_PASSWORD=true):
- *   SUPER_ADMIN_TEMP_PASSWORD  — if unset, a one-time password is generated and
- *   written ONLY to .super-admin-credentials.local (gitignored).
+ * Optional:
+ *   SUPER_ADMIN_TEMP_PASSWORD — if unset, generated once
+ *   SUPER_ADMIN_FORCE=true — allow when another admin already exists
+ *   SUPER_ADMIN_RESET_PASSWORD=true — reset password for existing user
+ *
+ * Writes one-time credentials ONLY to .super-admin-credentials.local (gitignored).
  *
  * Usage:
  *   node scripts/provision-super-admin.mjs
- *   SUPER_ADMIN_EMAIL=a@b.com SUPER_ADMIN_TEMP_PASSWORD=... node scripts/provision-super-admin.mjs
  */
-import { createClient } from "@supabase/supabase-js";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { readFileSync, writeFileSync, existsSync, chmodSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import ws from "ws";
+import { Pool, neonConfig } from "@neondatabase/serverless";
+import { hashPassword } from "better-auth/crypto";
+
+neonConfig.webSocketConstructor = ws;
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const CRED_FILE = resolve(ROOT, ".super-admin-credentials.local");
@@ -44,11 +50,9 @@ function loadEnvFile() {
         (val.startsWith("'") && val.endsWith("'"))
       ) {
         val = val.slice(1, -1);
-      } else if (val.startsWith('"') || val.startsWith("'")) {
-        // Tolerate unbalanced quotes from hand-edited env files
+      } else {
         val = val.replace(/^['"]+|['"]+$/g, "");
       }
-      // Prefer file values when process env is unset or blank (common on Windows shells)
       if (!process.env[key]) process.env[key] = val;
     }
   }
@@ -72,7 +76,10 @@ function writeOneTimeCredentials({ email, password, userId, action }) {
     `SUPER_ADMIN_EMAIL=${email}`,
     `SUPER_ADMIN_TEMP_PASSWORD=${password}`,
     "",
-    "# Delete this file after the admin completes first login + password change.",
+    "# 1. Sign in at /admin/login",
+    "# 2. Change password when prompted",
+    "# 3. Enroll MFA (TOTP) — enrollment alone is not enough; verify this session",
+    "# 4. Delete this file after first successful MFA-verified dashboard access",
     "",
   ].join("\n");
   writeFileSync(CRED_FILE, body, { encoding: "utf8", flag: "w" });
@@ -83,28 +90,10 @@ function writeOneTimeCredentials({ email, password, userId, action }) {
   }
 }
 
-async function findUserByEmail(admin, email) {
-  const normalized = email.toLowerCase();
-  // Prefer listUsers pagination (Admin API has no guaranteed get-by-email on all versions)
-  let page = 1;
-  const perPage = 200;
-  for (;;) {
-    const { data, error } = await admin.auth.admin.listUsers({ page, perPage });
-    if (error) throw new Error(`listUsers failed: ${error.message}`);
-    const users = data?.users ?? [];
-    const hit = users.find((u) => (u.email || "").toLowerCase() === normalized);
-    if (hit) return hit;
-    if (users.length < perPage) return null;
-    page += 1;
-    if (page > 50) throw new Error("listUsers exceeded page limit while searching");
-  }
-}
-
 async function main() {
   loadEnvFile();
 
-  const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "").trim();
-  const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+  const databaseUrl = (process.env.DATABASE_URL || "").trim();
   const email = (
     process.env.SUPER_ADMIN_EMAIL ||
     process.env.BOOTSTRAP_ADMIN_EMAIL ||
@@ -112,17 +101,12 @@ async function main() {
   )
     .trim()
     .toLowerCase();
+  const force = process.env.SUPER_ADMIN_FORCE === "true";
   const resetPassword = process.env.SUPER_ADMIN_RESET_PASSWORD === "true";
   let tempPassword = (process.env.SUPER_ADMIN_TEMP_PASSWORD || "").trim();
 
-  if (!url || !serviceKey) {
-    const missing = [
-      ...(!url ? ["SUPABASE_URL"] : []),
-      ...(!serviceKey ? ["SUPABASE_SERVICE_ROLE_KEY"] : []),
-    ];
-    console.error(
-      `Missing ${missing.join(", ")} (set in .env.local — never commit; never VITE_*).`,
-    );
+  if (!databaseUrl) {
+    console.error("DATABASE_URL is required.");
     process.exit(1);
   }
   if (!email || !email.includes("@")) {
@@ -130,186 +114,163 @@ async function main() {
     process.exit(1);
   }
 
-  const admin = createClient(url, serviceKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
+  const pool = new Pool({ connectionString: databaseUrl });
 
-  console.log(`Looking up auth user for ${email}…`);
-  const existing = await findUserByEmail(admin, email);
+  try {
+    const existingAdmins = await pool.query(
+      `select id, email, role from profiles where role in ('super_admin','admin')`,
+    );
+    const byEmail = await pool.query(
+      `select id, email, name, "emailVerified", "twoFactorEnabled" from "user" where lower(email) = $1 limit 1`,
+      [email],
+    );
+    const existingUser = byEmail.rows[0] || null;
 
-  let userId;
-  let action;
-  let passwordWasSet = false;
+    if (existingAdmins.rows.length > 0 && !existingUser && !force) {
+      console.error(
+        `Abort: ${existingAdmins.rows.length} admin profile(s) already exist. Set SUPER_ADMIN_FORCE=true to create another.`,
+      );
+      process.exit(1);
+    }
 
-  if (existing) {
-    userId = existing.id;
-    action = "updated_existing";
-    console.log(`Found existing user id=${userId}`);
+    let userId;
+    let action;
+    let passwordWasSet = false;
 
-    if (resetPassword) {
-      if (!tempPassword) {
-        tempPassword = generateTempPassword();
-        writeOneTimeCredentials({ email, password: tempPassword, userId, action: "reset_password" });
-        console.log(`Generated temp password → ${CRED_FILE}`);
-      }
-      if (tempPassword.length < MIN_PASSWORD_LEN) {
-        console.error(`SUPER_ADMIN_TEMP_PASSWORD must be at least ${MIN_PASSWORD_LEN} chars.`);
-        process.exit(1);
-      }
-      const prevMeta = existing.app_metadata && typeof existing.app_metadata === "object"
-        ? existing.app_metadata
-        : {};
-      const { error: updErr } = await admin.auth.admin.updateUserById(userId, {
-        password: tempPassword,
-        email_confirm: true,
-        app_metadata: { ...prevMeta, must_change_password: true },
-      });
-      if (updErr) {
-        console.error("Failed to reset password:", updErr.message);
-        process.exit(1);
-      }
-      passwordWasSet = true;
-      console.log("Password reset authorized via SUPER_ADMIN_RESET_PASSWORD=true; must_change_password set.");
-    } else {
-      const prevMeta = existing.app_metadata && typeof existing.app_metadata === "object"
-        ? existing.app_metadata
-        : {};
-      if (prevMeta.must_change_password !== true) {
-        const { error: metaErr } = await admin.auth.admin.updateUserById(userId, {
-          app_metadata: { ...prevMeta, must_change_password: true },
-        });
-        if (metaErr) {
-          console.error("Failed to set must_change_password:", metaErr.message);
+    if (existingUser) {
+      userId = existingUser.id;
+      action = "updated_existing";
+      console.log(`Found Better Auth user id=${userId}`);
+
+      if (resetPassword) {
+        if (!tempPassword) {
+          tempPassword = generateTempPassword();
+        }
+        if (tempPassword.length < MIN_PASSWORD_LEN) {
+          console.error(`Password must be at least ${MIN_PASSWORD_LEN} chars.`);
           process.exit(1);
         }
-      }
-      if (tempPassword) {
-        console.log(
-          "Existing account: password NOT overwritten (set SUPER_ADMIN_RESET_PASSWORD=true to authorize).",
+        const hash = await hashPassword(tempPassword);
+        const acct = await pool.query(
+          `select id from account where "userId" = $1 and "providerId" = 'credential' limit 1`,
+          [userId],
         );
+        if (acct.rows[0]) {
+          await pool.query(`update account set password = $1, "updatedAt" = now() where id = $2`, [
+            hash,
+            acct.rows[0].id,
+          ]);
+        } else {
+          await pool.query(
+            `insert into account (id, "accountId", "providerId", "userId", password, "createdAt", "updatedAt")
+             values ($1,$2,'credential',$3,$4, now(), now())`,
+            [randomUUID(), userId, userId, hash],
+          );
+        }
+        passwordWasSet = true;
+        writeOneTimeCredentials({ email, password: tempPassword, userId, action: "reset_password" });
+        console.log(`Password reset; credentials → ${CRED_FILE}`);
+      } else {
+        console.log("Existing account: password unchanged (set SUPER_ADMIN_RESET_PASSWORD=true to reset).");
       }
-      console.log("Existing account: role grant only; password left unchanged.");
+    } else {
+      action = "created";
+      if (!tempPassword) tempPassword = generateTempPassword();
+      if (tempPassword.length < MIN_PASSWORD_LEN) {
+        console.error(`Password must be at least ${MIN_PASSWORD_LEN} chars.`);
+        process.exit(1);
+      }
+      userId = randomUUID();
+      const hash = await hashPassword(tempPassword);
+      const name = email.split("@")[0] || "Admin";
+
+      await pool.query(
+        `insert into "user" (id, name, email, "emailVerified", "twoFactorEnabled", "createdAt", "updatedAt")
+         values ($1,$2,$3,true,false, now(), now())`,
+        [userId, name, email],
+      );
+      await pool.query(
+        `insert into account (id, "accountId", "providerId", "userId", password, "createdAt", "updatedAt")
+         values ($1,$2,'credential',$3,$4, now(), now())`,
+        [randomUUID(), userId, userId, hash],
+      );
+      passwordWasSet = true;
+      writeOneTimeCredentials({ email, password: tempPassword, userId, action });
+      console.log(`Created user id=${userId}; credentials → ${CRED_FILE}`);
     }
-  } else {
-    action = "created";
-    if (!tempPassword) {
-      tempPassword = generateTempPassword();
-    }
-    if (tempPassword.length < MIN_PASSWORD_LEN) {
-      console.error(`SUPER_ADMIN_TEMP_PASSWORD must be at least ${MIN_PASSWORD_LEN} chars.`);
-      process.exit(1);
-    }
 
-    const { data: created, error: createErr } = await admin.auth.admin.createUser({
-      email,
-      password: tempPassword,
-      email_confirm: true,
-      app_metadata: { must_change_password: true },
-    });
-    if (createErr || !created?.user?.id) {
-      console.error("createUser failed:", createErr?.message || "no user returned");
-      process.exit(1);
-    }
-    userId = created.user.id;
-    passwordWasSet = true;
-    writeOneTimeCredentials({ email, password: tempPassword, userId, action });
-    console.log(`Created user id=${userId}; one-time credentials → ${CRED_FILE}`);
-  }
-
-  // Grant Super Admin via profiles (service_role bypasses RLS + role trigger)
-  const { data: profileBefore } = await admin
-    .from("profiles")
-    .select("id, email, role")
-    .eq("id", userId)
-    .maybeSingle();
-
-  const previousRole = profileBefore?.role ?? null;
-
-  const { error: profileErr } = await admin.from("profiles").upsert(
-    {
-      id: userId,
-      email,
-      role: TARGET_ROLE,
-      updated_at: nowIso(),
-    },
-    { onConflict: "id" },
-  );
-  if (profileErr) {
-    console.error("Failed to set profiles.role:", profileErr.message);
-    process.exit(1);
-  }
-
-  // Mark bootstrap complete so email-string bootstrap cannot re-fire for others
-  const settings = [
-    { key: "bootstrap_admin_email", value: email },
-    { key: "bootstrap_done", value: true },
-    { key: "allow_first_user_bootstrap", value: false },
-  ];
-  for (const row of settings) {
-    const { error: settingsErr } = await admin.from("site_settings").upsert(
-      { key: row.key, value: row.value, updated_at: nowIso() },
-      { onConflict: "key" },
+    await pool.query(
+      `insert into profiles (id, email, role, full_name, must_change_password, created_at, updated_at)
+       values ($1,$2,$3::public.user_role,$4,true, now(), now())
+       on conflict (id) do update set
+         email = excluded.email,
+         role = excluded.role,
+         must_change_password = true,
+         updated_at = now()`,
+      [userId, email, TARGET_ROLE, email.split("@")[0]],
     );
-    if (settingsErr) {
-      console.error(`Failed to upsert site_settings.${row.key}:`, settingsErr.message);
+
+    await pool.query(
+      `insert into site_settings (key, value, updated_at)
+       values ('bootstrap_admin_email', to_jsonb($1::text), now())
+       on conflict (key) do update set value = excluded.value, updated_at = now()`,
+      [email],
+    );
+    await pool.query(
+      `insert into site_settings (key, value, updated_at)
+       values ('bootstrap_done', 'true'::jsonb, now())
+       on conflict (key) do update set value = excluded.value, updated_at = now()`,
+    );
+    await pool.query(
+      `insert into site_settings (key, value, updated_at)
+       values ('allow_first_user_bootstrap', 'false'::jsonb, now())
+       on conflict (key) do update set value = excluded.value, updated_at = now()`,
+    );
+
+    await pool.query(
+      `insert into audit_logs (actor_id, action, entity, entity_id, diff)
+       values ($1,$2,'profile',$3,$4::jsonb)`,
+      [
+        userId,
+        action === "created" ? "provision.super_admin_created" : "provision.super_admin_granted",
+        userId,
+        JSON.stringify({
+          email,
+          new_role: TARGET_ROLE,
+          password_set: passwordWasSet,
+          must_change_password: true,
+          via: "scripts/provision-super-admin.mjs",
+        }),
+      ],
+    );
+
+    const verify = await pool.query(
+      `select id, email, role, must_change_password from profiles where id = $1`,
+      [userId],
+    );
+    const profile = verify.rows[0];
+    if (!profile || profile.role !== TARGET_ROLE) {
+      console.error("VERIFICATION FAILED: profile role is not super_admin.");
       process.exit(1);
     }
+
+    console.log("");
+    console.log("=== VERIFIED ===");
+    console.log(`action: ${action}`);
+    console.log(`user_id: ${userId}`);
+    console.log(`email: ${profile.email}`);
+    console.log(`role: ${profile.role}`);
+    console.log(`must_change_password: ${profile.must_change_password}`);
+    console.log(`password_mutated: ${passwordWasSet}`);
+    console.log("MFA: enroll + verify via /admin/mfa (session_mfa_assurance required).");
+    console.log("Admin entry: /admin/login");
+    if (passwordWasSet) {
+      console.log(`Temp password stored only in: ${CRED_FILE}`);
+    }
+    console.log("");
+  } finally {
+    await pool.end();
   }
-
-  const { error: auditErr } = await admin.from("audit_logs").insert({
-    actor_id: userId,
-    action:
-      action === "created"
-        ? "provision.super_admin_created"
-        : "provision.super_admin_granted",
-    entity: "profile",
-    entity_id: userId,
-    diff: {
-      email,
-      previous_role: previousRole,
-      new_role: TARGET_ROLE,
-      password_set: passwordWasSet,
-      must_change_password: true,
-      via: "scripts/provision-super-admin.mjs",
-    },
-  });
-  if (auditErr) {
-    console.error("Audit log insert failed:", auditErr.message);
-    process.exit(1);
-  }
-
-  // Verify against Supabase
-  const { data: profileAfter, error: verifyErr } = await admin
-    .from("profiles")
-    .select("id, email, role")
-    .eq("id", userId)
-    .maybeSingle();
-  if (verifyErr || !profileAfter || profileAfter.role !== TARGET_ROLE) {
-    console.error("VERIFICATION FAILED: profile role is not super_admin.");
-    process.exit(1);
-  }
-
-  const verifiedUser = await findUserByEmail(admin, email);
-  const mustChange = verifiedUser?.app_metadata?.must_change_password === true;
-
-  console.log("");
-  console.log("=== VERIFIED ===");
-  console.log(`action: ${action}`);
-  console.log(`user_id: ${userId}`);
-  console.log(`email: ${profileAfter.email}`);
-  console.log(`role: ${profileAfter.role}`);
-  console.log(`must_change_password: ${mustChange}`);
-  console.log(`password_mutated: ${passwordWasSet}`);
-  console.log("MFA: enroll required at admin MFA route after first login (aal2 gated).");
-  console.log("Admin path: use ADMIN_BASE_PATH (never /admin).");
-  if (passwordWasSet) {
-    console.log(`Temp password stored only in: ${CRED_FILE}`);
-  }
-  console.log("");
-}
-
-function nowIso() {
-  return new Date().toISOString();
 }
 
 main().catch((e) => {

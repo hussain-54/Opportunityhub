@@ -8,32 +8,36 @@ import { pageTitle } from "@/lib/brand";
 import { fetchAdminBasePath } from "@/lib/admin-base-fn";
 import { publicAdminHref } from "@/lib/admin-href";
 import { hashRecoveryCode } from "@/lib/mfa";
-import { writeAuditLog } from "@/lib/ops";
+import { verifyTotpAndGrantMfa } from "@/lib/mfa-actions";
 import { useAuth } from "@/lib/use-auth";
 
 export const Route = createFileRoute("/internal-admin/mfa")({
   loader: async () => ({ adminBase: await fetchAdminBasePath() }),
   head: () => ({
     meta: [
-      { title: pageTitle("MFA enrollment") },
+      { title: pageTitle("MFA") },
       { name: "robots", content: "noindex,nofollow,noarchive" },
     ],
   }),
-  component: MfaEnrollPage,
+  component: MfaPage,
 });
 
 function secretFromTotpUri(uri: string): string | null {
+  // Authenticator apps expect the otpauth `secret` query (base32), not the raw Better Auth secret.
   try {
-    return new URL(uri).searchParams.get("secret");
+    const parsed = new URL(uri);
+    const secret = parsed.searchParams.get("secret");
+    if (secret) return secret;
   } catch {
-    const match = /[?&]secret=([^&]+)/i.exec(uri);
-    return match ? decodeURIComponent(match[1]) : null;
+    /* otpauth may fail URL() in some engines */
   }
+  const match = /[?&]secret=([^&]+)/i.exec(uri);
+  return match ? decodeURIComponent(match[1]) : null;
 }
 
-function MfaEnrollPage() {
+function MfaPage() {
   const { adminBase } = Route.useLoaderData() as { adminBase: string };
-  const { user } = useAuth();
+  const { loading, session, isAdmin, twoFactorEnabled, mfaVerified, refresh } = useAuth();
   const [password, setPassword] = useState("");
   const [qr, setQr] = useState<string | null>(null);
   const [secret, setSecret] = useState<string | null>(null);
@@ -42,22 +46,25 @@ function MfaEnrollPage() {
   const [recovery, setRecovery] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // No session ⇒ mid sign-in TOTP challenge (2FA cookie). Session without enrollment ⇒ enroll.
+  const pendingSignInChallenge = !session;
+  const needsEnroll = Boolean(session) && isAdmin && !twoFactorEnabled;
+  const needsChallenge =
+    pendingSignInChallenge || (Boolean(session) && twoFactorEnabled && !mfaVerified);
+
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const { data } = await authClient.getSession();
-      if (cancelled) return;
-      const enabled = Boolean(
-        (data?.user as { twoFactorEnabled?: boolean } | undefined)?.twoFactorEnabled,
-      );
-      if (enabled) {
-        window.location.assign(publicAdminHref(adminBase));
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [adminBase]);
+    if (loading) return;
+    // Mid sign-in 2FA challenge: Better Auth may have no full session yet — stay on this page.
+    // Enrolled session without assurance: stay. Verified: go dashboard.
+    if (mfaVerified && isAdmin) {
+      window.location.assign(publicAdminHref(adminBase));
+      return;
+    }
+    // Authenticated non-admin must not use this page.
+    if (session && !isAdmin) {
+      window.location.assign(publicAdminHref(adminBase, "login"));
+    }
+  }, [loading, isAdmin, mfaVerified, adminBase, session]);
 
   async function startEnroll() {
     if (!password) {
@@ -91,8 +98,8 @@ function MfaEnrollPage() {
     if (!code.trim()) return;
     setBusy(true);
     try {
-      const { error } = await authClient.twoFactor.verifyTotp({ code: code.trim() });
-      if (error) throw new Error(error.message || "MFA verification failed.");
+      const result = await verifyTotpAndGrantMfa({ data: { code: code.trim() } });
+      if (!result.ok) throw new Error(result.error || "MFA verification failed.");
 
       const codes = backupCodes ?? [];
       try {
@@ -109,17 +116,15 @@ function MfaEnrollPage() {
         /* codes still shown once even if persist fails */
       }
 
-      if (user?.id) {
-        await writeAuditLog({
-          actorId: user.id,
-          action: "mfa.enrolled",
-          entity: "auth",
-          entityId: user.id,
-        });
-      }
+      await refresh();
 
-      setRecovery(codes);
-      toast.success("MFA enabled. Save your recovery codes.");
+      if (needsEnroll && codes.length) {
+        setRecovery(codes);
+        toast.success("MFA enabled. Save your recovery codes.");
+      } else {
+        toast.success("MFA verified for this session.");
+        window.location.assign(publicAdminHref(adminBase));
+      }
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "MFA verification failed.");
     } finally {
@@ -127,17 +132,28 @@ function MfaEnrollPage() {
     }
   }
 
+  if (loading) {
+    return (
+      <SiteLayout>
+        <div className="container-prose py-16 text-sm text-ink-muted">Checking session…</div>
+      </SiteLayout>
+    );
+  }
+
   return (
     <SiteLayout>
       <section className="container-prose max-w-lg py-16">
         <span className="eyebrow text-bridge">Security</span>
-        <h1 className="mt-3 font-serif text-4xl font-bold text-navy">Enroll authenticator</h1>
+        <h1 className="mt-3 font-serif text-4xl font-bold text-navy">
+          {needsEnroll ? "Enroll authenticator" : "Verify authenticator"}
+        </h1>
         <p className="mt-3 text-sm text-ink-muted">
-          Admin access requires TOTP (AAL2). Scan the QR code with your authenticator app, then enter
-          a 6-digit code.
+          {needsEnroll
+            ? "Admin access requires TOTP. Scan the QR code, then enter a 6-digit code. Enrollment alone is not enough — this session must verify."
+            : "Enter a 6-digit code from your authenticator. MFA enrollment does not grant access until this session is verified."}
         </p>
 
-        {!qr && !recovery && (
+        {needsEnroll && !qr && !recovery && (
           <div className="mt-8 border border-rule bg-white p-6">
             <label className="mb-2 block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-muted/70">
               Confirm password
@@ -162,9 +178,9 @@ function MfaEnrollPage() {
           </div>
         )}
 
-        {qr && (
+        {!recovery && (qr || (needsChallenge && !needsEnroll)) && (
           <div className="mt-8 border border-rule bg-white p-6">
-            <img src={qr} alt="TOTP QR code" className="mx-auto h-48 w-48" />
+            {qr && <img src={qr} alt="TOTP QR code" className="mx-auto h-48 w-48" />}
             {secret && (
               <p className="mt-4 break-all text-center font-mono text-xs text-ink-muted">
                 Manual key: {secret}

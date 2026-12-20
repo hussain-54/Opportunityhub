@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "@/lib/db";
-import { getSessionFromRequest } from "@/lib/session";
+import { getSessionFromRequest } from "@/lib/session.server";
 import {
   contactMessageSchema,
   newsletterSubscribeSchema,
@@ -217,6 +217,8 @@ export const trackOpportunityEvent = createServerFn({ method: "POST" })
 
 export const listMediaLibrary = createServerFn({ method: "GET" }).handler(async () => {
   try {
+    const { requireAdminMfa } = await import("@/lib/authorize");
+    await requireAdminMfa();
     const sql = getSql();
     const rows = await sql`
       select id, url, alt_text, created_at

@@ -40,7 +40,7 @@ function AdminLoginPage() {
     setBusy(true);
     try {
       await authPrecheck(email, "login");
-      const { error } = await authClient.signIn.email({ email, password });
+      const { data, error } = await authClient.signIn.email({ email, password });
       if (error) {
         await writeAuditLog({
           action: "auth.login_failure",
@@ -50,7 +50,17 @@ function AdminLoginPage() {
         throw new Error("Invalid email or password.");
       }
 
-      // Better Auth may return twoFactor redirect — client plugin handles challenge UI via MFA route
+      // Better Auth: 2FA enrolled → temporary challenge cookie, no full session yet.
+      if (
+        data &&
+        typeof data === "object" &&
+        ("twoFactorRedirect" in data || "twoFactorMethods" in data)
+      ) {
+        toast.success("Enter your authenticator code.");
+        window.location.assign(publicAdminHref(adminBase, "mfa"));
+        return;
+      }
+
       const gate = await assertAdminLoginAllowed();
       if (!gate.ok) {
         await writeAuditLog({
@@ -72,7 +82,7 @@ function AdminLoginPage() {
         window.location.assign(publicAdminHref(adminBase, "change-password"));
         return;
       }
-      if (!gate.twoFactorEnabled) {
+      if (!gate.twoFactorEnabled || !gate.mfaVerified) {
         window.location.assign(publicAdminHref(adminBase, "mfa"));
         return;
       }

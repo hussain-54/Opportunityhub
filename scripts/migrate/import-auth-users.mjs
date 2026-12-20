@@ -69,12 +69,22 @@ try {
     );
 
     if (bcryptOk) {
-      await pool.query(
-        `insert into public.account (id, "accountId", "providerId", "userId", password, "createdAt", "updatedAt")
-         values ($1,$2,'credential',$3,$4, now(), now())
-         on conflict (id) do update set password = excluded.password`,
-        [randomUUID(), id, id, hash],
+      const existingAcct = await pool.query(
+        `select id from public.account where "userId" = $1 and "providerId" = 'credential' limit 1`,
+        [id],
       );
+      if (existingAcct.rows[0]) {
+        await pool.query(`update public.account set password = $1, "updatedAt" = now() where id = $2`, [
+          hash,
+          existingAcct.rows[0].id,
+        ]);
+      } else {
+        await pool.query(
+          `insert into public.account (id, "accountId", "providerId", "userId", password, "createdAt", "updatedAt")
+           values ($1,$2,'credential',$3,$4, now(), now())`,
+          [randomUUID(), id, id, hash],
+        );
+      }
     } else {
       forcedReset += 1;
     }

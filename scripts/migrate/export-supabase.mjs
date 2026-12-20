@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 /**
- * Export public app tables from Supabase via service role (JSONL per table).
+ * Export public app tables from Supabase via service role (paginated).
  * Requires: SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY
  * Does not delete or modify production data.
  */
 import { createClient } from "@supabase/supabase-js";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+
+const PAGE = 1000;
 
 const TABLES = [
   "profiles",
@@ -53,18 +55,32 @@ const supabase = createClient(url, key, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
+async function fetchAll(table) {
+  const rows = [];
+  let from = 0;
+  for (;;) {
+    const to = from + PAGE - 1;
+    const { data, error } = await supabase.from(table).select("*").range(from, to);
+    if (error) throw new Error(error.message);
+    const batch = data ?? [];
+    rows.push(...batch);
+    if (batch.length < PAGE) break;
+    from += PAGE;
+  }
+  return rows;
+}
+
 const summary = {};
 for (const table of TABLES) {
-  const { data, error } = await supabase.from(table).select("*");
-  if (error) {
-    console.warn(`[skip] ${table}: ${error.message}`);
-    summary[table] = { error: error.message };
-    continue;
+  try {
+    const rows = await fetchAll(table);
+    summary[table] = { count: rows.length };
+    await writeFile(path.join(outDir, `${table}.json`), JSON.stringify(rows, null, 2), "utf8");
+    console.log(`[ok] ${table}: ${rows.length}`);
+  } catch (err) {
+    console.warn(`[skip] ${table}: ${err.message}`);
+    summary[table] = { error: err.message };
   }
-  const rows = data ?? [];
-  summary[table] = { count: rows.length };
-  await writeFile(path.join(outDir, `${table}.json`), JSON.stringify(rows, null, 2), "utf8");
-  console.log(`[ok] ${table}: ${rows.length}`);
 }
 
 await writeFile(path.join(outDir, "_summary.json"), JSON.stringify(summary, null, 2), "utf8");

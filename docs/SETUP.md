@@ -8,7 +8,7 @@ Official stack: **TanStack Start + Nitro** on Vercel Functions (Fluid compute). 
 
 1. Open the failed deployment → read the overlay error (often “No Dockerfile”, framework mismatch, or install/`npm ci` lockfile errors).
 2. **Settings → Build and Deployment → Framework Preset** → set **TanStack Start** (not Container / Other). Save.
-3. **Node.js Version** → `24.x` (matches `package.json` `engines.node`).
+3. **Node.js Version** → `22.x` (matches `package.json` `engines.node` and Nitro `nodejs22.x`).
 4. Ensure there is **no** root `Dockerfile` / `Dockerfile.vercel` (self-host image lives at `deploy/Dockerfile.selfhost` only).
 5. Confirm `vercel.json` has `"framework": "tanstack-start"`. Optional but recommended: `"installCommand": "npm ci"` and `"buildCommand": "npm run build"` (do **not** set a custom Output Directory — Nitro/Vercel own that).
 6. Confirm only `package-lock.json` is the install source of truth (do not keep a stale `bun.lock` in the repo). Use **npm** only.
@@ -19,7 +19,7 @@ Official stack: **TanStack Start + Nitro** on Vercel Functions (Fluid compute). 
 | Setting | Required value |
 |---------|----------------|
 | Framework Preset | TanStack Start |
-| Node.js Version | 24.x |
+| Node.js Version | 22.x |
 | Install Command | `npm ci` (or leave blank if `vercel.json` already sets it) |
 | Build Command | `npm run build` (or leave blank if `vercel.json` already sets it) |
 | Output Directory | **Leave empty** (Nitro / TanStack Start adapter) |

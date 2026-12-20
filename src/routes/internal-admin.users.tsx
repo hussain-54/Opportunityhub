@@ -14,7 +14,7 @@ import { writeAuditLog } from "@/lib/ops";
 import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
 import { useConfirmDanger } from "@/components/admin/ConfirmDanger";
 import { getSql } from "@/lib/db";
-import { getSessionFromRequest } from "@/lib/session";
+import { requirePermission } from "@/lib/authorize";
 
 export const Route = createFileRoute("/internal-admin/users")({
   component: AdminUsers,
@@ -28,14 +28,8 @@ type Row = {
   created_at: string;
 };
 
-async function assertAdmin() {
-  const session = await getSessionFromRequest();
-  if (!session || !isAdminRole(session.role)) throw new Error("Unauthorized");
-  return session;
-}
-
 const listProfiles = createServerFn({ method: "GET" }).handler(async () => {
-  await assertAdmin();
+  await requirePermission("users.read");
   const sql = getSql();
   const rows = await sql`
     select id, email, full_name, role, created_at
@@ -48,7 +42,7 @@ const listProfiles = createServerFn({ method: "GET" }).handler(async () => {
 const updateProfileRole = createServerFn({ method: "POST" })
   .validator((data: { id: string; role: UserRole; from: UserRole; email: string | null }) => data)
   .handler(async ({ data }) => {
-    const session = await assertAdmin();
+    const session = await requirePermission("users.assign_role");
     if (data.from === "super_admin" && !isSuperAdminRole(session.role)) {
       throw new Error("Only a super admin can change another super admin.");
     }
