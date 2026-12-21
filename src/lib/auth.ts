@@ -23,9 +23,11 @@ function vercelPreviewOrigin(): string {
 }
 
 function authBaseURL(): string {
+  // Preview deployment hosts change every deploy; a stale Preview BETTER_AUTH_URL breaks cookies.
+  const previewOrigin = vercelPreviewOrigin();
+  if (previewOrigin) return previewOrigin;
   return (
     (process.env.BETTER_AUTH_URL || "").trim() ||
-    vercelPreviewOrigin() ||
     (process.env.SITE_URL || "").trim() ||
     (process.env.NEXT_PUBLIC_SITE_URL || "").trim() ||
     "http://localhost:3000"

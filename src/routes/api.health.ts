@@ -14,6 +14,14 @@ export const Route = createFileRoute("/api/health")({
 
         // Conventional /admin is always available at the routing layer; authz is separate.
         const ok = health.ok;
+        const host = ((process.env.DATABASE_URL || "").match(/@([^/?]+)/) || [])[1] || "";
+        const neonBranchHint = host.includes("ep-tiny-pine-bd8czjbe")
+          ? "preview"
+          : host.includes("ep-dry-meadow")
+            ? "production"
+            : host
+              ? "other"
+              : null;
 
         return Response.json(
           {
@@ -24,6 +32,7 @@ export const Route = createFileRoute("/api/health")({
               adminBasePath: true,
               databaseUrl,
               database: health.ok,
+              neonBranchHint,
               nodeEnv: process.env.NODE_ENV ?? null,
               vercel: process.env.VERCEL === "1",
               vercelEnv: process.env.VERCEL_ENV ?? null,
@@ -33,7 +42,7 @@ export const Route = createFileRoute("/api/health")({
                 (process.env.PREVIEW_ADMIN_PASSWORD_ONLY || "").trim().toLowerCase() === "true",
             },
           },
-          { status: 200 },
+          { status: ok ? 200 : 503 },
         );
       },
     },
