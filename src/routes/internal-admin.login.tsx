@@ -139,6 +139,11 @@ function AdminLoginPage() {
             Sign in
           </button>
         </form>
+        <p className="mt-6 text-sm text-ink-muted">
+          <a href={publicAdminHref(adminBase, "forgot-password")} className="text-bridge underline">
+            Forgot password
+          </a>
+        </p>
       </section>
     </SiteLayout>
   );

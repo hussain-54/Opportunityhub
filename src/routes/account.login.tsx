@@ -129,6 +129,11 @@ function AccountLoginPage() {
             </>
           )}
         </p>
+        <p className="mt-4 text-sm text-ink-muted">
+          <Link to="/account/forgot-password" className="text-bridge underline">
+            Forgot password
+          </Link>
+        </p>
         <p className="mt-4 text-xs text-ink-muted">
           <Link to="/" className="underline">
             Back to home

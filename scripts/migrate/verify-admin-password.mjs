@@ -13,8 +13,9 @@ function load(f) {
   for (const line of readFileSync(f, "utf8").split(/\r?\n/)) {
     const m = line.match(/^([A-Z0-9_]+)=(.*)$/);
     if (!m) continue;
-    if (process.env[m[1]]) continue;
-    process.env[m[1]] = m[2].replace(/^["']|["']$/g, "");
+    if (f.endsWith(".env.local") || !process.env[m[1]]) {
+      process.env[m[1]] = m[2].replace(/^["']|["']$/g, "");
+    }
   }
 }
 load(".env");

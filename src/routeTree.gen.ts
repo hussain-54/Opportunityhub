@@ -30,7 +30,10 @@ import { Route as SubmitRouteImport } from './routes/submit'
 import { Route as SubscribeRouteImport } from './routes/subscribe'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as UnsubscribeRouteImport } from './routes/unsubscribe'
+import { Route as VerifyEmailRouteImport } from './routes/verify-email'
+import { Route as AccountForgotPasswordRouteImport } from './routes/account.forgot-password'
 import { Route as AccountLoginRouteImport } from './routes/account.login'
+import { Route as AccountResetPasswordRouteImport } from './routes/account.reset-password'
 import { Route as ApiHealthRouteImport } from './routes/api.health'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as CategorySlugRouteImport } from './routes/category.$slug'
@@ -47,6 +50,7 @@ import { Route as InternalAdminContactRouteImport } from './routes/internal-admi
 import { Route as InternalAdminCountriesRouteImport } from './routes/internal-admin.countries'
 import { Route as InternalAdminDegreeLevelsRouteImport } from './routes/internal-admin.degree-levels'
 import { Route as InternalAdminFieldsOfStudyRouteImport } from './routes/internal-admin.fields-of-study'
+import { Route as InternalAdminForgotPasswordRouteImport } from './routes/internal-admin.forgot-password'
 import { Route as InternalAdminLoginRouteImport } from './routes/internal-admin.login'
 import { Route as InternalAdminMediaRouteImport } from './routes/internal-admin.media'
 import { Route as InternalAdminMfaRouteImport } from './routes/internal-admin.mfa'
@@ -58,6 +62,7 @@ import { Route as InternalAdminPartnersRouteImport } from './routes/internal-adm
 import { Route as InternalAdminRedirectsRouteImport } from './routes/internal-admin.redirects'
 import { Route as InternalAdminRegionsRouteImport } from './routes/internal-admin.regions'
 import { Route as InternalAdminReportsRouteImport } from './routes/internal-admin.reports'
+import { Route as InternalAdminResetPasswordRouteImport } from './routes/internal-admin.reset-password'
 import { Route as InternalAdminSeoRouteImport } from './routes/internal-admin.seo'
 import { Route as InternalAdminSettingsRouteImport } from './routes/internal-admin.settings'
 import { Route as InternalAdminSubmissionsRouteImport } from './routes/internal-admin.submissions'
@@ -66,6 +71,7 @@ import { Route as InternalAdminUsersRouteImport } from './routes/internal-admin.
 import { Route as OpportunitySlugRouteImport } from './routes/opportunity.$slug'
 import { Route as OrganizationSlugRouteImport } from './routes/organization.$slug'
 import { Route as RegionSlugRouteImport } from './routes/region.$slug'
+import { Route as ResetPasswordTokenRouteImport } from './routes/reset-password.$token'
 import { Route as ApiAdminChangePasswordRouteImport } from './routes/api.admin.change-password'
 import { Route as ApiAdminMfaRecoveryRouteImport } from './routes/api.admin.mfa-recovery'
 import { Route as ApiAdminUploadImageRouteImport } from './routes/api.admin.upload-image'
@@ -183,9 +189,24 @@ const UnsubscribeRoute = UnsubscribeRouteImport.update({
   path: '/unsubscribe',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VerifyEmailRoute = VerifyEmailRouteImport.update({
+  id: '/verify-email',
+  path: '/verify-email',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountForgotPasswordRoute = AccountForgotPasswordRouteImport.update({
+  id: '/account/forgot-password',
+  path: '/account/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AccountLoginRoute = AccountLoginRouteImport.update({
   id: '/account/login',
   path: '/account/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountResetPasswordRoute = AccountResetPasswordRouteImport.update({
+  id: '/account/reset-password',
+  path: '/account/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
@@ -271,6 +292,12 @@ const InternalAdminFieldsOfStudyRoute =
     path: '/fields-of-study',
     getParentRoute: () => InternalAdminRoute,
   } as any)
+const InternalAdminForgotPasswordRoute =
+  InternalAdminForgotPasswordRouteImport.update({
+    id: '/forgot-password',
+    path: '/forgot-password',
+    getParentRoute: () => InternalAdminRoute,
+  } as any)
 const InternalAdminLoginRoute = InternalAdminLoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -329,6 +356,12 @@ const InternalAdminReportsRoute = InternalAdminReportsRouteImport.update({
   path: '/reports',
   getParentRoute: () => InternalAdminRoute,
 } as any)
+const InternalAdminResetPasswordRoute =
+  InternalAdminResetPasswordRouteImport.update({
+    id: '/reset-password',
+    path: '/reset-password',
+    getParentRoute: () => InternalAdminRoute,
+  } as any)
 const InternalAdminSeoRoute = InternalAdminSeoRouteImport.update({
   id: '/seo',
   path: '/seo',
@@ -369,6 +402,11 @@ const OrganizationSlugRoute = OrganizationSlugRouteImport.update({
 const RegionSlugRoute = RegionSlugRouteImport.update({
   id: '/region/$slug',
   path: '/region/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordTokenRoute = ResetPasswordTokenRouteImport.update({
+  id: '/reset-password/$token',
+  path: '/reset-password/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAdminChangePasswordRoute = ApiAdminChangePasswordRouteImport.update({
@@ -449,7 +487,10 @@ export interface FileRoutesByFullPath {
   '/subscribe': typeof SubscribeRoute
   '/terms': typeof TermsRoute
   '/unsubscribe': typeof UnsubscribeRoute
+  '/verify-email': typeof VerifyEmailRoute
+  '/account/forgot-password': typeof AccountForgotPasswordRoute
   '/account/login': typeof AccountLoginRoute
+  '/account/reset-password': typeof AccountResetPasswordRoute
   '/api/health': typeof ApiHealthRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
   '/category/$slug': typeof CategorySlugRoute
@@ -465,6 +506,7 @@ export interface FileRoutesByFullPath {
   '/internal-admin/countries': typeof InternalAdminCountriesRoute
   '/internal-admin/degree-levels': typeof InternalAdminDegreeLevelsRoute
   '/internal-admin/fields-of-study': typeof InternalAdminFieldsOfStudyRoute
+  '/internal-admin/forgot-password': typeof InternalAdminForgotPasswordRoute
   '/internal-admin/login': typeof InternalAdminLoginRoute
   '/internal-admin/media': typeof InternalAdminMediaRoute
   '/internal-admin/mfa': typeof InternalAdminMfaRoute
@@ -476,6 +518,7 @@ export interface FileRoutesByFullPath {
   '/internal-admin/redirects': typeof InternalAdminRedirectsRoute
   '/internal-admin/regions': typeof InternalAdminRegionsRoute
   '/internal-admin/reports': typeof InternalAdminReportsRoute
+  '/internal-admin/reset-password': typeof InternalAdminResetPasswordRoute
   '/internal-admin/seo': typeof InternalAdminSeoRoute
   '/internal-admin/settings': typeof InternalAdminSettingsRoute
   '/internal-admin/submissions': typeof InternalAdminSubmissionsRoute
@@ -484,6 +527,7 @@ export interface FileRoutesByFullPath {
   '/opportunity/$slug': typeof OpportunitySlugRoute
   '/organization/$slug': typeof OrganizationSlugRoute
   '/region/$slug': typeof RegionSlugRoute
+  '/reset-password/$token': typeof ResetPasswordTokenRoute
   '/internal-admin/': typeof InternalAdminIndexRoute
   '/api/admin/change-password': typeof ApiAdminChangePasswordRoute
   '/api/admin/mfa-recovery': typeof ApiAdminMfaRecoveryRoute
@@ -518,7 +562,10 @@ export interface FileRoutesByTo {
   '/subscribe': typeof SubscribeRoute
   '/terms': typeof TermsRoute
   '/unsubscribe': typeof UnsubscribeRoute
+  '/verify-email': typeof VerifyEmailRoute
+  '/account/forgot-password': typeof AccountForgotPasswordRoute
   '/account/login': typeof AccountLoginRoute
+  '/account/reset-password': typeof AccountResetPasswordRoute
   '/api/health': typeof ApiHealthRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
   '/category/$slug': typeof CategorySlugRoute
@@ -534,6 +581,7 @@ export interface FileRoutesByTo {
   '/internal-admin/countries': typeof InternalAdminCountriesRoute
   '/internal-admin/degree-levels': typeof InternalAdminDegreeLevelsRoute
   '/internal-admin/fields-of-study': typeof InternalAdminFieldsOfStudyRoute
+  '/internal-admin/forgot-password': typeof InternalAdminForgotPasswordRoute
   '/internal-admin/login': typeof InternalAdminLoginRoute
   '/internal-admin/media': typeof InternalAdminMediaRoute
   '/internal-admin/mfa': typeof InternalAdminMfaRoute
@@ -545,6 +593,7 @@ export interface FileRoutesByTo {
   '/internal-admin/redirects': typeof InternalAdminRedirectsRoute
   '/internal-admin/regions': typeof InternalAdminRegionsRoute
   '/internal-admin/reports': typeof InternalAdminReportsRoute
+  '/internal-admin/reset-password': typeof InternalAdminResetPasswordRoute
   '/internal-admin/seo': typeof InternalAdminSeoRoute
   '/internal-admin/settings': typeof InternalAdminSettingsRoute
   '/internal-admin/submissions': typeof InternalAdminSubmissionsRoute
@@ -553,6 +602,7 @@ export interface FileRoutesByTo {
   '/opportunity/$slug': typeof OpportunitySlugRoute
   '/organization/$slug': typeof OrganizationSlugRoute
   '/region/$slug': typeof RegionSlugRoute
+  '/reset-password/$token': typeof ResetPasswordTokenRoute
   '/internal-admin': typeof InternalAdminIndexRoute
   '/api/admin/change-password': typeof ApiAdminChangePasswordRoute
   '/api/admin/mfa-recovery': typeof ApiAdminMfaRecoveryRoute
@@ -589,7 +639,10 @@ export interface FileRoutesById {
   '/subscribe': typeof SubscribeRoute
   '/terms': typeof TermsRoute
   '/unsubscribe': typeof UnsubscribeRoute
+  '/verify-email': typeof VerifyEmailRoute
+  '/account/forgot-password': typeof AccountForgotPasswordRoute
   '/account/login': typeof AccountLoginRoute
+  '/account/reset-password': typeof AccountResetPasswordRoute
   '/api/health': typeof ApiHealthRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
   '/category/$slug': typeof CategorySlugRoute
@@ -605,6 +658,7 @@ export interface FileRoutesById {
   '/internal-admin/countries': typeof InternalAdminCountriesRoute
   '/internal-admin/degree-levels': typeof InternalAdminDegreeLevelsRoute
   '/internal-admin/fields-of-study': typeof InternalAdminFieldsOfStudyRoute
+  '/internal-admin/forgot-password': typeof InternalAdminForgotPasswordRoute
   '/internal-admin/login': typeof InternalAdminLoginRoute
   '/internal-admin/media': typeof InternalAdminMediaRoute
   '/internal-admin/mfa': typeof InternalAdminMfaRoute
@@ -616,6 +670,7 @@ export interface FileRoutesById {
   '/internal-admin/redirects': typeof InternalAdminRedirectsRoute
   '/internal-admin/regions': typeof InternalAdminRegionsRoute
   '/internal-admin/reports': typeof InternalAdminReportsRoute
+  '/internal-admin/reset-password': typeof InternalAdminResetPasswordRoute
   '/internal-admin/seo': typeof InternalAdminSeoRoute
   '/internal-admin/settings': typeof InternalAdminSettingsRoute
   '/internal-admin/submissions': typeof InternalAdminSubmissionsRoute
@@ -624,6 +679,7 @@ export interface FileRoutesById {
   '/opportunity/$slug': typeof OpportunitySlugRoute
   '/organization/$slug': typeof OrganizationSlugRoute
   '/region/$slug': typeof RegionSlugRoute
+  '/reset-password/$token': typeof ResetPasswordTokenRoute
   '/internal-admin/': typeof InternalAdminIndexRoute
   '/api/admin/change-password': typeof ApiAdminChangePasswordRoute
   '/api/admin/mfa-recovery': typeof ApiAdminMfaRecoveryRoute
@@ -661,7 +717,10 @@ export interface FileRouteTypes {
     | '/subscribe'
     | '/terms'
     | '/unsubscribe'
+    | '/verify-email'
+    | '/account/forgot-password'
     | '/account/login'
+    | '/account/reset-password'
     | '/api/health'
     | '/blog/$slug'
     | '/category/$slug'
@@ -677,6 +736,7 @@ export interface FileRouteTypes {
     | '/internal-admin/countries'
     | '/internal-admin/degree-levels'
     | '/internal-admin/fields-of-study'
+    | '/internal-admin/forgot-password'
     | '/internal-admin/login'
     | '/internal-admin/media'
     | '/internal-admin/mfa'
@@ -688,6 +748,7 @@ export interface FileRouteTypes {
     | '/internal-admin/redirects'
     | '/internal-admin/regions'
     | '/internal-admin/reports'
+    | '/internal-admin/reset-password'
     | '/internal-admin/seo'
     | '/internal-admin/settings'
     | '/internal-admin/submissions'
@@ -696,6 +757,7 @@ export interface FileRouteTypes {
     | '/opportunity/$slug'
     | '/organization/$slug'
     | '/region/$slug'
+    | '/reset-password/$token'
     | '/internal-admin/'
     | '/api/admin/change-password'
     | '/api/admin/mfa-recovery'
@@ -730,7 +792,10 @@ export interface FileRouteTypes {
     | '/subscribe'
     | '/terms'
     | '/unsubscribe'
+    | '/verify-email'
+    | '/account/forgot-password'
     | '/account/login'
+    | '/account/reset-password'
     | '/api/health'
     | '/blog/$slug'
     | '/category/$slug'
@@ -746,6 +811,7 @@ export interface FileRouteTypes {
     | '/internal-admin/countries'
     | '/internal-admin/degree-levels'
     | '/internal-admin/fields-of-study'
+    | '/internal-admin/forgot-password'
     | '/internal-admin/login'
     | '/internal-admin/media'
     | '/internal-admin/mfa'
@@ -757,6 +823,7 @@ export interface FileRouteTypes {
     | '/internal-admin/redirects'
     | '/internal-admin/regions'
     | '/internal-admin/reports'
+    | '/internal-admin/reset-password'
     | '/internal-admin/seo'
     | '/internal-admin/settings'
     | '/internal-admin/submissions'
@@ -765,6 +832,7 @@ export interface FileRouteTypes {
     | '/opportunity/$slug'
     | '/organization/$slug'
     | '/region/$slug'
+    | '/reset-password/$token'
     | '/internal-admin'
     | '/api/admin/change-password'
     | '/api/admin/mfa-recovery'
@@ -800,7 +868,10 @@ export interface FileRouteTypes {
     | '/subscribe'
     | '/terms'
     | '/unsubscribe'
+    | '/verify-email'
+    | '/account/forgot-password'
     | '/account/login'
+    | '/account/reset-password'
     | '/api/health'
     | '/blog/$slug'
     | '/category/$slug'
@@ -816,6 +887,7 @@ export interface FileRouteTypes {
     | '/internal-admin/countries'
     | '/internal-admin/degree-levels'
     | '/internal-admin/fields-of-study'
+    | '/internal-admin/forgot-password'
     | '/internal-admin/login'
     | '/internal-admin/media'
     | '/internal-admin/mfa'
@@ -827,6 +899,7 @@ export interface FileRouteTypes {
     | '/internal-admin/redirects'
     | '/internal-admin/regions'
     | '/internal-admin/reports'
+    | '/internal-admin/reset-password'
     | '/internal-admin/seo'
     | '/internal-admin/settings'
     | '/internal-admin/submissions'
@@ -835,6 +908,7 @@ export interface FileRouteTypes {
     | '/opportunity/$slug'
     | '/organization/$slug'
     | '/region/$slug'
+    | '/reset-password/$token'
     | '/internal-admin/'
     | '/api/admin/change-password'
     | '/api/admin/mfa-recovery'
@@ -871,13 +945,17 @@ export interface RootRouteChildren {
   SubscribeRoute: typeof SubscribeRoute
   TermsRoute: typeof TermsRoute
   UnsubscribeRoute: typeof UnsubscribeRoute
+  VerifyEmailRoute: typeof VerifyEmailRoute
+  AccountForgotPasswordRoute: typeof AccountForgotPasswordRoute
   AccountLoginRoute: typeof AccountLoginRoute
+  AccountResetPasswordRoute: typeof AccountResetPasswordRoute
   ApiHealthRoute: typeof ApiHealthRouteWithChildren
   CategorySlugRoute: typeof CategorySlugRoute
   CountrySlugRoute: typeof CountrySlugRoute
   OpportunitySlugRoute: typeof OpportunitySlugRoute
   OrganizationSlugRoute: typeof OrganizationSlugRoute
   RegionSlugRoute: typeof RegionSlugRoute
+  ResetPasswordTokenRoute: typeof ResetPasswordTokenRoute
   ApiAdminChangePasswordRoute: typeof ApiAdminChangePasswordRoute
   ApiAdminMfaRecoveryRoute: typeof ApiAdminMfaRecoveryRoute
   ApiAdminUploadImageRoute: typeof ApiAdminUploadImageRoute
@@ -1039,11 +1117,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UnsubscribeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/verify-email': {
+      id: '/verify-email'
+      path: '/verify-email'
+      fullPath: '/verify-email'
+      preLoaderRoute: typeof VerifyEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account/forgot-password': {
+      id: '/account/forgot-password'
+      path: '/account/forgot-password'
+      fullPath: '/account/forgot-password'
+      preLoaderRoute: typeof AccountForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/account/login': {
       id: '/account/login'
       path: '/account/login'
       fullPath: '/account/login'
       preLoaderRoute: typeof AccountLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account/reset-password': {
+      id: '/account/reset-password'
+      path: '/account/reset-password'
+      fullPath: '/account/reset-password'
+      preLoaderRoute: typeof AccountResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/health': {
@@ -1158,6 +1257,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InternalAdminFieldsOfStudyRouteImport
       parentRoute: typeof InternalAdminRoute
     }
+    '/internal-admin/forgot-password': {
+      id: '/internal-admin/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/internal-admin/forgot-password'
+      preLoaderRoute: typeof InternalAdminForgotPasswordRouteImport
+      parentRoute: typeof InternalAdminRoute
+    }
     '/internal-admin/login': {
       id: '/internal-admin/login'
       path: '/login'
@@ -1235,6 +1341,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InternalAdminReportsRouteImport
       parentRoute: typeof InternalAdminRoute
     }
+    '/internal-admin/reset-password': {
+      id: '/internal-admin/reset-password'
+      path: '/reset-password'
+      fullPath: '/internal-admin/reset-password'
+      preLoaderRoute: typeof InternalAdminResetPasswordRouteImport
+      parentRoute: typeof InternalAdminRoute
+    }
     '/internal-admin/seo': {
       id: '/internal-admin/seo'
       path: '/seo'
@@ -1289,6 +1402,13 @@ declare module '@tanstack/react-router' {
       path: '/region/$slug'
       fullPath: '/region/$slug'
       preLoaderRoute: typeof RegionSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password/$token': {
+      id: '/reset-password/$token'
+      path: '/reset-password/$token'
+      fullPath: '/reset-password/$token'
+      preLoaderRoute: typeof ResetPasswordTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/admin/change-password': {
@@ -1404,6 +1524,7 @@ interface InternalAdminRouteChildren {
   InternalAdminCountriesRoute: typeof InternalAdminCountriesRoute
   InternalAdminDegreeLevelsRoute: typeof InternalAdminDegreeLevelsRoute
   InternalAdminFieldsOfStudyRoute: typeof InternalAdminFieldsOfStudyRoute
+  InternalAdminForgotPasswordRoute: typeof InternalAdminForgotPasswordRoute
   InternalAdminLoginRoute: typeof InternalAdminLoginRoute
   InternalAdminMediaRoute: typeof InternalAdminMediaRoute
   InternalAdminMfaRoute: typeof InternalAdminMfaRoute
@@ -1415,6 +1536,7 @@ interface InternalAdminRouteChildren {
   InternalAdminRedirectsRoute: typeof InternalAdminRedirectsRoute
   InternalAdminRegionsRoute: typeof InternalAdminRegionsRoute
   InternalAdminReportsRoute: typeof InternalAdminReportsRoute
+  InternalAdminResetPasswordRoute: typeof InternalAdminResetPasswordRoute
   InternalAdminSeoRoute: typeof InternalAdminSeoRoute
   InternalAdminSettingsRoute: typeof InternalAdminSettingsRoute
   InternalAdminSubmissionsRoute: typeof InternalAdminSubmissionsRoute
@@ -1434,6 +1556,7 @@ const InternalAdminRouteChildren: InternalAdminRouteChildren = {
   InternalAdminCountriesRoute: InternalAdminCountriesRoute,
   InternalAdminDegreeLevelsRoute: InternalAdminDegreeLevelsRoute,
   InternalAdminFieldsOfStudyRoute: InternalAdminFieldsOfStudyRoute,
+  InternalAdminForgotPasswordRoute: InternalAdminForgotPasswordRoute,
   InternalAdminLoginRoute: InternalAdminLoginRoute,
   InternalAdminMediaRoute: InternalAdminMediaRoute,
   InternalAdminMfaRoute: InternalAdminMfaRoute,
@@ -1445,6 +1568,7 @@ const InternalAdminRouteChildren: InternalAdminRouteChildren = {
   InternalAdminRedirectsRoute: InternalAdminRedirectsRoute,
   InternalAdminRegionsRoute: InternalAdminRegionsRoute,
   InternalAdminReportsRoute: InternalAdminReportsRoute,
+  InternalAdminResetPasswordRoute: InternalAdminResetPasswordRoute,
   InternalAdminSeoRoute: InternalAdminSeoRoute,
   InternalAdminSettingsRoute: InternalAdminSettingsRoute,
   InternalAdminSubmissionsRoute: InternalAdminSubmissionsRoute,
@@ -1491,13 +1615,17 @@ const rootRouteChildren: RootRouteChildren = {
   SubscribeRoute: SubscribeRoute,
   TermsRoute: TermsRoute,
   UnsubscribeRoute: UnsubscribeRoute,
+  VerifyEmailRoute: VerifyEmailRoute,
+  AccountForgotPasswordRoute: AccountForgotPasswordRoute,
   AccountLoginRoute: AccountLoginRoute,
+  AccountResetPasswordRoute: AccountResetPasswordRoute,
   ApiHealthRoute: ApiHealthRouteWithChildren,
   CategorySlugRoute: CategorySlugRoute,
   CountrySlugRoute: CountrySlugRoute,
   OpportunitySlugRoute: OpportunitySlugRoute,
   OrganizationSlugRoute: OrganizationSlugRoute,
   RegionSlugRoute: RegionSlugRoute,
+  ResetPasswordTokenRoute: ResetPasswordTokenRoute,
   ApiAdminChangePasswordRoute: ApiAdminChangePasswordRoute,
   ApiAdminMfaRecoveryRoute: ApiAdminMfaRecoveryRoute,
   ApiAdminUploadImageRoute: ApiAdminUploadImageRoute,

@@ -23,11 +23,15 @@ load(path.join(root, ".env"));
 load(path.join(root, ".env.local"));
 
 const host = (env.DATABASE_URL || "").match(/@([^/?]+)/)?.[1] || "missing";
-console.log(`[start-dev-preview] NEON_BRANCH=${env.NEON_BRANCH || "?"} dbHost=${host}`);
+const port = String(process.env.PORT || "3000").trim() || "3000";
+if (process.env.PORT) {
+  env.BETTER_AUTH_URL = `http://localhost:${port}`;
+}
+console.log(`[start-dev-preview] NEON_BRANCH=${env.NEON_BRANCH || "?"} dbHost=${host} port=${port}`);
 
 const child = spawn(
   process.execPath,
-  [path.join(root, "node_modules/vite/bin/vite.js"), "--host", "0.0.0.0", "--port", "3000"],
+  [path.join(root, "node_modules/vite/bin/vite.js"), "--host", "0.0.0.0", "--port", port],
   { cwd: root, env, stdio: "inherit" },
 );
 child.on("exit", (code) => process.exit(code ?? 1));

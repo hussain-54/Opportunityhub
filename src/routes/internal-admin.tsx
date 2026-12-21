@@ -63,22 +63,25 @@ function AdminLayout() {
   const isMfaRoute = pathname === "/internal-admin/mfa" || pathname.endsWith("/mfa");
   const isChangePasswordRoute =
     pathname === "/internal-admin/change-password" || pathname.endsWith("/change-password");
+  const isRecoveryRoute =
+    pathname.endsWith("/forgot-password") || pathname.endsWith("/reset-password");
 
   useEffect(() => {
     // Mid sign-in TOTP challenge has a 2FA cookie and no full session yet.
-    if (isLoginRoute || isMfaRoute) return;
+    if (isLoginRoute || isMfaRoute || isRecoveryRoute) return;
     if (!loading && !session) {
       window.location.assign(publicAdminHref(adminBase, "login"));
     }
-  }, [loading, session, adminBase, isLoginRoute, isMfaRoute]);
+  }, [loading, session, adminBase, isLoginRoute, isMfaRoute, isRecoveryRoute]);
 
   useEffect(() => {
-    if (isLoginRoute || isChangePasswordRoute || loading || !session || !isAdmin) return;
+    if (isLoginRoute || isRecoveryRoute || isChangePasswordRoute || loading || !session || !isAdmin) return;
     if (mustChangePassword) {
       window.location.assign(publicAdminHref(adminBase, "change-password"));
     }
   }, [
     isLoginRoute,
+    isRecoveryRoute,
     isChangePasswordRoute,
     loading,
     session,
@@ -91,6 +94,7 @@ function AdminLayout() {
     if (
       isLoginRoute ||
       isMfaRoute ||
+      isRecoveryRoute ||
       isChangePasswordRoute ||
       loading ||
       !session ||
@@ -105,6 +109,7 @@ function AdminLayout() {
   }, [
     isLoginRoute,
     isMfaRoute,
+    isRecoveryRoute,
     isChangePasswordRoute,
     loading,
     session,
@@ -134,7 +139,7 @@ function AdminLayout() {
     return () => window.removeEventListener("keydown", onKey);
   }, [isAdmin]);
 
-  if (isLoginRoute || isMfaRoute || isChangePasswordRoute) {
+  if (isLoginRoute || isMfaRoute || isChangePasswordRoute || isRecoveryRoute) {
     return (
       <AdminBaseProvider base={adminBase}>
         <Outlet />

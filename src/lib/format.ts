@@ -43,7 +43,7 @@ export function shortDate(iso: string | Date | null | undefined) {
 export function daysUntil(iso: string | Date | null | undefined) {
   const raw = asIsoString(iso);
   if (!raw) return Number.NaN;
-  const target = new Date(iso);
+  const target = new Date(raw);
   if (Number.isNaN(target.getTime())) return Number.NaN;
   const today = new Date();
   const utcToday = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());

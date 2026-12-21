@@ -2,6 +2,8 @@ import { betterAuth } from "better-auth";
 import { twoFactor } from "better-auth/plugins";
 import { Pool } from "@neondatabase/serverless";
 import { getPool, getSql } from "@/lib/db";
+import { sendPasswordResetEmail, sendVerificationEmailMessage } from "@/lib/auth-email";
+import { revokeUserMfaAssurance } from "@/lib/mfa-assurance";
 
 function authSecret(): string {
   const secret = (process.env.BETTER_AUTH_SECRET || "").trim();
@@ -45,11 +47,30 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 12,
+    // Admin sign-in still requires TOTP. Email verification is a separate control.
+    requireEmailVerification: false,
+    sendResetPassword: async ({ user, url }) => {
+      await sendPasswordResetEmail({ to: user.email, url });
+    },
+    onPasswordReset: async ({ user }) => {
+      const sql = getSql();
+      await sql`delete from session where "userId" = ${user.id}`;
+      await revokeUserMfaAssurance(user.id);
+    },
+  },
+  emailVerification: {
+    sendOnSignUp: true,
+    autoSignInAfterVerification: false,
+    sendVerificationEmail: async ({ user, url }) => {
+      await sendVerificationEmailMessage({ to: user.email, url });
+    },
   },
   trustedOrigins: [
     authBaseURL(),
     "http://localhost:3000",
     "http://127.0.0.1:3000",
+    "http://localhost:3001",
+    "http://127.0.0.1:3001",
     vercelPreviewOrigin(),
   ].filter(Boolean),
   session: {
@@ -83,6 +104,16 @@ export const auth = betterAuth({
             insert into profiles (id, email, role, full_name)
             values (${user.id}, ${user.email}, 'user', ${user.name})
             on conflict (id) do nothing
+          `;
+        },
+      },
+      update: {
+        after: async (user) => {
+          const sql = getSql();
+          await sql`
+            update profiles
+            set email = ${user.email}, updated_at = now()
+            where id = ${user.id}
           `;
         },
       },

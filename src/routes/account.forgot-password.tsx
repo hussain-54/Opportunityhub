@@ -1,0 +1,87 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState, type FormEvent } from "react";
+import { toast } from "sonner";
+import { SiteLayout } from "@/components/site/SiteLayout";
+import { pageTitle } from "@/lib/brand";
+import { authPrecheck } from "@/lib/auth-precheck";
+import { authClient } from "@/lib/auth-client";
+
+export const Route = createFileRoute("/account/forgot-password")({
+  head: () => ({
+    meta: [
+      { title: pageTitle("Reset password") },
+      { name: "robots", content: "noindex,nofollow" },
+    ],
+  }),
+  component: AccountForgotPasswordPage,
+});
+
+function AccountForgotPasswordPage() {
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await authPrecheck(email, "reset");
+      const { error } = await authClient.requestPasswordReset({
+        email,
+        redirectTo: `${window.location.origin}/account/reset-password`,
+      });
+      if (error) throw new Error(error.message || "Could not start password reset.");
+      setSent(true);
+      toast.success("If that email exists, a reset link was sent.");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Could not start password reset.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <SiteLayout>
+      <section className="container-prose max-w-md py-20">
+        <span className="eyebrow text-bridge">Your account</span>
+        <h1 className="mt-3 font-serif text-4xl font-bold text-navy">Forgot password</h1>
+        <p className="mt-3 text-sm text-ink-muted">
+          We’ll email a reset link if an account exists for that address.
+        </p>
+        {sent ? (
+          <p className="mt-8 border border-rule bg-white p-6 text-sm text-ink-muted">
+            If that email exists, check the inbox for a reset link.
+          </p>
+        ) : (
+          <form onSubmit={onSubmit} className="mt-8 space-y-5 border border-rule bg-white p-6">
+            <div>
+              <label className="mb-2 block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-muted/70">
+                Email
+              </label>
+              <input
+                type="email"
+                required
+                autoComplete="username"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full border border-rule px-3 py-3 text-sm outline-none focus:border-navy"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full bg-navy px-6 py-3 font-mono text-xs font-bold uppercase tracking-widest text-white hover:bg-bridge disabled:opacity-60"
+            >
+              {busy ? "Sending…" : "Send reset link"}
+            </button>
+          </form>
+        )}
+        <p className="mt-6 text-sm text-ink-muted">
+          <Link to="/account/login" className="underline">
+            Back to sign in
+          </Link>
+        </p>
+      </section>
+    </SiteLayout>
+  );
+}

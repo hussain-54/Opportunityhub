@@ -83,12 +83,21 @@ function cookieNames() {
   if (!existsSync(cookieJar)) return [];
   return readFileSync(cookieJar, "utf8")
     .split(/\r?\n/)
+    .map((l) => l.replace(/^#HttpOnly_/, ""))
     .filter((l) => l && !l.startsWith("#"))
     .map((l) => {
       const parts = l.split("\t");
       return parts[5] || parts[0];
     })
     .filter(Boolean);
+}
+
+async function freshTotp(otp) {
+  const remainingMs = 30_000 - (Date.now() % 30_000);
+  if (remainingMs < 12_000) {
+    await new Promise((r) => setTimeout(r, remainingMs + 250));
+  }
+  return otp.totp();
 }
 
 function readCreds() {
@@ -142,8 +151,8 @@ try {
 
   const otp = createOTP(totp, { period: 30, digits: 6 });
   let verified = false;
-  for (let attempt = 0; attempt < 3 && !verified; attempt++) {
-    const code = await otp.totp();
+  for (let attempt = 0; attempt < 6 && !verified; attempt++) {
+    const code = await freshTotp(otp);
     const totpFile = join(work, "totp.json");
     writeFileSync(
       totpFile,
