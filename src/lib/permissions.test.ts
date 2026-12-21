@@ -17,4 +17,16 @@ describe("can()", () => {
     expect(can({ role: "admin", aal: "aal2" }, "users.assign_role")).toBe(false);
     expect(can({ role: "super_admin", aal: "aal2" }, "users.assign_role")).toBe(true);
   });
+
+  it("allows Preview Super Admin password access without aal2", () => {
+    expect(
+      can({ role: "super_admin", aal: "aal1", previewPasswordOnly: true }, "content.publish"),
+    ).toBe(true);
+    expect(can({ role: "admin", aal: "aal1", previewPasswordOnly: true }, "admin.access")).toBe(
+      false,
+    );
+    expect(can({ role: "editor", aal: "aal1", previewPasswordOnly: true }, "admin.access")).toBe(
+      false,
+    );
+  });
 });

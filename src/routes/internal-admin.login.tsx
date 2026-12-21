@@ -82,6 +82,10 @@ function AdminLoginPage() {
         window.location.assign(publicAdminHref(adminBase, "change-password"));
         return;
       }
+      if (gate.previewPasswordOnly) {
+        window.location.assign(publicAdminHref(adminBase));
+        return;
+      }
       if (!gate.twoFactorEnabled || !gate.mfaVerified) {
         window.location.assign(publicAdminHref(adminBase, "mfa"));
         return;

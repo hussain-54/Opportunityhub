@@ -35,6 +35,7 @@ export const assertAdminLoginAllowed = createServerFn({ method: "POST" }).handle
     mustChangePassword: session.mustChangePassword,
     twoFactorEnabled: session.twoFactorEnabled,
     mfaVerified: session.mfaVerified,
+    previewPasswordOnly: session.previewPasswordOnly,
   };
 });
 

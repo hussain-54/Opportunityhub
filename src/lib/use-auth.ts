@@ -29,6 +29,8 @@ export function useAuth() {
   const role = session?.role ?? null;
   // AAL2 only when server session has MFA assurance — never from enrollment alone.
   const aal = session ? (session.mfaVerified ? "aal2" : "aal1") : null;
+  const previewPasswordOnly = Boolean(session?.previewPasswordOnly);
+  const adminAccessReady = Boolean(session?.mfaVerified || previewPasswordOnly);
 
   return {
     session: session
@@ -55,6 +57,8 @@ export function useAuth() {
     isStaff: isStaffRole(role),
     twoFactorEnabled: Boolean(session?.twoFactorEnabled),
     mfaVerified: Boolean(session?.mfaVerified),
+    previewPasswordOnly,
+    adminAccessReady,
     mustChangePassword: Boolean(session?.mustChangePassword),
     signOut: async () => {
       await authClient.signOut();

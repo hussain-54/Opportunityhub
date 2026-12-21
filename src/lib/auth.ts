@@ -4,6 +4,7 @@ import { Pool } from "@neondatabase/serverless";
 import { getPool, getSql } from "@/lib/db";
 import { sendPasswordResetEmail, sendVerificationEmailMessage } from "@/lib/auth-email";
 import { revokeUserMfaAssurance } from "@/lib/mfa-assurance";
+import { isPreviewPasswordOnlyPolicyEnabled } from "@/lib/preview-auth-policy";
 
 function authSecret(): string {
   const secret = (process.env.BETTER_AUTH_SECRET || "").trim();
@@ -47,7 +48,8 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 12,
-    // Admin sign-in still requires TOTP. Email verification is a separate control.
+    // Production admin sign-in still requires TOTP. Email verification is a separate control.
+    // Preview password-only policy, when enabled, skips the TOTP challenge without marking MFA verified.
     requireEmailVerification: false,
     sendResetPassword: async ({ user, url }) => {
       await sendPasswordResetEmail({ to: user.email, url });
@@ -126,12 +128,18 @@ export const auth = betterAuth({
     },
   },
   plugins: [
-    twoFactor({
-      issuer: "FutureBridge",
-      // Prefer short-lived 2FA challenge cookie; AAL2 is our session_mfa_assurance table.
-      // trustDevice must not grant admin AAL2 — verifyTotpAndGrantMfa always passes trustDevice: false.
-      trustDeviceMaxAge: 0,
-    }),
+    // Preview password-only policy omits the challenge plugin at runtime.
+    // TOTP rows and secrets stay in the database so MFA can be re-enabled later.
+    ...(isPreviewPasswordOnlyPolicyEnabled()
+      ? []
+      : [
+          twoFactor({
+            issuer: "FutureBridge",
+            // Prefer short-lived 2FA challenge cookie; AAL2 is our session_mfa_assurance table.
+            // trustDevice must not grant admin AAL2 — verifyTotpAndGrantMfa always passes trustDevice: false.
+            trustDeviceMaxAge: 0,
+          }),
+        ]),
   ],
 });
 

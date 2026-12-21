@@ -13,6 +13,11 @@ export type AppSession = {
    * Never derived from twoFactorEnabled. Clients cannot set this.
    */
   mfaVerified: boolean;
+  /**
+   * Preview-only Super Admin password access. Not MFA assurance.
+   * Server-computed from VERCEL_ENV + PREVIEW_ADMIN_PASSWORD_ONLY + role.
+   */
+  previewPasswordOnly: boolean;
   mustChangePassword: boolean;
   /** Better Auth session primary key (for assurance binding). */
   sessionId: string;

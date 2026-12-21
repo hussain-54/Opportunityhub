@@ -12,6 +12,7 @@ function aalFromMfaVerified(mfaVerified: boolean): "aal1" | "aal2" {
     role: "admin",
     twoFactorEnabled: true,
     mfaVerified,
+    previewPasswordOnly: false,
     mustChangePassword: false,
     sessionId: "s",
   } satisfies AppSession);

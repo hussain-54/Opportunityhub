@@ -55,7 +55,8 @@ const NAV: { path: string; label: string }[] = [
 
 function AdminLayout() {
   const { adminBase } = Route.useLoaderData() as { adminBase: string };
-  const { session, isAdmin, loading, email, signOut, aal, mustChangePassword } = useAuth();
+  const { session, isAdmin, loading, email, signOut, adminAccessReady, mustChangePassword } =
+    useAuth();
   const [cmdOpen, setCmdOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isLoginRoute =
@@ -103,7 +104,7 @@ function AdminLayout() {
     ) {
       return;
     }
-    if (aal !== "aal2") {
+    if (!adminAccessReady) {
       window.location.assign(publicAdminHref(adminBase, "mfa"));
     }
   }, [
@@ -115,7 +116,7 @@ function AdminLayout() {
     session,
     isAdmin,
     mustChangePassword,
-    aal,
+    adminAccessReady,
     adminBase,
   ]);
 

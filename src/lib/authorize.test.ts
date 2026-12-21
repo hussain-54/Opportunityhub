@@ -24,6 +24,7 @@ function session(partial: Partial<AppSession> & Pick<AppSession, "userId" | "rol
     name: partial.name ?? "User",
     twoFactorEnabled: partial.twoFactorEnabled ?? false,
     mfaVerified: partial.mfaVerified ?? false,
+    previewPasswordOnly: partial.previewPasswordOnly ?? false,
     mustChangePassword: partial.mustChangePassword ?? false,
     sessionId: partial.sessionId ?? "sess-1",
     ...partial,
@@ -118,5 +119,37 @@ describe("authorize (server)", () => {
     await expect(requirePermission("admin.access")).rejects.toMatchObject({
       code: "mfa_required",
     });
+  });
+
+  it("allows Preview Super Admin password access without treating it as MFA", async () => {
+    mockedGetSession.mockResolvedValue(
+      session({
+        userId: "s1",
+        role: "super_admin",
+        twoFactorEnabled: true,
+        mfaVerified: false,
+        previewPasswordOnly: true,
+      }),
+    );
+    await expect(requireAdminMfa()).resolves.toMatchObject({
+      userId: "s1",
+      mfaVerified: false,
+      previewPasswordOnly: true,
+    });
+    expect(aalFromSession(session({ userId: "s1", role: "super_admin", previewPasswordOnly: true }))).toBe(
+      "aal1",
+    );
+  });
+
+  it("does not let Preview password policy authorize a non-super-admin", async () => {
+    mockedGetSession.mockResolvedValue(
+      session({
+        userId: "a1",
+        role: "admin",
+        mfaVerified: false,
+        previewPasswordOnly: true,
+      }),
+    );
+    await expect(requireAdminMfa()).rejects.toMatchObject({ code: "mfa_required" });
   });
 });

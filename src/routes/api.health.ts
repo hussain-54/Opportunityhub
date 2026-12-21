@@ -28,6 +28,9 @@ export const Route = createFileRoute("/api/health")({
               vercel: process.env.VERCEL === "1",
               vercelEnv: process.env.VERCEL_ENV ?? null,
               hasVercelUrl: Boolean(process.env.VERCEL_URL),
+              previewPasswordOnlyPolicy:
+                (process.env.VERCEL_ENV || "").trim() === "preview" &&
+                (process.env.PREVIEW_ADMIN_PASSWORD_ONLY || "").trim().toLowerCase() === "true",
             },
           },
           { status: 200 },

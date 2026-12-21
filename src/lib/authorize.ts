@@ -23,7 +23,13 @@ export function actorFromSession(session: AppSession) {
     id: session.userId,
     role: session.role as UserRole,
     aal: aalFromSession(session),
+    previewPasswordOnly: Boolean(session.previewPasswordOnly),
   };
+}
+
+function adminSessionAllowed(session: AppSession): boolean {
+  if (session.mfaVerified) return true;
+  return Boolean(session.previewPasswordOnly) && session.role === "super_admin";
 }
 
 async function loadSession(request?: Request): Promise<AppSession | null> {
@@ -63,7 +69,7 @@ export async function requireAdminMfa(request?: Request): Promise<AppSession> {
   if (!isAdminRole(session.role)) {
     throw new AuthzError(403, "forbidden", "Forbidden");
   }
-  if (!session.mfaVerified) {
+  if (!adminSessionAllowed(session)) {
     throw new AuthzError(403, "mfa_required", "MFA required");
   }
   return session;
@@ -81,7 +87,7 @@ export async function requirePermission(
   const session = await requireSession(request);
   const actor = actorFromSession(session);
   if (!can(actor, action, resource)) {
-    if (isStaffRole(session.role) && !session.mfaVerified) {
+    if (isStaffRole(session.role) && !adminSessionAllowed(session)) {
       throw new AuthzError(403, "mfa_required", "MFA required");
     }
     throw new AuthzError(403, "forbidden", "Forbidden");

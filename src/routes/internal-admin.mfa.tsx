@@ -37,7 +37,8 @@ function secretFromTotpUri(uri: string): string | null {
 
 function MfaPage() {
   const { adminBase } = Route.useLoaderData() as { adminBase: string };
-  const { loading, session, isAdmin, twoFactorEnabled, mfaVerified, refresh } = useAuth();
+  const { loading, session, isAdmin, twoFactorEnabled, mfaVerified, previewPasswordOnly, refresh } =
+    useAuth();
   const [password, setPassword] = useState("");
   const [qr, setQr] = useState<string | null>(null);
   const [secret, setSecret] = useState<string | null>(null);
@@ -56,7 +57,7 @@ function MfaPage() {
     if (loading) return;
     // Mid sign-in 2FA challenge: Better Auth may have no full session yet — stay on this page.
     // Enrolled session without assurance: stay. Verified: go dashboard.
-    if (mfaVerified && isAdmin) {
+    if ((mfaVerified || previewPasswordOnly) && isAdmin) {
       window.location.assign(publicAdminHref(adminBase));
       return;
     }
@@ -64,7 +65,7 @@ function MfaPage() {
     if (session && !isAdmin) {
       window.location.assign(publicAdminHref(adminBase, "login"));
     }
-  }, [loading, isAdmin, mfaVerified, adminBase, session]);
+  }, [loading, isAdmin, mfaVerified, previewPasswordOnly, adminBase, session]);
 
   async function startEnroll() {
     if (!password) {
