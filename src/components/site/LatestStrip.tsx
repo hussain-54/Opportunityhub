@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { listLatestFullyFunded } from "@/lib/content";
+import { fetchLatestFullyFunded } from "@/lib/public-content";
 import { formatListingTitle } from "@/lib/listing-display";
 import { formatDate } from "@/lib/format";
 import type { Opportunity } from "@/data/opportunities";
@@ -10,7 +10,7 @@ export function LatestStrip() {
 
   useEffect(() => {
     let cancelled = false;
-    listLatestFullyFunded(6)
+    fetchLatestFullyFunded({ data: { limit: 6 } })
       .then((rows) => {
         if (!cancelled) setItems(rows);
       })

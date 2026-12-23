@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { listCategories } from "@/lib/content";
+import { fetchPublicCategories } from "@/lib/public-content";
 import type { Category } from "@/data/opportunities";
 import { BrandLogo } from "@/components/site/BrandLogo";
 import { Newsletter } from "@/components/site/Newsletter";
@@ -39,7 +39,7 @@ export function SiteFooter() {
   const [cats, setCats] = useState<Category[]>([]);
   const { settings } = useSiteSettings();
   useEffect(() => {
-    listCategories()
+    fetchPublicCategories()
       .then(setCats)
       .catch(() => setCats([]));
   }, []);

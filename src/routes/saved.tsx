@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { OpportunityCard } from "@/components/site/OpportunityCard";
-import { listCategories, listOpportunities, buildCategoryMap } from "@/lib/content";
+import { fetchPublicCategories, fetchPublicOpportunities } from "@/lib/public-content";
 import type { Category, Opportunity } from "@/data/opportunities";
 import { useAuth } from "@/lib/use-auth";
 import { getLocalSavedSlugs } from "@/lib/bookmarks";
@@ -13,8 +13,8 @@ import { absoluteUrl } from "@/lib/site-url";
 export const Route = createFileRoute("/saved")({
   loader: async () => {
     const [categories, opportunities] = await Promise.all([
-      listCategories(),
-      listOpportunities(),
+      fetchPublicCategories(),
+      fetchPublicOpportunities(),
     ]);
     return { categories, opportunities };
   },
@@ -40,7 +40,7 @@ function SavedPage() {
     categories: Category[];
     opportunities: Opportunity[];
   };
-  const catMap = buildCategoryMap(categories);
+  const catMap = Object.fromEntries(categories.map((c) => [c.slug, c]));
   const [slugs, setSlugs] = useState<string[]>([]);
 
   useEffect(() => {
