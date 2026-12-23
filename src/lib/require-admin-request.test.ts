@@ -15,6 +15,8 @@ function aalFromMfaVerified(mfaVerified: boolean): "aal1" | "aal2" {
     previewPasswordOnly: false,
     mustChangePassword: false,
     sessionId: "s",
+    canPublishBlog: false,
+    suspended: false,
   } satisfies AppSession);
 }
 

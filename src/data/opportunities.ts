@@ -94,4 +94,11 @@ export interface BlogPost {
   readingMinutes: number;
   image: string;
   body: string[];
+  contentHtml?: string;
+  tags?: string[];
+  seoTitle?: string;
+  seoDescription?: string;
+  canonicalUrl?: string;
+  ogImage?: string;
+  imageAlt?: string;
 }

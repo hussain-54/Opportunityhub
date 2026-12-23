@@ -32,4 +32,12 @@ describe("sanitizeHtml", () => {
     expect(sanitizeHtml("")).toBe("");
     expect(sanitizeHtml(null)).toBe("");
   });
+
+  it("keeps safe images and strips unsafe image sources", () => {
+    const html = sanitizeHtml('<figure><img src="https://cdn.example/a.jpg" alt="Cover" /><figcaption>Cover</figcaption></figure>');
+    expect(html).toContain("<img");
+    expect(html).toContain("https://cdn.example/a.jpg");
+    const blocked = sanitizeHtml('<img src="javascript:alert(1)" alt="x" />');
+    expect(blocked).not.toContain("javascript:");
+  });
 });

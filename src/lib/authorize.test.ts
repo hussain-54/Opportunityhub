@@ -27,6 +27,8 @@ function session(partial: Partial<AppSession> & Pick<AppSession, "userId" | "rol
     previewPasswordOnly: partial.previewPasswordOnly ?? false,
     mustChangePassword: partial.mustChangePassword ?? false,
     sessionId: partial.sessionId ?? "sess-1",
+    canPublishBlog: partial.canPublishBlog ?? false,
+    suspended: partial.suspended ?? false,
     ...partial,
   };
 }

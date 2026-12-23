@@ -56,8 +56,32 @@ export async function runPublishCron(): Promise<CronResult> {
     errors.push(`schedule query: ${err instanceof Error ? err.message : String(err)}`);
   }
 
-  // Also publish blog posts scheduled via published=false + published_at in future is not a Phase 2 field;
-  // keep opportunities-focused.
+  try {
+    const scheduledPosts = (await sql`
+      select id, slug
+      from blog_posts
+      where status = 'scheduled'
+        and scheduled_for <= ${nowIso}::timestamptz
+    `) as { id: string; slug: string }[];
+    for (const row of scheduledPosts) {
+      try {
+        await sql`
+          update blog_posts
+          set status = 'published',
+              published = true,
+              published_at = ${nowIso}::timestamptz,
+              scheduled_for = null,
+              updated_at = now()
+          where id = ${row.id}::uuid
+        `;
+        published += 1;
+      } catch (err) {
+        errors.push(`blog publish ${row.slug}: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
+  } catch (err) {
+    errors.push(`blog schedule query: ${err instanceof Error ? err.message : String(err)}`);
+  }
 
   let archived = 0;
   try {

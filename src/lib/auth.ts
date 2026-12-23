@@ -14,24 +14,57 @@ function authSecret(): string {
   return secret;
 }
 
-function vercelPreviewOrigin(): string {
-  // Unique Preview deployment hosts change every deploy; production should keep SITE_URL / BETTER_AUTH_URL.
-  if ((process.env.VERCEL_ENV || "").trim() !== "preview") return "";
+const PRODUCTION_ORIGINS = [
+  "https://www.futurbridge.online",
+  "https://futurbridge.online",
+  "https://opportunityhub-iota.vercel.app",
+] as const;
+
+function vercelDeploymentOrigin(): string {
   const host = (process.env.VERCEL_URL || "").trim();
   if (!host) return "";
   return host.startsWith("http") ? host.replace(/\/$/, "") : `https://${host}`;
+}
+
+function vercelPreviewOrigin(): string {
+  // Unique Preview deployment hosts change every deploy; production should keep SITE_URL / BETTER_AUTH_URL.
+  if ((process.env.VERCEL_ENV || "").trim() !== "preview") return "";
+  return vercelDeploymentOrigin();
+}
+
+function envOrigin(value: string | undefined): string {
+  return (value || "").trim().replace(/\/$/, "");
 }
 
 function authBaseURL(): string {
   // Preview deployment hosts change every deploy; a stale Preview BETTER_AUTH_URL breaks cookies.
   const previewOrigin = vercelPreviewOrigin();
   if (previewOrigin) return previewOrigin;
-  return (
-    (process.env.BETTER_AUTH_URL || "").trim() ||
-    (process.env.SITE_URL || "").trim() ||
-    (process.env.NEXT_PUBLIC_SITE_URL || "").trim() ||
-    "http://localhost:3000"
-  );
+  const fromEnv =
+    envOrigin(process.env.BETTER_AUTH_URL) ||
+    envOrigin(process.env.SITE_URL) ||
+    envOrigin(process.env.NEXT_PUBLIC_SITE_URL);
+  if (fromEnv) return fromEnv;
+  if ((process.env.VERCEL_ENV || "").trim() === "production") {
+    return PRODUCTION_ORIGINS[0];
+  }
+  return "http://localhost:3000";
+}
+
+function trustedOrigins(): string[] {
+  return [
+    authBaseURL(),
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:3001",
+    "http://127.0.0.1:3001",
+    vercelPreviewOrigin(),
+    vercelDeploymentOrigin(),
+    envOrigin(process.env.BETTER_AUTH_URL),
+    envOrigin(process.env.SITE_URL),
+    envOrigin(process.env.NEXT_PUBLIC_SITE_URL),
+    ...PRODUCTION_ORIGINS,
+  ].filter(Boolean);
 }
 
 /** Prefer shared singleton; placeholder Pool only so the module can load at build time. */
@@ -69,14 +102,7 @@ export const auth = betterAuth({
       await sendVerificationEmailMessage({ to: user.email, url });
     },
   },
-  trustedOrigins: [
-    authBaseURL(),
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-    "http://localhost:3001",
-    "http://127.0.0.1:3001",
-    vercelPreviewOrigin(),
-  ].filter(Boolean),
+  trustedOrigins: trustedOrigins(),
   session: {
     expiresIn: 60 * 60 * 24 * 7,
     updateAge: 60 * 60 * 24,

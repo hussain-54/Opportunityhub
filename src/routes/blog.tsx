@@ -1,14 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { Newsletter } from "@/components/site/Newsletter";
-import { listBlogPosts } from "@/lib/content";
+import { listBlogCategories, listBlogPosts } from "@/lib/content";
 import type { BlogPost } from "@/data/opportunities";
 import { formatDate } from "@/lib/format";
 import { BRAND_JOURNAL, BRAND_NAME, pageTitle } from "@/lib/brand";
 import { absoluteUrl } from "@/lib/site-url";
 
 export const Route = createFileRoute("/blog")({
-  loader: async () => ({ posts: await listBlogPosts() }),
+  loader: async () => ({
+    posts: await listBlogPosts(),
+    categories: await listBlogCategories().catch(() => []),
+  }),
   head: () => ({
     meta: [
       { title: pageTitle(BRAND_JOURNAL) },
@@ -29,7 +32,7 @@ export const Route = createFileRoute("/blog")({
 });
 
 function BlogIndex() {
-  const { posts } = Route.useLoaderData() as { posts: BlogPost[] };
+  const { posts, categories } = Route.useLoaderData() as { posts: BlogPost[]; categories: string[] };
   return (
     <SiteLayout>
       <section className="container-prose border-b border-rule pt-14 pb-10">
@@ -45,6 +48,19 @@ function BlogIndex() {
       </section>
 
       <section className="container-prose pb-20 pt-10">
+        {categories.length > 0 && (
+          <div className="mb-8 flex flex-wrap gap-2">
+            {categories.map((category) => (
+              <a
+                key={category}
+                href={`/blog/category/${encodeURIComponent(category.toLowerCase().replace(/\s+/g, "-"))}`}
+                className="border border-rule px-3 py-1 text-xs uppercase tracking-widest text-navy"
+              >
+                {category}
+              </a>
+            ))}
+          </div>
+        )}
         <div className="space-y-10">
           {posts.length === 0 && (
             <p className="text-ink-muted">No guidelines published yet. Check back soon.</p>

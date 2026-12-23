@@ -21,18 +21,18 @@ export const Route = createFileRoute("/blog/$slug")({
     const { post } = loaderData;
     return {
       meta: [
-        { title: pageTitle(post.title) },
-        { name: "description", content: post.excerpt },
-        { property: "og:title", content: post.title },
-        { property: "og:description", content: post.excerpt },
+        { title: pageTitle(post.seoTitle || post.title) },
+        { name: "description", content: post.seoDescription || post.excerpt },
+        { property: "og:title", content: post.seoTitle || post.title },
+        { property: "og:description", content: post.seoDescription || post.excerpt },
         { property: "og:type", content: "article" },
-        { property: "og:url", content: absoluteUrl(`/blog/${params.slug}`) },
-        { property: "og:image", content: post.image },
+        { property: "og:url", content: post.canonicalUrl || absoluteUrl(`/blog/${params.slug}`) },
+        { property: "og:image", content: post.ogImage || post.image },
         { name: "twitter:image", content: post.image },
         { name: "twitter:title", content: post.title },
         { name: "twitter:description", content: post.excerpt },
       ],
-      links: [{ rel: "canonical", href: absoluteUrl(`/blog/${params.slug}`) }],
+      links: [{ rel: "canonical", href: post.canonicalUrl || absoluteUrl(`/blog/${params.slug}`) }],
       scripts: [
         {
           type: "application/ld+json",
@@ -142,13 +142,17 @@ function BlogPostPage() {
           </a>
         </div>
         <div className="my-10 aspect-[16/8] overflow-hidden border border-rule bg-navy-soft">
-          <img src={post.image} alt={post.title} className="h-full w-full object-cover" />
+          <img src={post.image} alt={post.imageAlt || post.title} className="h-full w-full object-cover" />
         </div>
-        <div className="prose-article space-y-6">
-          {post.body.map((p, i) => (
-            <p key={i}>{p}</p>
-          ))}
-        </div>
+        {post.contentHtml ? (
+          <div className="prose-article space-y-6" dangerouslySetInnerHTML={{ __html: post.contentHtml }} />
+        ) : (
+          <div className="prose-article space-y-6">
+            {post.body.map((p, i) => (
+              <p key={i}>{p}</p>
+            ))}
+          </div>
+        )}
       </article>
 
       {related.length > 0 && (

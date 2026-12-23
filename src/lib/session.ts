@@ -21,6 +21,8 @@ export type AppSession = {
   mustChangePassword: boolean;
   /** Better Auth session primary key (for assurance binding). */
   sessionId: string;
+  canPublishBlog: boolean;
+  suspended: boolean;
 };
 
 /**

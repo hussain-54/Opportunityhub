@@ -24,7 +24,15 @@ export function actorFromSession(session: AppSession) {
     role: session.role as UserRole,
     aal: aalFromSession(session),
     previewPasswordOnly: Boolean(session.previewPasswordOnly),
+    canPublishBlog: Boolean(session.canPublishBlog),
+    suspended: Boolean(session.suspended),
   };
+}
+
+function assertNotSuspended(session: AppSession): void {
+  if (session.suspended) {
+    throw new AuthzError(403, "suspended", "Account suspended");
+  }
 }
 
 function adminSessionAllowed(session: AppSession): boolean {
@@ -60,6 +68,7 @@ export async function requireUser(request?: Request): Promise<AppSession> {
 /** Staff role; does not require MFA by itself. */
 export async function requireStaff(request?: Request): Promise<AppSession> {
   const session = await requireSession(request);
+  assertNotSuspended(session);
   if (!isStaffRole(session.role)) {
     throw new AuthzError(403, "forbidden", "Forbidden");
   }
@@ -72,6 +81,7 @@ export async function requireStaff(request?: Request): Promise<AppSession> {
  */
 export async function requireAdminMfa(request?: Request): Promise<AppSession> {
   const session = await requireSession(request);
+  assertNotSuspended(session);
   if (!isAdminRole(session.role)) {
     throw new AuthzError(403, "forbidden", "Forbidden");
   }
@@ -92,6 +102,7 @@ export async function requirePermission(
   request?: Request,
 ): Promise<AppSession> {
   const session = await requireSession(request);
+  assertNotSuspended(session);
   const actor = actorFromSession(session);
   if (!can(actor, action, resource)) {
     if (isStaffRole(session.role) && !adminSessionAllowed(session)) {

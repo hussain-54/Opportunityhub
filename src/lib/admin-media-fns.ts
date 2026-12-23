@@ -1,12 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireAdminMfa } from "@/lib/authorize";
+import { requirePermission } from "@/lib/authorize";
 import { isR2Configured } from "@/lib/r2";
 import { isR2MediaRef, resolveStoredMediaUrl } from "@/lib/media-url";
 
 export const signAdminMediaUrl = createServerFn({ method: "GET" })
   .validator((data: { ref: string }) => data)
   .handler(async ({ data }) => {
-    await requireAdminMfa();
+    await requirePermission("media.upload");
     const ref = String(data.ref ?? "").trim();
     if (!ref) return { url: null as string | null, configured: isR2Configured() };
     if (isR2MediaRef(ref) && !isR2Configured()) {

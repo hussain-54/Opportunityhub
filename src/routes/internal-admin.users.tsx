@@ -6,7 +6,6 @@ import { useAuth } from "@/lib/use-auth";
 import {
   ALL_ROLES,
   canAssignRole,
-  isAdminRole,
   isSuperAdminRole,
   type UserRole,
 } from "@/lib/roles";
@@ -15,6 +14,12 @@ import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
 import { useConfirmDanger } from "@/components/admin/ConfirmDanger";
 import { getSql } from "@/lib/db";
 import { requirePermission } from "@/lib/authorize";
+import {
+  createStaffAccount,
+  resetStaffPassword,
+  setBloggerPublishPermission,
+  setStaffSuspended,
+} from "@/lib/staff-account-fns";
 
 export const Route = createFileRoute("/internal-admin/users")({
   component: AdminUsers,
@@ -26,17 +31,28 @@ type Row = {
   full_name: string | null;
   role: UserRole;
   created_at: string;
+  suspended?: boolean;
+  can_publish_blog?: boolean;
 };
 
 const listProfiles = createServerFn({ method: "GET" }).handler(async () => {
   await requirePermission("users.read");
   const sql = getSql();
-  const rows = await sql`
-    select id, email, full_name, role, created_at
-    from profiles
-    order by created_at desc
-  `;
-  return rows as Row[];
+  try {
+    const rows = await sql`
+      select id, email, full_name, role, created_at, suspended, can_publish_blog
+      from profiles
+      order by created_at desc
+    `;
+    return rows as Row[];
+  } catch {
+    const rows = await sql`
+      select id, email, full_name, role, created_at
+      from profiles
+      order by created_at desc
+    `;
+    return rows as Row[];
+  }
 });
 
 const updateProfileRole = createServerFn({ method: "POST" })
@@ -71,6 +87,10 @@ function AdminUsers() {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [newName, setNewName] = useState("");
+  const [newRole, setNewRole] = useState<UserRole>("blogger");
+  const [oneTimePassword, setOneTimePassword] = useState<string | null>(null);
 
   async function load() {
     setLoading(true);
@@ -140,6 +160,42 @@ function AdminUsers() {
         />
       </div>
 
+      {isSuperAdminRole(actorRole) && (
+        <form
+          className="mb-6 grid gap-3 border border-rule bg-white p-4 md:grid-cols-4"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            try {
+              const result = await createStaffAccount({
+                data: { email: newEmail, name: newName, role: newRole },
+              });
+              setOneTimePassword(result.temporaryPassword);
+              setNewEmail("");
+              setNewName("");
+              toast.success(`Created ${result.email}. Copy the temporary password now.`);
+              load();
+            } catch (err: unknown) {
+              toast.error(err instanceof Error ? err.message : "Could not create account.");
+            }
+          }}
+        >
+          <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Full name" className="border border-rule px-3 py-2 text-sm" />
+          <input value={newEmail} onChange={(e) => setNewEmail(e.target.value)} placeholder="Email" type="email" required className="border border-rule px-3 py-2 text-sm" />
+          <select value={newRole} onChange={(e) => setNewRole(e.target.value as UserRole)} className="border border-rule px-3 py-2 text-sm">
+            <option value="blogger">blogger</option>
+            <option value="author">author</option>
+            <option value="editor">editor</option>
+            <option value="admin">admin</option>
+          </select>
+          <button type="submit" className="bg-navy px-4 py-2 text-xs uppercase text-white">Create staff</button>
+        </form>
+      )}
+      {oneTimePassword && (
+        <p className="mb-4 border border-rule bg-paper p-3 font-mono text-xs">
+          Temporary password (shown once): {oneTimePassword}
+        </p>
+      )}
+
       {loading ? (
         <AdminListSkeleton />
       ) : (
@@ -150,6 +206,7 @@ function AdminUsers() {
                 <th className="p-3">User</th>
                 <th className="p-3">Role</th>
                 <th className="p-3">Joined</th>
+                <th className="p-3">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -174,6 +231,60 @@ function AdminUsers() {
                   </td>
                   <td className="p-3 font-mono text-xs text-ink-muted">
                     {new Date(r.created_at).toLocaleDateString()}
+                    {r.suspended ? " · suspended" : ""}
+                  </td>
+                  <td className="p-3 text-right text-xs">
+                    {isSuperAdminRole(actorRole) && (
+                      <div className="flex flex-wrap justify-end gap-2">
+                        <button
+                          type="button"
+                          className="text-bridge"
+                          onClick={async () => {
+                            try {
+                              const result = await resetStaffPassword({ data: { id: r.id } });
+                              setOneTimePassword(result.temporaryPassword);
+                              toast.success("Password reset. Copy the temporary password now.");
+                            } catch (err: unknown) {
+                              toast.error(err instanceof Error ? err.message : "Reset failed.");
+                            }
+                          }}
+                        >
+                          Reset password
+                        </button>
+                        <button
+                          type="button"
+                          className="text-bridge"
+                          onClick={async () => {
+                            try {
+                              await setStaffSuspended({ data: { id: r.id, suspended: !r.suspended } });
+                              load();
+                            } catch (err: unknown) {
+                              toast.error(err instanceof Error ? err.message : "Update failed.");
+                            }
+                          }}
+                        >
+                          {r.suspended ? "Reactivate" : "Suspend"}
+                        </button>
+                        {(r.role === "blogger" || r.role === "author") && (
+                          <button
+                            type="button"
+                            className="text-bridge"
+                            onClick={async () => {
+                              try {
+                                await setBloggerPublishPermission({
+                                  data: { id: r.id, canPublishBlog: !r.can_publish_blog },
+                                });
+                                load();
+                              } catch (err: unknown) {
+                                toast.error(err instanceof Error ? err.message : "Update failed.");
+                              }
+                            }}
+                          >
+                            {r.can_publish_blog ? "Revoke publish" : "Grant publish"}
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </td>
                 </tr>
               ))}

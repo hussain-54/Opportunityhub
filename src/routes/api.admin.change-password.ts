@@ -5,7 +5,7 @@ import { auth } from "@/lib/auth";
 import { getSql } from "@/lib/db";
 import { writeAuditLog } from "@/lib/ops";
 import { isPasswordPwned, validatePasswordShape } from "@/lib/password";
-import { isAdminRole } from "@/lib/roles";
+import { isStaffRole } from "@/lib/roles";
 import { getSessionFromRequest } from "@/lib/session.server";
 
 const BodySchema = z
@@ -31,7 +31,7 @@ export const Route = createFileRoute("/api/admin/change-password")({
           return Response.json({ error: "Unauthorized" }, { status: 401 });
         }
 
-        if (!isAdminRole(session.role)) {
+        if (!isStaffRole(session.role) || session.suspended) {
           return Response.json({ error: "Forbidden" }, { status: 403 });
         }
 

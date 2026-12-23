@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BlogRouteImport } from './routes/blog'
+import { Route as BloggerRouteImport } from './routes/blogger'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CookiesRouteImport } from './routes/cookies'
 import { Route as DeadlinesRouteImport } from './routes/deadlines'
@@ -36,6 +37,16 @@ import { Route as AccountLoginRouteImport } from './routes/account.login'
 import { Route as AccountResetPasswordRouteImport } from './routes/account.reset-password'
 import { Route as ApiHealthRouteImport } from './routes/api.health'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
+import { Route as BloggerIndexRouteImport } from './routes/blogger.index'
+import { Route as BloggerChangePasswordRouteImport } from './routes/blogger.change-password'
+import { Route as BloggerDraftsRouteImport } from './routes/blogger.drafts'
+import { Route as BloggerLoginRouteImport } from './routes/blogger.login'
+import { Route as BloggerMediaRouteImport } from './routes/blogger.media'
+import { Route as BloggerMfaRouteImport } from './routes/blogger.mfa'
+import { Route as BloggerPostsRouteImport } from './routes/blogger.posts'
+import { Route as BloggerProfileRouteImport } from './routes/blogger.profile'
+import { Route as BloggerPublishedRouteImport } from './routes/blogger.published'
+import { Route as BloggerScheduledRouteImport } from './routes/blogger.scheduled'
 import { Route as CategorySlugRouteImport } from './routes/category.$slug'
 import { Route as CountrySlugRouteImport } from './routes/country.$slug'
 import { Route as GuidelinesSlugRouteImport } from './routes/guidelines.$slug'
@@ -77,12 +88,16 @@ import { Route as ApiAdminMfaRecoveryRouteImport } from './routes/api.admin.mfa-
 import { Route as ApiAdminUploadImageRouteImport } from './routes/api.admin.upload-image'
 import { Route as ApiAuthSplatRouteImport } from './routes/api.auth.$'
 import { Route as ApiAuthPrecheckRouteImport } from './routes/api.auth.precheck'
+import { Route as ApiBloggerUploadImageRouteImport } from './routes/api.blogger.upload-image'
 import { Route as ApiCronPublishRouteImport } from './routes/api.cron.publish'
 import { Route as ApiHealthDeepRouteImport } from './routes/api.health.deep'
 import { Route as ApiNewslettersTestSendRouteImport } from './routes/api.newsletters.test-send'
 import { Route as ApiOgSlugRouteImport } from './routes/api.og.$slug'
 import { Route as ApiSeoCheckLinksRouteImport } from './routes/api.seo.check-links'
 import { Route as ApiTurnstileVerifyRouteImport } from './routes/api.turnstile.verify'
+import { Route as BlogCategorySlugRouteImport } from './routes/blog.category.$slug'
+import { Route as BloggerPostsIdRouteImport } from './routes/blogger.posts.$id'
+import { Route as BloggerPostsNewRouteImport } from './routes/blogger.posts.new'
 import { Route as InternalAdminOpportunitiesPreviewIdRouteImport } from './routes/internal-admin.opportunities_.preview.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -103,6 +118,11 @@ const AuthRoute = AuthRouteImport.update({
 const BlogRoute = BlogRouteImport.update({
   id: '/blog',
   path: '/blog',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BloggerRoute = BloggerRouteImport.update({
+  id: '/blogger',
+  path: '/blogger',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContactRoute = ContactRouteImport.update({
@@ -219,6 +239,56 @@ const BlogSlugRoute = BlogSlugRouteImport.update({
   id: '/$slug',
   path: '/$slug',
   getParentRoute: () => BlogRoute,
+} as any)
+const BloggerIndexRoute = BloggerIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => BloggerRoute,
+} as any)
+const BloggerChangePasswordRoute = BloggerChangePasswordRouteImport.update({
+  id: '/change-password',
+  path: '/change-password',
+  getParentRoute: () => BloggerRoute,
+} as any)
+const BloggerDraftsRoute = BloggerDraftsRouteImport.update({
+  id: '/drafts',
+  path: '/drafts',
+  getParentRoute: () => BloggerRoute,
+} as any)
+const BloggerLoginRoute = BloggerLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => BloggerRoute,
+} as any)
+const BloggerMediaRoute = BloggerMediaRouteImport.update({
+  id: '/media',
+  path: '/media',
+  getParentRoute: () => BloggerRoute,
+} as any)
+const BloggerMfaRoute = BloggerMfaRouteImport.update({
+  id: '/mfa',
+  path: '/mfa',
+  getParentRoute: () => BloggerRoute,
+} as any)
+const BloggerPostsRoute = BloggerPostsRouteImport.update({
+  id: '/posts',
+  path: '/posts',
+  getParentRoute: () => BloggerRoute,
+} as any)
+const BloggerProfileRoute = BloggerProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => BloggerRoute,
+} as any)
+const BloggerPublishedRoute = BloggerPublishedRouteImport.update({
+  id: '/published',
+  path: '/published',
+  getParentRoute: () => BloggerRoute,
+} as any)
+const BloggerScheduledRoute = BloggerScheduledRouteImport.update({
+  id: '/scheduled',
+  path: '/scheduled',
+  getParentRoute: () => BloggerRoute,
 } as any)
 const CategorySlugRoute = CategorySlugRouteImport.update({
   id: '/category/$slug',
@@ -435,6 +505,11 @@ const ApiAuthPrecheckRoute = ApiAuthPrecheckRouteImport.update({
   path: '/api/auth/precheck',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiBloggerUploadImageRoute = ApiBloggerUploadImageRouteImport.update({
+  id: '/api/blogger/upload-image',
+  path: '/api/blogger/upload-image',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiCronPublishRoute = ApiCronPublishRouteImport.update({
   id: '/api/cron/publish',
   path: '/api/cron/publish',
@@ -465,6 +540,21 @@ const ApiTurnstileVerifyRoute = ApiTurnstileVerifyRouteImport.update({
   path: '/api/turnstile/verify',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BlogCategorySlugRoute = BlogCategorySlugRouteImport.update({
+  id: '/category/$slug',
+  path: '/category/$slug',
+  getParentRoute: () => BlogRoute,
+} as any)
+const BloggerPostsIdRoute = BloggerPostsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => BloggerPostsRoute,
+} as any)
+const BloggerPostsNewRoute = BloggerPostsNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => BloggerPostsRoute,
+} as any)
 const InternalAdminOpportunitiesPreviewIdRoute =
   InternalAdminOpportunitiesPreviewIdRouteImport.update({
     id: '/opportunities_/preview/$id',
@@ -477,6 +567,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/blog': typeof BlogRouteWithChildren
+  '/blogger': typeof BloggerRouteWithChildren
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
   '/deadlines': typeof DeadlinesRoute
@@ -500,6 +591,15 @@ export interface FileRoutesByFullPath {
   '/account/reset-password': typeof AccountResetPasswordRoute
   '/api/health': typeof ApiHealthRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
+  '/blogger/change-password': typeof BloggerChangePasswordRoute
+  '/blogger/drafts': typeof BloggerDraftsRoute
+  '/blogger/login': typeof BloggerLoginRoute
+  '/blogger/media': typeof BloggerMediaRoute
+  '/blogger/mfa': typeof BloggerMfaRoute
+  '/blogger/posts': typeof BloggerPostsRouteWithChildren
+  '/blogger/profile': typeof BloggerProfileRoute
+  '/blogger/published': typeof BloggerPublishedRoute
+  '/blogger/scheduled': typeof BloggerScheduledRoute
   '/category/$slug': typeof CategorySlugRoute
   '/country/$slug': typeof CountrySlugRoute
   '/guidelines/$slug': typeof GuidelinesSlugRoute
@@ -535,18 +635,23 @@ export interface FileRoutesByFullPath {
   '/organization/$slug': typeof OrganizationSlugRoute
   '/region/$slug': typeof RegionSlugRoute
   '/reset-password/$token': typeof ResetPasswordTokenRoute
+  '/blogger/': typeof BloggerIndexRoute
   '/internal-admin/': typeof InternalAdminIndexRoute
   '/api/admin/change-password': typeof ApiAdminChangePasswordRoute
   '/api/admin/mfa-recovery': typeof ApiAdminMfaRecoveryRoute
   '/api/admin/upload-image': typeof ApiAdminUploadImageRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/auth/precheck': typeof ApiAuthPrecheckRoute
+  '/api/blogger/upload-image': typeof ApiBloggerUploadImageRoute
   '/api/cron/publish': typeof ApiCronPublishRoute
   '/api/health/deep': typeof ApiHealthDeepRoute
   '/api/newsletters/test-send': typeof ApiNewslettersTestSendRoute
   '/api/og/$slug': typeof ApiOgSlugRoute
   '/api/seo/check-links': typeof ApiSeoCheckLinksRoute
   '/api/turnstile/verify': typeof ApiTurnstileVerifyRoute
+  '/blog/category/$slug': typeof BlogCategorySlugRoute
+  '/blogger/posts/$id': typeof BloggerPostsIdRoute
+  '/blogger/posts/new': typeof BloggerPostsNewRoute
   '/internal-admin/opportunities/preview/$id': typeof InternalAdminOpportunitiesPreviewIdRoute
 }
 export interface FileRoutesByTo {
@@ -576,6 +681,15 @@ export interface FileRoutesByTo {
   '/account/reset-password': typeof AccountResetPasswordRoute
   '/api/health': typeof ApiHealthRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
+  '/blogger/change-password': typeof BloggerChangePasswordRoute
+  '/blogger/drafts': typeof BloggerDraftsRoute
+  '/blogger/login': typeof BloggerLoginRoute
+  '/blogger/media': typeof BloggerMediaRoute
+  '/blogger/mfa': typeof BloggerMfaRoute
+  '/blogger/posts': typeof BloggerPostsRouteWithChildren
+  '/blogger/profile': typeof BloggerProfileRoute
+  '/blogger/published': typeof BloggerPublishedRoute
+  '/blogger/scheduled': typeof BloggerScheduledRoute
   '/category/$slug': typeof CategorySlugRoute
   '/country/$slug': typeof CountrySlugRoute
   '/guidelines/$slug': typeof GuidelinesSlugRoute
@@ -611,18 +725,23 @@ export interface FileRoutesByTo {
   '/organization/$slug': typeof OrganizationSlugRoute
   '/region/$slug': typeof RegionSlugRoute
   '/reset-password/$token': typeof ResetPasswordTokenRoute
+  '/blogger': typeof BloggerIndexRoute
   '/internal-admin': typeof InternalAdminIndexRoute
   '/api/admin/change-password': typeof ApiAdminChangePasswordRoute
   '/api/admin/mfa-recovery': typeof ApiAdminMfaRecoveryRoute
   '/api/admin/upload-image': typeof ApiAdminUploadImageRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/auth/precheck': typeof ApiAuthPrecheckRoute
+  '/api/blogger/upload-image': typeof ApiBloggerUploadImageRoute
   '/api/cron/publish': typeof ApiCronPublishRoute
   '/api/health/deep': typeof ApiHealthDeepRoute
   '/api/newsletters/test-send': typeof ApiNewslettersTestSendRoute
   '/api/og/$slug': typeof ApiOgSlugRoute
   '/api/seo/check-links': typeof ApiSeoCheckLinksRoute
   '/api/turnstile/verify': typeof ApiTurnstileVerifyRoute
+  '/blog/category/$slug': typeof BlogCategorySlugRoute
+  '/blogger/posts/$id': typeof BloggerPostsIdRoute
+  '/blogger/posts/new': typeof BloggerPostsNewRoute
   '/internal-admin/opportunities/preview/$id': typeof InternalAdminOpportunitiesPreviewIdRoute
 }
 export interface FileRoutesById {
@@ -631,6 +750,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/blog': typeof BlogRouteWithChildren
+  '/blogger': typeof BloggerRouteWithChildren
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
   '/deadlines': typeof DeadlinesRoute
@@ -654,6 +774,15 @@ export interface FileRoutesById {
   '/account/reset-password': typeof AccountResetPasswordRoute
   '/api/health': typeof ApiHealthRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
+  '/blogger/change-password': typeof BloggerChangePasswordRoute
+  '/blogger/drafts': typeof BloggerDraftsRoute
+  '/blogger/login': typeof BloggerLoginRoute
+  '/blogger/media': typeof BloggerMediaRoute
+  '/blogger/mfa': typeof BloggerMfaRoute
+  '/blogger/posts': typeof BloggerPostsRouteWithChildren
+  '/blogger/profile': typeof BloggerProfileRoute
+  '/blogger/published': typeof BloggerPublishedRoute
+  '/blogger/scheduled': typeof BloggerScheduledRoute
   '/category/$slug': typeof CategorySlugRoute
   '/country/$slug': typeof CountrySlugRoute
   '/guidelines/$slug': typeof GuidelinesSlugRoute
@@ -689,18 +818,23 @@ export interface FileRoutesById {
   '/organization/$slug': typeof OrganizationSlugRoute
   '/region/$slug': typeof RegionSlugRoute
   '/reset-password/$token': typeof ResetPasswordTokenRoute
+  '/blogger/': typeof BloggerIndexRoute
   '/internal-admin/': typeof InternalAdminIndexRoute
   '/api/admin/change-password': typeof ApiAdminChangePasswordRoute
   '/api/admin/mfa-recovery': typeof ApiAdminMfaRecoveryRoute
   '/api/admin/upload-image': typeof ApiAdminUploadImageRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/auth/precheck': typeof ApiAuthPrecheckRoute
+  '/api/blogger/upload-image': typeof ApiBloggerUploadImageRoute
   '/api/cron/publish': typeof ApiCronPublishRoute
   '/api/health/deep': typeof ApiHealthDeepRoute
   '/api/newsletters/test-send': typeof ApiNewslettersTestSendRoute
   '/api/og/$slug': typeof ApiOgSlugRoute
   '/api/seo/check-links': typeof ApiSeoCheckLinksRoute
   '/api/turnstile/verify': typeof ApiTurnstileVerifyRoute
+  '/blog/category/$slug': typeof BlogCategorySlugRoute
+  '/blogger/posts/$id': typeof BloggerPostsIdRoute
+  '/blogger/posts/new': typeof BloggerPostsNewRoute
   '/internal-admin/opportunities_/preview/$id': typeof InternalAdminOpportunitiesPreviewIdRoute
 }
 export interface FileRouteTypes {
@@ -710,6 +844,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/auth'
     | '/blog'
+    | '/blogger'
     | '/contact'
     | '/cookies'
     | '/deadlines'
@@ -733,6 +868,15 @@ export interface FileRouteTypes {
     | '/account/reset-password'
     | '/api/health'
     | '/blog/$slug'
+    | '/blogger/change-password'
+    | '/blogger/drafts'
+    | '/blogger/login'
+    | '/blogger/media'
+    | '/blogger/mfa'
+    | '/blogger/posts'
+    | '/blogger/profile'
+    | '/blogger/published'
+    | '/blogger/scheduled'
     | '/category/$slug'
     | '/country/$slug'
     | '/guidelines/$slug'
@@ -768,18 +912,23 @@ export interface FileRouteTypes {
     | '/organization/$slug'
     | '/region/$slug'
     | '/reset-password/$token'
+    | '/blogger/'
     | '/internal-admin/'
     | '/api/admin/change-password'
     | '/api/admin/mfa-recovery'
     | '/api/admin/upload-image'
     | '/api/auth/$'
     | '/api/auth/precheck'
+    | '/api/blogger/upload-image'
     | '/api/cron/publish'
     | '/api/health/deep'
     | '/api/newsletters/test-send'
     | '/api/og/$slug'
     | '/api/seo/check-links'
     | '/api/turnstile/verify'
+    | '/blog/category/$slug'
+    | '/blogger/posts/$id'
+    | '/blogger/posts/new'
     | '/internal-admin/opportunities/preview/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -809,6 +958,15 @@ export interface FileRouteTypes {
     | '/account/reset-password'
     | '/api/health'
     | '/blog/$slug'
+    | '/blogger/change-password'
+    | '/blogger/drafts'
+    | '/blogger/login'
+    | '/blogger/media'
+    | '/blogger/mfa'
+    | '/blogger/posts'
+    | '/blogger/profile'
+    | '/blogger/published'
+    | '/blogger/scheduled'
     | '/category/$slug'
     | '/country/$slug'
     | '/guidelines/$slug'
@@ -844,18 +1002,23 @@ export interface FileRouteTypes {
     | '/organization/$slug'
     | '/region/$slug'
     | '/reset-password/$token'
+    | '/blogger'
     | '/internal-admin'
     | '/api/admin/change-password'
     | '/api/admin/mfa-recovery'
     | '/api/admin/upload-image'
     | '/api/auth/$'
     | '/api/auth/precheck'
+    | '/api/blogger/upload-image'
     | '/api/cron/publish'
     | '/api/health/deep'
     | '/api/newsletters/test-send'
     | '/api/og/$slug'
     | '/api/seo/check-links'
     | '/api/turnstile/verify'
+    | '/blog/category/$slug'
+    | '/blogger/posts/$id'
+    | '/blogger/posts/new'
     | '/internal-admin/opportunities/preview/$id'
   id:
     | '__root__'
@@ -863,6 +1026,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/auth'
     | '/blog'
+    | '/blogger'
     | '/contact'
     | '/cookies'
     | '/deadlines'
@@ -886,6 +1050,15 @@ export interface FileRouteTypes {
     | '/account/reset-password'
     | '/api/health'
     | '/blog/$slug'
+    | '/blogger/change-password'
+    | '/blogger/drafts'
+    | '/blogger/login'
+    | '/blogger/media'
+    | '/blogger/mfa'
+    | '/blogger/posts'
+    | '/blogger/profile'
+    | '/blogger/published'
+    | '/blogger/scheduled'
     | '/category/$slug'
     | '/country/$slug'
     | '/guidelines/$slug'
@@ -921,18 +1094,23 @@ export interface FileRouteTypes {
     | '/organization/$slug'
     | '/region/$slug'
     | '/reset-password/$token'
+    | '/blogger/'
     | '/internal-admin/'
     | '/api/admin/change-password'
     | '/api/admin/mfa-recovery'
     | '/api/admin/upload-image'
     | '/api/auth/$'
     | '/api/auth/precheck'
+    | '/api/blogger/upload-image'
     | '/api/cron/publish'
     | '/api/health/deep'
     | '/api/newsletters/test-send'
     | '/api/og/$slug'
     | '/api/seo/check-links'
     | '/api/turnstile/verify'
+    | '/blog/category/$slug'
+    | '/blogger/posts/$id'
+    | '/blogger/posts/new'
     | '/internal-admin/opportunities_/preview/$id'
   fileRoutesById: FileRoutesById
 }
@@ -941,6 +1119,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AuthRoute: typeof AuthRoute
   BlogRoute: typeof BlogRouteWithChildren
+  BloggerRoute: typeof BloggerRouteWithChildren
   ContactRoute: typeof ContactRoute
   CookiesRoute: typeof CookiesRoute
   DeadlinesRoute: typeof DeadlinesRoute
@@ -974,6 +1153,7 @@ export interface RootRouteChildren {
   ApiAdminUploadImageRoute: typeof ApiAdminUploadImageRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiAuthPrecheckRoute: typeof ApiAuthPrecheckRoute
+  ApiBloggerUploadImageRoute: typeof ApiBloggerUploadImageRoute
   ApiCronPublishRoute: typeof ApiCronPublishRoute
   ApiNewslettersTestSendRoute: typeof ApiNewslettersTestSendRoute
   ApiOgSlugRoute: typeof ApiOgSlugRoute
@@ -1009,6 +1189,13 @@ declare module '@tanstack/react-router' {
       path: '/blog'
       fullPath: '/blog'
       preLoaderRoute: typeof BlogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blogger': {
+      id: '/blogger'
+      path: '/blogger'
+      fullPath: '/blogger'
+      preLoaderRoute: typeof BloggerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contact': {
@@ -1171,6 +1358,76 @@ declare module '@tanstack/react-router' {
       fullPath: '/blog/$slug'
       preLoaderRoute: typeof BlogSlugRouteImport
       parentRoute: typeof BlogRoute
+    }
+    '/blogger/': {
+      id: '/blogger/'
+      path: '/'
+      fullPath: '/blogger/'
+      preLoaderRoute: typeof BloggerIndexRouteImport
+      parentRoute: typeof BloggerRoute
+    }
+    '/blogger/change-password': {
+      id: '/blogger/change-password'
+      path: '/change-password'
+      fullPath: '/blogger/change-password'
+      preLoaderRoute: typeof BloggerChangePasswordRouteImport
+      parentRoute: typeof BloggerRoute
+    }
+    '/blogger/drafts': {
+      id: '/blogger/drafts'
+      path: '/drafts'
+      fullPath: '/blogger/drafts'
+      preLoaderRoute: typeof BloggerDraftsRouteImport
+      parentRoute: typeof BloggerRoute
+    }
+    '/blogger/login': {
+      id: '/blogger/login'
+      path: '/login'
+      fullPath: '/blogger/login'
+      preLoaderRoute: typeof BloggerLoginRouteImport
+      parentRoute: typeof BloggerRoute
+    }
+    '/blogger/media': {
+      id: '/blogger/media'
+      path: '/media'
+      fullPath: '/blogger/media'
+      preLoaderRoute: typeof BloggerMediaRouteImport
+      parentRoute: typeof BloggerRoute
+    }
+    '/blogger/mfa': {
+      id: '/blogger/mfa'
+      path: '/mfa'
+      fullPath: '/blogger/mfa'
+      preLoaderRoute: typeof BloggerMfaRouteImport
+      parentRoute: typeof BloggerRoute
+    }
+    '/blogger/posts': {
+      id: '/blogger/posts'
+      path: '/posts'
+      fullPath: '/blogger/posts'
+      preLoaderRoute: typeof BloggerPostsRouteImport
+      parentRoute: typeof BloggerRoute
+    }
+    '/blogger/profile': {
+      id: '/blogger/profile'
+      path: '/profile'
+      fullPath: '/blogger/profile'
+      preLoaderRoute: typeof BloggerProfileRouteImport
+      parentRoute: typeof BloggerRoute
+    }
+    '/blogger/published': {
+      id: '/blogger/published'
+      path: '/published'
+      fullPath: '/blogger/published'
+      preLoaderRoute: typeof BloggerPublishedRouteImport
+      parentRoute: typeof BloggerRoute
+    }
+    '/blogger/scheduled': {
+      id: '/blogger/scheduled'
+      path: '/scheduled'
+      fullPath: '/blogger/scheduled'
+      preLoaderRoute: typeof BloggerScheduledRouteImport
+      parentRoute: typeof BloggerRoute
     }
     '/category/$slug': {
       id: '/category/$slug'
@@ -1459,6 +1716,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthPrecheckRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/blogger/upload-image': {
+      id: '/api/blogger/upload-image'
+      path: '/api/blogger/upload-image'
+      fullPath: '/api/blogger/upload-image'
+      preLoaderRoute: typeof ApiBloggerUploadImageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/cron/publish': {
       id: '/api/cron/publish'
       path: '/api/cron/publish'
@@ -1501,6 +1765,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTurnstileVerifyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/blog/category/$slug': {
+      id: '/blog/category/$slug'
+      path: '/category/$slug'
+      fullPath: '/blog/category/$slug'
+      preLoaderRoute: typeof BlogCategorySlugRouteImport
+      parentRoute: typeof BlogRoute
+    }
+    '/blogger/posts/$id': {
+      id: '/blogger/posts/$id'
+      path: '/$id'
+      fullPath: '/blogger/posts/$id'
+      preLoaderRoute: typeof BloggerPostsIdRouteImport
+      parentRoute: typeof BloggerPostsRoute
+    }
+    '/blogger/posts/new': {
+      id: '/blogger/posts/new'
+      path: '/new'
+      fullPath: '/blogger/posts/new'
+      preLoaderRoute: typeof BloggerPostsNewRouteImport
+      parentRoute: typeof BloggerPostsRoute
+    }
     '/internal-admin/opportunities_/preview/$id': {
       id: '/internal-admin/opportunities_/preview/$id'
       path: '/opportunities/preview/$id'
@@ -1513,13 +1798,58 @@ declare module '@tanstack/react-router' {
 
 interface BlogRouteChildren {
   BlogSlugRoute: typeof BlogSlugRoute
+  BlogCategorySlugRoute: typeof BlogCategorySlugRoute
 }
 
 const BlogRouteChildren: BlogRouteChildren = {
   BlogSlugRoute: BlogSlugRoute,
+  BlogCategorySlugRoute: BlogCategorySlugRoute,
 }
 
 const BlogRouteWithChildren = BlogRoute._addFileChildren(BlogRouteChildren)
+
+interface BloggerPostsRouteChildren {
+  BloggerPostsIdRoute: typeof BloggerPostsIdRoute
+  BloggerPostsNewRoute: typeof BloggerPostsNewRoute
+}
+
+const BloggerPostsRouteChildren: BloggerPostsRouteChildren = {
+  BloggerPostsIdRoute: BloggerPostsIdRoute,
+  BloggerPostsNewRoute: BloggerPostsNewRoute,
+}
+
+const BloggerPostsRouteWithChildren = BloggerPostsRoute._addFileChildren(
+  BloggerPostsRouteChildren,
+)
+
+interface BloggerRouteChildren {
+  BloggerChangePasswordRoute: typeof BloggerChangePasswordRoute
+  BloggerDraftsRoute: typeof BloggerDraftsRoute
+  BloggerLoginRoute: typeof BloggerLoginRoute
+  BloggerMediaRoute: typeof BloggerMediaRoute
+  BloggerMfaRoute: typeof BloggerMfaRoute
+  BloggerPostsRoute: typeof BloggerPostsRouteWithChildren
+  BloggerProfileRoute: typeof BloggerProfileRoute
+  BloggerPublishedRoute: typeof BloggerPublishedRoute
+  BloggerScheduledRoute: typeof BloggerScheduledRoute
+  BloggerIndexRoute: typeof BloggerIndexRoute
+}
+
+const BloggerRouteChildren: BloggerRouteChildren = {
+  BloggerChangePasswordRoute: BloggerChangePasswordRoute,
+  BloggerDraftsRoute: BloggerDraftsRoute,
+  BloggerLoginRoute: BloggerLoginRoute,
+  BloggerMediaRoute: BloggerMediaRoute,
+  BloggerMfaRoute: BloggerMfaRoute,
+  BloggerPostsRoute: BloggerPostsRouteWithChildren,
+  BloggerProfileRoute: BloggerProfileRoute,
+  BloggerPublishedRoute: BloggerPublishedRoute,
+  BloggerScheduledRoute: BloggerScheduledRoute,
+  BloggerIndexRoute: BloggerIndexRoute,
+}
+
+const BloggerRouteWithChildren =
+  BloggerRoute._addFileChildren(BloggerRouteChildren)
 
 interface GuidelinesRouteChildren {
   GuidelinesSlugRoute: typeof GuidelinesSlugRoute
@@ -1621,6 +1951,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AuthRoute: AuthRoute,
   BlogRoute: BlogRouteWithChildren,
+  BloggerRoute: BloggerRouteWithChildren,
   ContactRoute: ContactRoute,
   CookiesRoute: CookiesRoute,
   DeadlinesRoute: DeadlinesRoute,
@@ -1654,6 +1985,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminUploadImageRoute: ApiAdminUploadImageRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiAuthPrecheckRoute: ApiAuthPrecheckRoute,
+  ApiBloggerUploadImageRoute: ApiBloggerUploadImageRoute,
   ApiCronPublishRoute: ApiCronPublishRoute,
   ApiNewslettersTestSendRoute: ApiNewslettersTestSendRoute,
   ApiOgSlugRoute: ApiOgSlugRoute,

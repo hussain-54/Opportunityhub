@@ -14,13 +14,31 @@ export async function getSessionFromRequest(request?: Request): Promise<AppSessi
   if (!session?.user?.id || !session.session?.id) return null;
 
   const sql = getSql();
-  const rows = await sql`
-    select role, must_change_password
-    from profiles
-    where id = ${session.user.id}
-    limit 1
-  `;
-  const profile = rows[0] as { role?: string; must_change_password?: boolean } | undefined;
+  let profile:
+    | {
+        role?: string;
+        must_change_password?: boolean;
+        can_publish_blog?: boolean;
+        suspended?: boolean;
+      }
+    | undefined;
+  try {
+    const rows = await sql`
+      select role, must_change_password, can_publish_blog, suspended
+      from profiles
+      where id = ${session.user.id}
+      limit 1
+    `;
+    profile = rows[0] as typeof profile;
+  } catch {
+    const rows = await sql`
+      select role, must_change_password
+      from profiles
+      where id = ${session.user.id}
+      limit 1
+    `;
+    profile = rows[0] as typeof profile;
+  }
   const role = normalizeRole(profile?.role ?? "user");
 
   const twoFactorEnabled = Boolean(
@@ -41,5 +59,7 @@ export async function getSessionFromRequest(request?: Request): Promise<AppSessi
     previewPasswordOnly,
     mustChangePassword: Boolean(profile?.must_change_password),
     sessionId: session.session.id,
+    canPublishBlog: Boolean(profile?.can_publish_blog),
+    suspended: Boolean(profile?.suspended),
   };
 }

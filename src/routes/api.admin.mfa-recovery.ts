@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v3";
-import { AuthzError, requireAdminMfa } from "@/lib/authorize";
+import { AuthzError, requirePermission } from "@/lib/authorize";
 import { getSql } from "@/lib/db";
 
 const BodySchema = z
@@ -15,7 +15,7 @@ export const Route = createFileRoute("/api/admin/mfa-recovery")({
       POST: async ({ request }) => {
         let session;
         try {
-          session = await requireAdminMfa(request);
+          session = await requirePermission("blog.access", "*", request);
         } catch (err) {
           if (err instanceof AuthzError) {
             return Response.json({ error: err.message, code: err.code }, { status: err.status });

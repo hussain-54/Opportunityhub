@@ -18,6 +18,15 @@ describe("can()", () => {
     expect(can({ role: "super_admin", aal: "aal2" }, "users.assign_role")).toBe(true);
   });
 
+  it("keeps bloggers out of admin and opportunity publishing", () => {
+    expect(can({ role: "blogger", aal: "aal2" }, "admin.access")).toBe(false);
+    expect(can({ role: "blogger", aal: "aal2" }, "content.publish")).toBe(false);
+    expect(can({ role: "blogger", aal: "aal2" }, "users.manage")).toBe(false);
+    expect(can({ role: "blogger", aal: "aal2" }, "blog.edit")).toBe(true);
+    expect(can({ role: "blogger", aal: "aal2" }, "blog.publish")).toBe(false);
+    expect(can({ role: "blogger", aal: "aal2", canPublishBlog: true }, "blog.publish")).toBe(true);
+  });
+
   it("allows Preview Super Admin password access without aal2", () => {
     expect(
       can({ role: "super_admin", aal: "aal1", previewPasswordOnly: true }, "content.publish"),

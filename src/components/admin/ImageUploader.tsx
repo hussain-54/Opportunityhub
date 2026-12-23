@@ -8,9 +8,10 @@ import { ADMIN_IMAGE_TYPES, validateAdminImageFile } from "@/lib/image-upload-li
 interface Props {
   value: string;
   onChange: (url: string) => void;
+  uploadEndpoint?: string;
 }
 
-export function ImageUploader({ value, onChange }: Props) {
+export function ImageUploader({ value, onChange, uploadEndpoint = "/api/admin/upload-image" }: Props) {
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [signError, setSignError] = useState("");
@@ -61,7 +62,7 @@ export function ImageUploader({ value, onChange }: Props) {
       const body = new FormData();
       body.set("file", file);
       body.set("alt", file.name);
-      const res = await fetch("/api/admin/upload-image", {
+      const res = await fetch(uploadEndpoint, {
         method: "POST",
         credentials: "include",
         body,

@@ -26,6 +26,9 @@ const ALLOWED_TAGS = new Set([
   "hr",
   "span",
   "div",
+  "img",
+  "figure",
+  "figcaption",
 ]);
 
 const ALLOWED_ATTRS: Record<string, Set<string>> = {
@@ -34,6 +37,9 @@ const ALLOWED_ATTRS: Record<string, Set<string>> = {
   div: new Set(["class"]),
   code: new Set(["class"]),
   pre: new Set(["class"]),
+  img: new Set(["src", "alt", "title"]),
+  figure: new Set(["class"]),
+  figcaption: new Set(["class"]),
 };
 
 function isSafeUrl(value: string): boolean {
@@ -61,7 +67,7 @@ function sanitizeAttributes(tag: string, rawAttrs: string): string {
     const value = match[3] ?? match[4] ?? match[5] ?? "";
     if (!allowed.has(name)) continue;
     if (name.startsWith("on")) continue;
-    if (name === "href" && !isSafeUrl(value)) continue;
+    if ((name === "href" || name === "src") && !isSafeUrl(value) && !value.startsWith("r2:")) continue;
     if (name === "target") {
       out.push(`target="_blank"`);
       if (!out.some((a) => a.startsWith("rel="))) out.push(`rel="noopener noreferrer"`);
@@ -85,9 +91,9 @@ export function sanitizeHtml(input: string | null | undefined): string {
     const closing = full.startsWith("</");
     if (!ALLOWED_TAGS.has(tag)) return "";
     if (closing) return `</${tag}>`;
-    const selfClosing = /\/>\s*$/.test(full) || tag === "br" || tag === "hr";
+    const selfClosing = /\/>\s*$/.test(full) || tag === "br" || tag === "hr" || tag === "img";
     const safeAttrs = sanitizeAttributes(tag, attrs);
-    if (selfClosing && (tag === "br" || tag === "hr")) return `<${tag}${safeAttrs} />`;
+    if (selfClosing && (tag === "br" || tag === "hr" || tag === "img")) return `<${tag}${safeAttrs} />`;
     return `<${tag}${safeAttrs}>`;
   });
 

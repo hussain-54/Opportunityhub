@@ -11,6 +11,10 @@ export function getSiteUrl(): string {
   const cleaned = String(fromEnv).trim().replace(/\/$/, "");
   if (cleaned) return cleaned;
 
+  if ((process.env.VERCEL_ENV || "").trim() === "production") {
+    return "https://www.futurbridge.online";
+  }
+
   // Keep relative-safe fallback for local / unknown deploy hosts
   if (typeof window !== "undefined" && window.location?.origin) {
     return window.location.origin;

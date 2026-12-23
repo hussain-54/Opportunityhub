@@ -30,6 +30,12 @@ test.describe("FutureBridge smoke", () => {
     await expect(page.getByRole("heading", { name: /Admin sign in/i })).toBeVisible();
   });
 
+  test("/blogger/login is the independent blogger entry", async ({ page }) => {
+    const res = await page.goto("/blogger/login");
+    expect(res?.status()).toBeLessThan(500);
+    await expect(page.getByRole("heading", { name: /Blogger sign in/i })).toBeVisible();
+  });
+
   test("legacy /auth redirects to account login", async ({ page }) => {
     await page.goto("/auth");
     await expect(page).toHaveURL(/\/account\/login/);

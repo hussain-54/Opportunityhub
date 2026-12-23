@@ -6,6 +6,7 @@ import { BRAND_EDITORS } from "@/lib/brand";
 import { daysUntil } from "@/lib/format";
 import { isFullyFunded } from "@/lib/listing-display";
 import { listCountries, listRegions, type Country, type Region } from "@/lib/taxonomy";
+import { sanitizeHtml } from "@/lib/sanitize-html";
 
 async function resolveContentImage(raw: string | null | undefined, slug?: string): Promise<string> {
   if (isR2MediaRef(raw)) {
@@ -117,7 +118,19 @@ function mapCategory(r: any): Category {
   };
 }
 
+async function resolveBlogHtml(html: string | null | undefined): Promise<string> {
+  if (!html) return "";
+  const matches = [...html.matchAll(/src=["'](r2:[^"']+)["']/gi)];
+  let next = sanitizeHtml(html);
+  for (const match of matches) {
+    const signed = await resolveContentImage(match[1]);
+    if (signed) next = next.replaceAll(match[1], signed);
+  }
+  return next;
+}
+
 async function mapBlogPost(r: any): Promise<BlogPost> {
+  const og = r.og_image || r.image;
   return {
     slug: r.slug,
     title: r.title,
@@ -128,6 +141,13 @@ async function mapBlogPost(r: any): Promise<BlogPost> {
     readingMinutes: r.reading_minutes ?? 5,
     image: await resolveContentImage(r.image),
     body: r.body ?? [],
+    contentHtml: await resolveBlogHtml(r.content_html),
+    tags: Array.isArray(r.tags) ? r.tags : [],
+    seoTitle: r.seo_title ?? undefined,
+    seoDescription: r.seo_description ?? undefined,
+    canonicalUrl: r.canonical_url ?? undefined,
+    ogImage: og ? await resolveContentImage(og) : undefined,
+    imageAlt: r.image_alt ?? r.title,
   };
 }
 
@@ -328,18 +348,52 @@ export async function listOpportunitiesForCountry(countrySlug: string): Promise<
 export async function listBlogPosts(opts?: {
   published?: boolean;
   limit?: number;
+  offset?: number;
+  category?: string;
 }): Promise<BlogPost[]> {
   const sql = getSql();
   const publishedOnly = opts?.published !== false;
   const limit = opts?.limit ?? null;
-  const rows = await sql`
-    select *
-    from blog_posts
-    where (${publishedOnly} = false or published = true)
-    order by published_at desc nulls last
-    limit coalesce(${limit}::int, 2147483647)
-  `;
-  return Promise.all((rows as any[]).map(mapBlogPost));
+  const offset = opts?.offset ?? 0;
+  const category = opts?.category ?? null;
+  try {
+    const rows = await sql`
+      select *
+      from blog_posts
+      where (${publishedOnly} = false or (published = true and coalesce(status::text, 'published') = 'published'))
+        and (${category}::text is null or lower(category) = lower(${category}))
+      order by published_at desc nulls last
+      limit coalesce(${limit}::int, 2147483647)
+      offset ${offset}
+    `;
+    return Promise.all((rows as any[]).map(mapBlogPost));
+  } catch {
+    const rows = await sql`
+      select *
+      from blog_posts
+      where (${publishedOnly} = false or published = true)
+      order by published_at desc nulls last
+      limit coalesce(${limit}::int, 2147483647)
+    `;
+    return Promise.all((rows as any[]).map(mapBlogPost));
+  }
+}
+
+export async function listBlogCategories(): Promise<string[]> {
+  const sql = getSql();
+  try {
+    const rows = await sql`
+      select distinct category
+      from blog_posts
+      where published = true
+        and coalesce(status::text, 'published') = 'published'
+        and category is not null
+      order by category
+    `;
+    return (rows as { category: string }[]).map((r) => r.category).filter(Boolean);
+  } catch {
+    return [];
+  }
 }
 
 export async function getBlogPostBySlug(
@@ -348,13 +402,24 @@ export async function getBlogPostBySlug(
 ): Promise<BlogPost | null> {
   const sql = getSql();
   const publishedOnly = opts?.published !== false;
-  const rows = await sql`
-    select *
-    from blog_posts
-    where slug = ${slug}
-      and (${publishedOnly} = false or published = true)
-    limit 1
-  `;
+  let rows: any[];
+  try {
+    rows = await sql`
+      select *
+      from blog_posts
+      where slug = ${slug}
+        and (${publishedOnly} = false or (published = true and coalesce(status::text, 'published') = 'published'))
+      limit 1
+    `;
+  } catch {
+    rows = await sql`
+      select *
+      from blog_posts
+      where slug = ${slug}
+        and (${publishedOnly} = false or published = true)
+      limit 1
+    `;
+  }
   const row = (rows as any[])[0];
   return row ? mapBlogPost(row) : null;
 }

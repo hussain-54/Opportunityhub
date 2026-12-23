@@ -217,12 +217,15 @@ export const trackOpportunityEvent = createServerFn({ method: "POST" })
 
 export const listMediaLibrary = createServerFn({ method: "GET" }).handler(async () => {
   try {
-    const { requireAdminMfa } = await import("@/lib/authorize");
-    await requireAdminMfa();
+    const { requirePermission } = await import("@/lib/authorize");
+    const { isAdminRole } = await import("@/lib/roles");
+    const session = await requirePermission("media.upload");
     const sql = getSql();
+    const admin = isAdminRole(session.role) || session.role === "editor";
     const rows = await sql`
       select id, url, alt_text, created_at
       from media
+      where (${admin} = true or uploaded_by = ${session.userId})
       order by created_at desc
       limit 48
     `;

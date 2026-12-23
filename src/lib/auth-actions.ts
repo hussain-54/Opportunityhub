@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { isAdminRole } from "@/lib/roles";
+import { isAdminRole, isBloggerRole, isStaffRole } from "@/lib/roles";
 
 /** After client sign-in, verify profile role for account vs admin consoles. */
 export const assertAccountLoginAllowed = createServerFn({ method: "POST" }).handler(async () => {
@@ -9,7 +9,7 @@ export const assertAccountLoginAllowed = createServerFn({ method: "POST" }).hand
 
   const session = await getSessionFromRequest();
   if (!session) return { ok: false as const, reason: "unauthenticated" };
-  if (isAdminRole(session.role)) {
+  if (isStaffRole(session.role)) {
     const req = getRequest();
     if (req) await auth.api.signOut({ headers: req.headers });
     return { ok: false as const, reason: "staff_must_use_admin" };
@@ -24,7 +24,7 @@ export const assertAdminLoginAllowed = createServerFn({ method: "POST" }).handle
 
   const session = await getSessionFromRequest();
   if (!session) return { ok: false as const, reason: "unauthenticated" };
-  if (!isAdminRole(session.role)) {
+  if (!isAdminRole(session.role) || session.suspended) {
     const req = getRequest();
     if (req) await auth.api.signOut({ headers: req.headers });
     return { ok: false as const, reason: "not_admin" };
@@ -36,6 +36,27 @@ export const assertAdminLoginAllowed = createServerFn({ method: "POST" }).handle
     twoFactorEnabled: session.twoFactorEnabled,
     mfaVerified: session.mfaVerified,
     previewPasswordOnly: session.previewPasswordOnly,
+  };
+});
+
+export const assertBloggerLoginAllowed = createServerFn({ method: "POST" }).handler(async () => {
+  const { getRequest } = await import("@tanstack/react-start/server");
+  const { auth } = await import("@/lib/auth");
+  const { getSessionFromRequest } = await import("@/lib/session.server");
+
+  const session = await getSessionFromRequest();
+  if (!session) return { ok: false as const, reason: "unauthenticated" };
+  if (!isBloggerRole(session.role) || session.suspended) {
+    const req = getRequest();
+    if (req) await auth.api.signOut({ headers: req.headers });
+    return { ok: false as const, reason: "not_blogger" };
+  }
+  return {
+    ok: true as const,
+    userId: session.userId,
+    mustChangePassword: session.mustChangePassword,
+    twoFactorEnabled: session.twoFactorEnabled,
+    mfaVerified: session.mfaVerified,
   };
 });
 

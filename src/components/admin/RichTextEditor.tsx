@@ -2,7 +2,7 @@ import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Link from "@tiptap/extension-link";
 import { useEffect } from "react";
-import { Bold, Italic, List, ListOrdered, Link2, Undo2, Redo2 } from "lucide-react";
+import { Bold, Italic, List, ListOrdered, Link2, Undo2, Redo2, Heading2, Heading3, ImageIcon } from "lucide-react";
 
 type Props = {
   value: string;
@@ -56,6 +56,20 @@ export function RichTextEditor({ value, onChange }: Props) {
     <div className="overflow-hidden rounded-xl border border-rule bg-white">
       <div className="flex flex-wrap gap-1 border-b border-rule bg-paper p-2">
         <ToolbarBtn
+          label="Heading 2"
+          active={editor.isActive("heading", { level: 2 })}
+          onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
+        >
+          <Heading2 className="h-3.5 w-3.5" />
+        </ToolbarBtn>
+        <ToolbarBtn
+          label="Heading 3"
+          active={editor.isActive("heading", { level: 3 })}
+          onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
+        >
+          <Heading3 className="h-3.5 w-3.5" />
+        </ToolbarBtn>
+        <ToolbarBtn
           label="Bold"
           active={editor.isActive("bold")}
           onClick={() => editor.chain().focus().toggleBold().run()}
@@ -85,6 +99,25 @@ export function RichTextEditor({ value, onChange }: Props) {
         </ToolbarBtn>
         <ToolbarBtn label="Link" active={editor.isActive("link")} onClick={setLink}>
           <Link2 className="h-3.5 w-3.5" />
+        </ToolbarBtn>
+        <ToolbarBtn
+          label="Image"
+          onClick={() => {
+            const src = window.prompt("Image URL or r2: key", "https://");
+            if (!src) return;
+            const alt = window.prompt("Image caption / alt text", "") || "";
+            editor
+              .chain()
+              .focus()
+              .insertContent(
+                `<figure><img src="${src.replace(/"/g, "")}" alt="${alt.replace(/"/g, "")}" />${
+                  alt ? `<figcaption>${alt.replace(/</g, "")}</figcaption>` : ""
+                }</figure>`,
+              )
+              .run();
+          }}
+        >
+          <ImageIcon className="h-3.5 w-3.5" />
         </ToolbarBtn>
         <ToolbarBtn label="Undo" onClick={() => editor.chain().focus().undo().run()}>
           <Undo2 className="h-3.5 w-3.5" />

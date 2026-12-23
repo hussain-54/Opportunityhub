@@ -60,6 +60,8 @@ export function useAuth() {
     previewPasswordOnly,
     adminAccessReady,
     mustChangePassword: Boolean(session?.mustChangePassword),
+    canPublishBlog: Boolean(session?.canPublishBlog),
+    suspended: Boolean(session?.suspended),
     signOut: async () => {
       await authClient.signOut();
       setSession(null);

@@ -13,6 +13,7 @@ describe("roles", () => {
   it("treats staff roles correctly", () => {
     expect(isStaffRole("editor")).toBe(true);
     expect(isStaffRole("author")).toBe(true);
+    expect(isStaffRole("blogger")).toBe(true);
     expect(isStaffRole("user")).toBe(false);
   });
 

@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { isAdminRole } from "@/lib/roles";
+import { isStaffRole } from "@/lib/roles";
 
 function getSetCookieList(headers: Headers | undefined): string[] {
   if (!headers) return [];
@@ -132,7 +132,7 @@ export const assertAdminCanEnrollMfa = createServerFn({ method: "POST" }).handle
   const { AuthzError, requireSession } = await import("@/lib/authorize");
   try {
     const session = await requireSession();
-    if (!isAdminRole(session.role)) {
+    if (!isStaffRole(session.role) || session.suspended) {
       throw new AuthzError(403, "forbidden");
     }
     return { ok: true as const };
