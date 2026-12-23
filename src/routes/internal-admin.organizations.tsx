@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Pencil, Trash2, Plus } from "lucide-react";
 import { getSql } from "@/lib/db";
 import { AdminModal, AdminText, AdminArea, AdminToggle } from "@/components/admin/AdminFields";
-import { slugify } from "@/lib/admin-utils";
+import { slugify } from "@/lib/slug";
 import { writeAuditLog, type Json } from "@/lib/ops";
 import { useAuth } from "@/lib/use-auth";
 import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";

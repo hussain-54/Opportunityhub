@@ -14,7 +14,7 @@ import {
 } from "@/components/admin/AdminFields";
 import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
 import { useConfirmDanger } from "@/components/admin/ConfirmDanger";
-import { parseLines, slugify } from "@/lib/admin-utils";
+import { parseLines, slugify } from "@/lib/slug";
 import { fundingTypeLabel } from "@/lib/funding";
 import { useAdminSaveHotkey } from "@/hooks/use-admin-save-hotkey";
 import { useUnsavedWarning } from "@/hooks/use-unsaved-warning";

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ImageUploader } from "@/components/admin/ImageUploader";
 import { RichTextEditor, htmlToParagraphs } from "@/components/admin/RichTextEditor";
-import { slugify } from "@/lib/admin-utils";
+import { slugify } from "@/lib/slug";
 import type { BlogCmsPayload, BlogCmsRow } from "@/lib/blog-cms-fns";
 import { saveBlogCmsPost } from "@/lib/blog-cms-fns";
 

@@ -7,7 +7,7 @@ import { Pencil, Plus } from "lucide-react";
 import { getSql } from "@/lib/db";
 import { AdminModal, AdminText, AdminSelect } from "@/components/admin/AdminFields";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
-import { slugify } from "@/lib/admin-utils";
+import { slugify } from "@/lib/slug";
 import { writeAuditLog, type Json } from "@/lib/ops";
 import { useAuth } from "@/lib/use-auth";
 

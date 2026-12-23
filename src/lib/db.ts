@@ -6,6 +6,9 @@ import ws from "ws";
 neonConfig.webSocketConstructor = ws;
 
 function requireDatabaseUrl(): string {
+  if (typeof window !== "undefined") {
+    throw new Error("Database access is server-only");
+  }
   const url = (process.env.DATABASE_URL || "").trim();
   if (!url) {
     throw new Error("DATABASE_URL is required (Neon connection string)");

@@ -6,10 +6,23 @@ import { useAuth } from "@/lib/use-auth";
 import { pageTitle } from "@/lib/brand";
 import { fetchAdminBasePath } from "@/lib/admin-base-fn";
 import { publicAdminHref } from "@/lib/admin-href";
-import { writeAuditLog } from "@/lib/ops";
 import { authPrecheck } from "@/lib/auth-precheck";
 import { authClient } from "@/lib/auth-client";
 import { assertAdminLoginAllowed } from "@/lib/auth-actions";
+import { recordAuthAudit } from "@/lib/auth-audit-fns";
+
+async function auditLogin(input: {
+  action: "auth.login_failure" | "auth.login_denied_role" | "auth.login_success";
+  actorId?: string | null;
+  entityId?: string | null;
+  reason?: string | null;
+}) {
+  try {
+    await recordAuthAudit({ data: input });
+  } catch {
+    // Login must not fail or leak server configuration if audit write is unavailable.
+  }
+}
 
 export const Route = createFileRoute("/internal-admin/login")({
   loader: async () => ({ adminBase: await fetchAdminBasePath() }),
@@ -42,10 +55,9 @@ function AdminLoginPage() {
       await authPrecheck(email, "login");
       const { data, error } = await authClient.signIn.email({ email, password });
       if (error) {
-        await writeAuditLog({
+        await auditLogin({
           action: "auth.login_failure",
-          entity: "auth",
-          diff: { reason: "invalid_credentials" },
+          reason: "invalid_credentials",
         });
         throw new Error("Invalid email or password.");
       }
@@ -63,17 +75,15 @@ function AdminLoginPage() {
 
       const gate = await assertAdminLoginAllowed();
       if (!gate.ok) {
-        await writeAuditLog({
+        await auditLogin({
           action: "auth.login_denied_role",
-          entity: "auth",
         });
         throw new Error("Invalid email or password.");
       }
 
-      await writeAuditLog({
+      await auditLogin({
         actorId: gate.userId,
         action: "auth.login_success",
-        entity: "auth",
         entityId: gate.userId,
       });
       await refresh();
@@ -93,7 +103,11 @@ function AdminLoginPage() {
       window.location.assign(publicAdminHref(adminBase));
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Authentication failed.";
-      toast.error(message);
+      toast.error(
+        /DATABASE_URL is required|Database access is server-only/i.test(message)
+          ? "Authentication failed."
+          : message,
+      );
     } finally {
       setBusy(false);
     }

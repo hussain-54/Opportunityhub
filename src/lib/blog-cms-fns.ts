@@ -3,7 +3,7 @@ import { getSql } from "@/lib/db";
 import { requirePermission } from "@/lib/authorize";
 import { isAdminRole, isBloggerRole } from "@/lib/roles";
 import { writeAuditLog } from "@/lib/ops";
-import { slugify } from "@/lib/admin-utils";
+import { slugify } from "@/lib/slug";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 import {
   bloggerCanEditStatus,

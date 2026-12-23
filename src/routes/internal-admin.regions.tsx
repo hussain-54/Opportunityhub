@@ -5,7 +5,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Pencil, Trash2, Plus } from "lucide-react";
 import { getSql } from "@/lib/db";
-import { slugify } from "@/lib/admin-utils";
+import { slugify } from "@/lib/slug";
 import { AdminModal, AdminText } from "@/components/admin/AdminFields";
 import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
 import { useConfirmDanger } from "@/components/admin/ConfirmDanger";
