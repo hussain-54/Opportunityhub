@@ -32,6 +32,12 @@ function adminSessionAllowed(session: AppSession): boolean {
   return Boolean(session.previewPasswordOnly) && session.role === "super_admin";
 }
 
+function assertPasswordChanged(session: AppSession): void {
+  if (session.mustChangePassword) {
+    throw new AuthzError(403, "password_change_required", "Password change required");
+  }
+}
+
 async function loadSession(request?: Request): Promise<AppSession | null> {
   const { getSessionFromRequest } = await import("@/lib/session.server");
   return getSessionFromRequest(request);
@@ -72,6 +78,7 @@ export async function requireAdminMfa(request?: Request): Promise<AppSession> {
   if (!adminSessionAllowed(session)) {
     throw new AuthzError(403, "mfa_required", "MFA required");
   }
+  assertPasswordChanged(session);
   return session;
 }
 
@@ -91,6 +98,9 @@ export async function requirePermission(
       throw new AuthzError(403, "mfa_required", "MFA required");
     }
     throw new AuthzError(403, "forbidden", "Forbidden");
+  }
+  if (isStaffRole(session.role)) {
+    assertPasswordChanged(session);
   }
   return session;
 }

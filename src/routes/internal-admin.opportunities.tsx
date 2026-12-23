@@ -1,8 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { createServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { ExternalLink, Pencil, Trash2, Plus, BadgeCheck } from "lucide-react";
+import { ExternalLink, Pencil, Trash2, Plus, BadgeCheck, Eye } from "lucide-react";
 import { ImageUploader } from "@/components/admin/ImageUploader";
 import { RichTextEditor, htmlToParagraphs } from "@/components/admin/RichTextEditor";
 import {
@@ -17,11 +16,22 @@ import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
 import { useConfirmDanger } from "@/components/admin/ConfirmDanger";
 import { parseLines, slugify } from "@/lib/admin-utils";
 import { fundingTypeLabel } from "@/lib/funding";
-import { writeAuditLog, type Json } from "@/lib/ops";
 import { useAdminSaveHotkey } from "@/hooks/use-admin-save-hotkey";
 import { useUnsavedWarning } from "@/hooks/use-unsaved-warning";
-import { getSql } from "@/lib/db";
-import { requireAdminMfa } from "@/lib/authorize";
+import { publicAdminHref } from "@/lib/admin-href";
+import {
+  deleteOpportunity,
+  loadOpportunitiesPage,
+  loadOpportunityRelations,
+  markOpportunityVerified,
+  saveOpportunity,
+  setOpportunityPublication,
+} from "@/lib/admin-opportunity-fns";
+import {
+  CONTENT_STATUSES,
+  FUNDING_TYPES,
+  type OpportunitySaveIntent,
+} from "@/lib/opportunity-admin";
 import type { ContentStatus, FundingType } from "@/data/opportunities";
 
 export const Route = createFileRoute("/internal-admin/opportunities")({
@@ -40,6 +50,7 @@ interface Row {
   country: string | null;
   host_country_id: string | null;
   deadline: string | null;
+  start_date: string | null;
   deadline_is_rolling: boolean;
   deadline_confidence: DeadlineConfidence | null;
   deadline_note: string | null;
@@ -81,6 +92,15 @@ interface CatRow {
 interface CountryOpt {
   id: string;
   name: string;
+  slug?: string;
+  region_id?: string | null;
+  region_slug?: string | null;
+  region_name?: string | null;
+}
+interface RegionOpt {
+  id: string;
+  slug: string;
+  name: string;
 }
 interface LevelOpt {
   id: string;
@@ -99,267 +119,11 @@ interface FaqDraft {
   answer: string;
 }
 
-type OpportunityPayload = {
-  slug: string;
-  title: string;
-  excerpt: string;
-  image: string;
-  category_slug: string;
-  country: string;
-  host_country_id: string | null;
-  organization_id: string | null;
-  deadline: string | null;
-  deadline_is_rolling: boolean;
-  funding: string;
-  funding_amount: string | null;
-  funding_type: FundingType;
-  funding_details: string | null;
-  organizer: string;
-  eligibility: string[];
-  benefits: string[];
-  documents: string[];
-  process: string[];
-  overview: string[];
-  content_html: string | null;
-  eligibility_summary: string | null;
-  official_url: string;
-  application_url: string | null;
-  featured: boolean;
-  trending: boolean;
-  published: boolean;
-  is_verified: boolean;
-  status: ContentStatus;
-  reading_minutes: number;
-  published_at: string;
-  seo_title: string | null;
-  seo_description: string | null;
-};
-
-const FUNDING_TYPES: FundingType[] = [
-  "fully_funded",
-  "partially_funded",
-  "paid",
-  "free",
-  "self_funded",
-  "unspecified",
-];
-const STATUSES: ContentStatus[] = ["draft", "in_review", "scheduled", "published", "archived"];
-
-async function assertAdmin() {
-  return requireAdminMfa();
-}
-
-async function syncJunctionsSql(
-  opportunityId: string,
-  levelIds: string[],
-  fieldIds: string[],
-  faqs: FaqDraft[],
-) {
-  const sql = getSql();
-  await sql`delete from opportunity_levels where opportunity_id = ${opportunityId}::uuid`;
-  await sql`delete from opportunity_fields where opportunity_id = ${opportunityId}::uuid`;
-  await sql`delete from opportunity_faqs where opportunity_id = ${opportunityId}::uuid`;
-
-  for (const levelId of levelIds) {
-    await sql`
-      insert into opportunity_levels (opportunity_id, level_id)
-      values (${opportunityId}::uuid, ${levelId}::uuid)
-    `;
-  }
-  for (const fieldId of fieldIds) {
-    await sql`
-      insert into opportunity_fields (opportunity_id, field_id)
-      values (${opportunityId}::uuid, ${fieldId}::uuid)
-    `;
-  }
-  const cleanFaqs = faqs.filter((f) => f.question.trim() && f.answer.trim());
-  for (let i = 0; i < cleanFaqs.length; i++) {
-    const f = cleanFaqs[i];
-    await sql`
-      insert into opportunity_faqs (opportunity_id, question, answer, sort_order)
-      values (${opportunityId}::uuid, ${f.question}, ${f.answer}, ${i})
-    `;
-  }
-}
-
-const loadOpportunitiesPage = createServerFn({ method: "GET" }).handler(async () => {
-  await assertAdmin();
-  const sql = getSql();
-  const [opportunities, categories, countries, levels, fields, organizations] = await Promise.all([
-    sql`select * from opportunities order by published_at desc nulls last`,
-    sql`select slug, label from categories order by label`,
-    sql`select id, name from countries order by name`,
-    sql`select id, name from degree_levels order by sort_order`,
-    sql`select id, name from fields_of_study order by name`,
-    sql`select id, name from organizations where is_active = true order by name`,
-  ]);
-  return {
-    opportunities: opportunities as Row[],
-    categories: categories as CatRow[],
-    countries: countries as CountryOpt[],
-    levels: levels as LevelOpt[],
-    fields: fields as FieldOpt[],
-    organizations: organizations as OrgOpt[],
-  };
-});
-
-const loadOpportunityRelations = createServerFn({ method: "GET" })
-  .validator((data: { id: string }) => data)
-  .handler(async ({ data }) => {
-    await assertAdmin();
-    const sql = getSql();
-    const [levelRows, fieldRows, faqRows] = await Promise.all([
-      sql`select level_id from opportunity_levels where opportunity_id = ${data.id}::uuid`,
-      sql`select field_id from opportunity_fields where opportunity_id = ${data.id}::uuid`,
-      sql`
-        select question, answer, sort_order
-        from opportunity_faqs
-        where opportunity_id = ${data.id}::uuid
-        order by sort_order
-      `,
-    ]);
-    return {
-      levelIds: (levelRows as Array<{ level_id: string }>).map((r) => r.level_id),
-      fieldIds: (fieldRows as Array<{ field_id: string }>).map((r) => r.field_id),
-      faqs: (faqRows as Array<{ question: string; answer: string }>).map((f) => ({
-        question: f.question,
-        answer: f.answer,
-      })),
-    };
-  });
-
-const deleteOpportunity = createServerFn({ method: "POST" })
-  .validator((data: { id: string }) => data)
-  .handler(async ({ data }) => {
-    await assertAdmin();
-    const sql = getSql();
-    await sql`delete from opportunities where id = ${data.id}::uuid`;
-    return { ok: true as const };
-  });
-
-const markOpportunityVerified = createServerFn({ method: "POST" })
-  .validator(
-    (data: {
-      id: string;
-      slug: string;
-      official_url: string | null;
-      deadline: string | null;
-      deadline_is_rolling: boolean;
-    }) => data,
-  )
-  .handler(async ({ data }) => {
-    const session = await assertAdmin();
-    const sql = getSql();
-    const now = new Date().toISOString();
-    await sql`
-      update opportunities set
-        is_verified = true,
-        verified_at = ${now}::timestamptz,
-        needs_verification = false,
-        deadline_confidence = 'sourced',
-        official_url_is_placeholder = false,
-        updated_at = now()
-      where id = ${data.id}::uuid
-    `;
-    await writeAuditLog({
-      actorId: session.userId,
-      action: "opportunity.mark_verified",
-      entity: "opportunity",
-      entityId: data.id,
-      diff: {
-        slug: data.slug,
-        official_url: data.official_url,
-        deadline: data.deadline,
-        deadline_is_rolling: data.deadline_is_rolling,
-      } as Json,
-    });
-    return { ok: true as const };
-  });
-
-const saveOpportunity = createServerFn({ method: "POST" })
-  .validator(
-    (data: {
-      id?: string;
-      payload: OpportunityPayload;
-      levelIds: string[];
-      fieldIds: string[];
-      faqs: FaqDraft[];
-    }) => data,
-  )
-  .handler(async ({ data }) => {
-    await assertAdmin();
-    const sql = getSql();
-    const p = data.payload;
-    let opportunityId = data.id;
-
-    if (!opportunityId) {
-      const rows = await sql`
-        insert into opportunities (
-          slug, title, excerpt, image, category_slug, country, host_country_id, organization_id,
-          deadline, deadline_is_rolling, funding, funding_amount, funding_type, funding_details,
-          organizer, eligibility, benefits, documents, process, overview, content_html,
-          eligibility_summary, official_url, application_url, featured, trending, published,
-          is_verified, status, reading_minutes, published_at, seo_title, seo_description
-        ) values (
-          ${p.slug}, ${p.title}, ${p.excerpt}, ${p.image}, ${p.category_slug}, ${p.country},
-          ${p.host_country_id}::uuid, ${p.organization_id}::uuid,
-          ${p.deadline}, ${p.deadline_is_rolling}, ${p.funding}, ${p.funding_amount},
-          ${p.funding_type}::funding_type, ${p.funding_details}, ${p.organizer},
-          ${p.eligibility}, ${p.benefits}, ${p.documents}, ${p.process}, ${p.overview},
-          ${p.content_html}, ${p.eligibility_summary}, ${p.official_url}, ${p.application_url},
-          ${p.featured}, ${p.trending}, ${p.published}, ${p.is_verified},
-          ${p.status}::content_status, ${p.reading_minutes}, ${p.published_at}::timestamptz,
-          ${p.seo_title}, ${p.seo_description}
-        )
-        returning id
-      `;
-      opportunityId = String(rows[0].id);
-    } else {
-      await sql`
-        update opportunities set
-          slug = ${p.slug},
-          title = ${p.title},
-          excerpt = ${p.excerpt},
-          image = ${p.image},
-          category_slug = ${p.category_slug},
-          country = ${p.country},
-          host_country_id = ${p.host_country_id}::uuid,
-          organization_id = ${p.organization_id}::uuid,
-          deadline = ${p.deadline},
-          deadline_is_rolling = ${p.deadline_is_rolling},
-          funding = ${p.funding},
-          funding_amount = ${p.funding_amount},
-          funding_type = ${p.funding_type}::funding_type,
-          funding_details = ${p.funding_details},
-          organizer = ${p.organizer},
-          eligibility = ${p.eligibility},
-          benefits = ${p.benefits},
-          documents = ${p.documents},
-          process = ${p.process},
-          overview = ${p.overview},
-          content_html = ${p.content_html},
-          eligibility_summary = ${p.eligibility_summary},
-          official_url = ${p.official_url},
-          application_url = ${p.application_url},
-          featured = ${p.featured},
-          trending = ${p.trending},
-          published = ${p.published},
-          is_verified = ${p.is_verified},
-          status = ${p.status}::content_status,
-          reading_minutes = ${p.reading_minutes},
-          published_at = ${p.published_at}::timestamptz,
-          seo_title = ${p.seo_title},
-          seo_description = ${p.seo_description},
-          updated_at = now()
-        where id = ${opportunityId}::uuid
-      `;
-    }
-
-    await syncJunctionsSql(opportunityId!, data.levelIds, data.fieldIds, data.faqs);
-    return { id: opportunityId! };
-  });
-
-const empty = (): Partial<Row> & { levelIds?: string[]; fieldIds?: string[]; faqs?: FaqDraft[] } => ({
+const empty = (): Partial<Row> & {
+  levelIds?: string[];
+  fieldIds?: string[];
+  faqs?: FaqDraft[];
+} => ({
   slug: "",
   title: "",
   excerpt: "",
@@ -368,6 +132,7 @@ const empty = (): Partial<Row> & { levelIds?: string[]; fieldIds?: string[]; faq
   country: "",
   host_country_id: null,
   deadline: "",
+  start_date: "",
   deadline_is_rolling: false,
   funding: "",
   funding_amount: "",
@@ -398,12 +163,14 @@ const empty = (): Partial<Row> & { levelIds?: string[]; fieldIds?: string[]; faq
 });
 
 type ListView = "all" | "needs_verification";
+type SortMode = "newest" | "deadline";
 
 function AdminOpportunities() {
   const confirmDanger = useConfirmDanger();
   const [rows, setRows] = useState<Row[]>([]);
   const [cats, setCats] = useState<CatRow[]>([]);
   const [countries, setCountries] = useState<CountryOpt[]>([]);
+  const [regions, setRegions] = useState<RegionOpt[]>([]);
   const [levels, setLevels] = useState<LevelOpt[]>([]);
   const [fields, setFields] = useState<FieldOpt[]>([]);
   const [orgs, setOrgs] = useState<OrgOpt[]>([]);
@@ -411,17 +178,43 @@ function AdminOpportunities() {
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<ListView>("all");
   const [markingId, setMarkingId] = useState<string | null>(null);
+  const [q, setQ] = useState("");
+  const [category, setCategory] = useState("");
+  const [region, setRegion] = useState("");
+  const [country, setCountry] = useState("");
+  const [status, setStatus] = useState("");
+  const [sort, setSort] = useState<SortMode>("newest");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [pageSize] = useState(20);
+  const [needsCount, setNeedsCount] = useState(0);
 
-  async function load() {
+  async function load(nextPage = page) {
     setLoading(true);
     try {
-      const data = await loadOpportunitiesPage();
-      setRows(data.opportunities ?? []);
-      setCats(data.categories ?? []);
-      setCountries(data.countries ?? []);
-      setLevels(data.levels ?? []);
-      setFields(data.fields ?? []);
-      setOrgs(data.organizations ?? []);
+      const data = await loadOpportunitiesPage({
+        data: {
+          q,
+          category,
+          region,
+          country,
+          status,
+          view,
+          sort,
+          page: nextPage,
+          pageSize,
+        },
+      });
+      setRows((data.opportunities ?? []) as Row[]);
+      setCats((data.categories ?? []) as CatRow[]);
+      setCountries((data.countries ?? []) as CountryOpt[]);
+      setRegions((data.regions ?? []) as RegionOpt[]);
+      setLevels((data.levels ?? []) as LevelOpt[]);
+      setFields((data.fields ?? []) as FieldOpt[]);
+      setOrgs((data.organizations ?? []) as OrgOpt[]);
+      setTotal(data.total ?? 0);
+      setNeedsCount(data.needsVerificationCount ?? 0);
+      setPage(data.page ?? nextPage);
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Failed to load opportunities.");
     } finally {
@@ -430,8 +223,9 @@ function AdminOpportunities() {
   }
 
   useEffect(() => {
-    load();
-  }, []);
+    void load(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, category, region, country, status, sort]);
 
   useEffect(() => {
     const onNew = () => setEditing(empty());
@@ -439,32 +233,19 @@ function AdminOpportunities() {
     return () => window.removeEventListener("admin:new-opportunity", onNew);
   }, []);
 
-  const visibleRows = useMemo(() => {
-    if (view !== "needs_verification") return rows;
-    return [...rows]
-      .filter((r) => r.needs_verification)
-      .sort((a, b) => {
-        const da = a.deadline_is_rolling
-          ? Number.POSITIVE_INFINITY
-          : a.deadline
-            ? new Date(a.deadline).getTime()
-            : Number.POSITIVE_INFINITY;
-        const db = b.deadline_is_rolling
-          ? Number.POSITIVE_INFINITY
-          : b.deadline
-            ? new Date(b.deadline).getTime()
-            : Number.POSITIVE_INFINITY;
-        return da - db;
-      });
-  }, [rows, view]);
-
-  const needsCount = useMemo(() => rows.filter((r) => r.needs_verification).length, [rows]);
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const filteredCountries = useMemo(() => {
+    if (!region) return countries;
+    return countries.filter((c) => c.region_slug === region);
+  }, [countries, region]);
 
   async function openEdit(row: Row) {
     try {
       const rel = await loadOpportunityRelations({ data: { id: row.id } });
       setEditing({
         ...row,
+        deadline: row.deadline ?? "",
+        start_date: row.start_date ?? "",
         levelIds: rel.levelIds,
         fieldIds: rel.fieldIds,
         faqs: rel.faqs,
@@ -486,9 +267,19 @@ function AdminOpportunities() {
     try {
       await deleteOpportunity({ data: { id } });
       toast.success("Deleted.");
-      load();
+      void load(page);
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Delete failed.");
+    }
+  }
+
+  async function onPublishToggle(row: Row, intent: "publish" | "unpublish") {
+    try {
+      await setOpportunityPublication({ data: { id: row.id, intent } });
+      toast.success(intent === "publish" ? "Published." : "Unpublished.");
+      void load(page);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Could not update publication.");
     }
   }
 
@@ -522,7 +313,7 @@ function AdminOpportunities() {
         },
       });
       toast.success("Marked verified.");
-      load();
+      void load(page);
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Update failed.");
     } finally {
@@ -549,7 +340,9 @@ function AdminOpportunities() {
               type="button"
               onClick={() => setView("needs_verification")}
               className={`rounded-lg px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest ${
-                view === "needs_verification" ? "bg-navy text-white" : "text-ink-muted hover:text-navy"
+                view === "needs_verification"
+                  ? "bg-navy text-white"
+                  : "text-ink-muted hover:text-navy"
               }`}
             >
               Needs verification ({needsCount})
@@ -565,6 +358,88 @@ function AdminOpportunities() {
         </div>
       </div>
 
+      <form
+        className="mb-4 grid gap-3 md:grid-cols-3 lg:grid-cols-6"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void load(1);
+        }}
+      >
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search title or slug"
+          className="rounded-xl border border-rule px-3 py-2 text-sm outline-none focus:border-navy"
+        />
+        <select
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          className="rounded-xl border border-rule px-3 py-2 text-sm outline-none focus:border-navy"
+        >
+          <option value="">All categories</option>
+          {cats.map((c) => (
+            <option key={c.slug} value={c.slug}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+        <select
+          value={region}
+          onChange={(e) => {
+            setRegion(e.target.value);
+            setCountry("");
+          }}
+          className="rounded-xl border border-rule px-3 py-2 text-sm outline-none focus:border-navy"
+        >
+          <option value="">All regions</option>
+          {regions.map((r) => (
+            <option key={r.id} value={r.slug}>
+              {r.name}
+            </option>
+          ))}
+        </select>
+        <select
+          value={country}
+          onChange={(e) => setCountry(e.target.value)}
+          className="rounded-xl border border-rule px-3 py-2 text-sm outline-none focus:border-navy"
+        >
+          <option value="">All countries</option>
+          {filteredCountries.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        <select
+          value={status}
+          onChange={(e) => setStatus(e.target.value)}
+          className="rounded-xl border border-rule px-3 py-2 text-sm outline-none focus:border-navy"
+        >
+          <option value="">All statuses</option>
+          {CONTENT_STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+        <div className="flex gap-2">
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value as SortMode)}
+            className="flex-1 rounded-xl border border-rule px-3 py-2 text-sm outline-none focus:border-navy"
+          >
+            <option value="newest">Newest</option>
+            <option value="deadline">Deadline</option>
+          </select>
+          <button
+            type="submit"
+            className="rounded-xl border border-rule px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-navy hover:border-navy"
+          >
+            Search
+          </button>
+        </div>
+      </form>
+
       {loading ? (
         <AdminListSkeleton />
       ) : (
@@ -573,27 +448,33 @@ function AdminOpportunities() {
             <thead className="bg-paper">
               <tr className="text-left font-mono text-[10px] font-bold uppercase tracking-widest text-ink-muted">
                 <th className="p-3">Title</th>
+                <th className="p-3">Status</th>
+                <th className="p-3">Category</th>
+                <th className="p-3">Country</th>
                 <th className="p-3">Deadline</th>
-                <th className="p-3">Confidence</th>
                 <th className="p-3">Flags</th>
-                <th className="p-3">Links</th>
                 <th className="p-3" />
               </tr>
             </thead>
             <tbody>
-              {visibleRows.map((r) => (
+              {rows.map((r) => (
                 <tr key={r.id} className="border-t border-rule">
                   <td className="p-3">
                     <div className="font-display font-bold text-navy">{r.title}</div>
                     <div className="mt-0.5 font-mono text-[10px] uppercase text-ink-muted">
-                      {r.category_slug}
+                      {r.slug}
                     </div>
                   </td>
-                  <td className="p-3 text-ink-muted">
-                    {r.deadline_is_rolling ? "Rolling" : (r.deadline ?? "—")}
+                  <td className="p-3 font-mono text-[10px] uppercase text-ink-muted">
+                    {r.status}
+                    {r.published ? " · public" : " · hidden"}
                   </td>
                   <td className="p-3 font-mono text-[10px] uppercase text-ink-muted">
-                    {r.deadline_confidence ?? "unknown"}
+                    {r.category_slug}
+                  </td>
+                  <td className="p-3 text-ink-muted">{r.country || "—"}</td>
+                  <td className="p-3 text-ink-muted">
+                    {r.deadline_is_rolling ? "Rolling" : (r.deadline ?? "—")}
                   </td>
                   <td className="p-3 font-mono text-[10px] uppercase">
                     {r.needs_verification && <span className="text-amber-700">Needs check</span>}
@@ -602,30 +483,6 @@ function AdminOpportunities() {
                     )}
                     {r.is_verified && <span className="ml-2 text-success">Verified</span>}
                     {r.is_test_data && <span className="ml-2 text-ink-muted">Test</span>}
-                  </td>
-                  <td className="p-3">
-                    <div className="flex flex-wrap gap-2">
-                      {r.official_url ? (
-                        <a
-                          href={r.official_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-widest text-bridge hover:underline"
-                        >
-                          Official <ExternalLink className="h-3 w-3" />
-                        </a>
-                      ) : null}
-                      {r.source_url ? (
-                        <a
-                          href={r.source_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-muted hover:underline"
-                        >
-                          Source <ExternalLink className="h-3 w-3" />
-                        </a>
-                      ) : null}
-                    </div>
                   </td>
                   <td className="whitespace-nowrap p-3 text-right">
                     {r.needs_verification && (
@@ -639,18 +496,63 @@ function AdminOpportunities() {
                         {markingId === r.id ? "…" : "Mark verified"}
                       </button>
                     )}
-                    <button type="button" onClick={() => openEdit(r)} className="p-2 text-navy hover:text-bridge">
+                    <a
+                      href={publicAdminHref("opportunities", "preview", r.id)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex p-2 text-navy hover:text-bridge"
+                      title="Preview"
+                    >
+                      <Eye className="h-4 w-4" />
+                    </a>
+                    {r.published && r.status === "published" ? (
+                      <button
+                        type="button"
+                        onClick={() => onPublishToggle(r, "unpublish")}
+                        className="mr-1 rounded-lg border border-rule px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-navy hover:border-navy"
+                      >
+                        Unpublish
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onPublishToggle(r, "publish")}
+                        className="mr-1 rounded-lg border border-rule px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-navy hover:border-navy"
+                      >
+                        Publish
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => openEdit(r)}
+                      className="p-2 text-navy hover:text-bridge"
+                    >
                       <Pencil className="h-4 w-4" />
                     </button>
-                    <button type="button" onClick={() => onDelete(r.id)} className="p-2 text-danger hover:opacity-70">
+                    <button
+                      type="button"
+                      onClick={() => onDelete(r.id)}
+                      className="p-2 text-danger hover:opacity-70"
+                    >
                       <Trash2 className="h-4 w-4" />
                     </button>
+                    {r.official_url ? (
+                      <a
+                        href={r.official_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex p-2 text-bridge"
+                        title="Official URL"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                      </a>
+                    ) : null}
                   </td>
                 </tr>
               ))}
-              {visibleRows.length === 0 && (
+              {rows.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="p-8 text-center text-ink-muted">
+                  <td colSpan={7} className="p-8 text-center text-ink-muted">
                     {view === "needs_verification"
                       ? "Nothing needs verification."
                       : "No opportunities yet."}
@@ -661,6 +563,30 @@ function AdminOpportunities() {
           </table>
         </div>
       )}
+
+      <div className="mt-4 flex items-center justify-between text-sm text-ink-muted">
+        <span>
+          {total} listing{total === 1 ? "" : "s"} · page {page} of {pageCount}
+        </span>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            disabled={page <= 1 || loading}
+            onClick={() => void load(page - 1)}
+            className="rounded-lg border border-rule px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest disabled:opacity-40"
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            disabled={page >= pageCount || loading}
+            onClick={() => void load(page + 1)}
+            className="rounded-lg border border-rule px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest disabled:opacity-40"
+          >
+            Next
+          </button>
+        </div>
+      </div>
 
       {editing && (
         <OpportunityEditor
@@ -673,10 +599,11 @@ function AdminOpportunities() {
           onClose={() => setEditing(null)}
           onSaved={() => {
             setEditing(null);
-            load();
+            void load(page);
           }}
           onSoftSaved={(next) => {
             setEditing(next);
+            void load(page);
           }}
         />
       )}
@@ -714,6 +641,8 @@ function OpportunityEditor({
   vRef.current = v;
   const isNew = !v.id;
   useUnsavedWarning(dirty);
+  const hostCountry = countries.find((c) => c.id === v.host_country_id);
+  const isPublished = Boolean(v.published) && v.status === "published";
 
   function patch(p: Partial<typeof v>) {
     setDirty(true);
@@ -725,7 +654,11 @@ function OpportunityEditor({
     return cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
   }
 
-  async function persist(opts?: { quiet?: boolean; close?: boolean }) {
+  async function persist(opts?: {
+    quiet?: boolean;
+    close?: boolean;
+    intent?: OpportunitySaveIntent;
+  }) {
     const current = vRef.current;
     if (!current.title || !current.category_slug) {
       if (!opts?.quiet) toast.error("Title and category are required.");
@@ -736,22 +669,23 @@ function OpportunityEditor({
     const slug = current.slug || slugify(current.title!);
     const contentHtml = current.content_html || "";
     const overviewFromHtml = htmlToParagraphs(contentHtml);
-    const status = (current.status ?? "draft") as ContentStatus;
-    const published = status === "published" || !!current.published;
-    const hostCountry = countries.find((c) => c.id === current.host_country_id);
+    const host = countries.find((c) => c.id === current.host_country_id);
     const org = organizations.find((o) => o.id === current.organization_id);
+    const intent: OpportunitySaveIntent =
+      opts?.intent ?? (current.published && current.status === "published" ? "save" : "draft");
 
-    const payload: OpportunityPayload = {
+    const payload = {
       slug,
       title: current.title!,
       excerpt: current.excerpt || "",
       image: current.image || "",
       category_slug: current.category_slug!,
-      country: hostCountry?.name || current.country || "",
+      country: host?.name || current.country || "",
       host_country_id: current.host_country_id || null,
       organization_id: current.organization_id || null,
       deadline: current.deadline_is_rolling ? null : current.deadline || null,
       deadline_is_rolling: !!current.deadline_is_rolling,
+      start_date: current.start_date || null,
       funding: current.funding || fundingTypeLabel(current.funding_type),
       funding_amount: current.funding_amount || null,
       funding_type: (current.funding_type || "unspecified") as FundingType,
@@ -768,11 +702,8 @@ function OpportunityEditor({
       application_url: current.application_url || null,
       featured: !!current.featured,
       trending: !!current.trending,
-      published,
       is_verified: !!current.is_verified,
-      status: published ? ("published" as ContentStatus) : status,
       reading_minutes: Number(current.reading_minutes) || 5,
-      published_at: current.published_at ?? new Date().toISOString(),
       seo_title: current.seo_title || null,
       seo_description: current.seo_description || null,
     };
@@ -781,28 +712,38 @@ function OpportunityEditor({
       const result = await saveOpportunity({
         data: {
           id: current.id,
+          intent,
           payload,
           levelIds: current.levelIds ?? [],
           fieldIds: current.fieldIds ?? [],
           faqs: current.faqs ?? [],
         },
       });
-      const opportunityId = result.id;
-      if (!current.id) {
-        if (!opts?.quiet) toast.success("Opportunity created.");
-      } else if (!opts?.quiet) {
-        toast.success("Saved.");
+      if (!opts?.quiet) {
+        toast.success(
+          intent === "publish" ? "Published." : intent === "draft" ? "Draft saved." : "Saved.",
+        );
       }
 
-      const next = { ...current, ...payload, id: opportunityId };
+      const next = {
+        ...current,
+        ...payload,
+        id: result.id,
+        published: result.published,
+        status: result.status,
+        published_at: result.publishedAt,
+        deadline: payload.deadline ?? "",
+        start_date: payload.start_date ?? "",
+      };
       setV(next);
       setDirty(false);
       setAutosaveLabel(`Saved ${new Date().toLocaleTimeString()}`);
       if (opts?.close) onSaved();
       else onSoftSaved(next);
       return true;
-    } catch (err: any) {
-      if (!opts?.quiet) toast.error(err?.message ?? "Save failed.");
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Save failed.";
+      if (!opts?.quiet) toast.error(message);
       else setAutosaveLabel("Autosave failed");
       return false;
     } finally {
@@ -812,24 +753,26 @@ function OpportunityEditor({
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    await persist({ close: true });
+    await persist({ close: true, intent: isPublished ? "save" : "draft" });
   }
 
   const persistRef = useRef(persist);
   persistRef.current = persist;
   const onHotSave = useCallback(() => {
-    void persistRef.current({ close: false });
+    const current = vRef.current;
+    const intent: OpportunitySaveIntent =
+      current.published && current.status === "published" ? "save" : "draft";
+    void persistRef.current({ close: false, intent });
   }, []);
   useAdminSaveHotkey(onHotSave);
 
   useEffect(() => {
-    const status = (v.status ?? "draft") as ContentStatus;
-    const draftLike = status === "draft" || status === "in_review" || (!v.published && status !== "published");
+    const draftLike = !v.published || v.status !== "published";
     if (!draftLike) return;
     const timer = window.setInterval(() => {
       if (!dirty || busy) return;
       if (!vRef.current.title || !vRef.current.category_slug) return;
-      void persist({ quiet: true });
+      void persist({ quiet: true, intent: "draft" });
     }, 30_000);
     return () => window.clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -847,6 +790,27 @@ function OpportunityEditor({
     onClose();
   }
 
+  async function unpublishCurrent() {
+    if (!v.id) return;
+    setBusy(true);
+    try {
+      const result = await setOpportunityPublication({ data: { id: v.id, intent: "unpublish" } });
+      const next = {
+        ...v,
+        published: result.published,
+        status: result.status,
+        published_at: result.publishedAt,
+      };
+      setV(next);
+      toast.success("Unpublished.");
+      onSoftSaved(next);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Could not unpublish.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <AdminModal title={isNew ? "New opportunity" : "Edit opportunity"} onClose={requestClose} wide>
       <form onSubmit={onSubmit} className="space-y-5">
@@ -854,9 +818,10 @@ function OpportunityEditor({
           <span>
             {dirty ? "Unsaved changes" : "All changes saved"}
             {autosaveLabel ? ` · ${autosaveLabel}` : ""}
+            {` · ${v.status ?? "draft"}`}
           </span>
           <span className="font-mono uppercase tracking-widest">
-            Ctrl+S save · drafts autosave every 30s
+            Ctrl+S save draft · drafts autosave every 30s
           </span>
         </div>
         <AdminText
@@ -865,8 +830,18 @@ function OpportunityEditor({
           onChange={(t) => patch({ title: t, slug: v.slug || slugify(t) })}
           required
         />
-        <AdminText label="Slug (URL)" value={v.slug ?? ""} onChange={(t) => patch({ slug: slugify(t) })} required />
-        <AdminArea label="Excerpt" value={v.excerpt ?? ""} onChange={(t) => patch({ excerpt: t })} rows={2} />
+        <AdminText
+          label="Slug (URL)"
+          value={v.slug ?? ""}
+          onChange={(t) => patch({ slug: slugify(t) })}
+          required
+        />
+        <AdminArea
+          label="Excerpt"
+          value={v.excerpt ?? ""}
+          onChange={(t) => patch({ excerpt: t })}
+          rows={2}
+        />
 
         <div>
           <AdminLabel>Cover image</AdminLabel>
@@ -890,7 +865,10 @@ function OpportunityEditor({
           <AdminSelect
             label="Host country"
             value={v.host_country_id ?? ""}
-            onChange={(t) => patch({ host_country_id: t || null })}
+            onChange={(t) => {
+              const selected = countries.find((c) => c.id === t);
+              patch({ host_country_id: t || null, country: selected?.name || v.country || "" });
+            }}
           >
             <option value="">Select…</option>
             {countries.map((c) => (
@@ -900,6 +878,9 @@ function OpportunityEditor({
             ))}
           </AdminSelect>
         </div>
+        <p className="text-xs text-ink-muted">
+          Region: {hostCountry?.region_name || "Derived from the selected host country"}
+        </p>
 
         <div className="grid gap-5 md:grid-cols-2">
           <AdminSelect
@@ -923,9 +904,19 @@ function OpportunityEditor({
             onChange={(t) => patch({ organizer: t })}
           />
         </div>
-        <AdminText label="Country label (fallback)" value={v.country ?? ""} onChange={(t) => patch({ country: t })} />
+        <AdminText
+          label="Country label (fallback)"
+          value={v.country ?? ""}
+          onChange={(t) => patch({ country: t })}
+        />
 
         <div className="grid gap-5 md:grid-cols-3">
+          <AdminText
+            label="Opening date"
+            type="date"
+            value={v.start_date ?? ""}
+            onChange={(t) => patch({ start_date: t })}
+          />
           <AdminText
             label="Deadline"
             type="date"
@@ -937,18 +928,18 @@ function OpportunityEditor({
             checked={!!v.deadline_is_rolling}
             onChange={(b) => patch({ deadline_is_rolling: b })}
           />
-          <AdminSelect
-            label="Funding type"
-            value={v.funding_type ?? "unspecified"}
-            onChange={(t) => patch({ funding_type: t as FundingType })}
-          >
-            {FUNDING_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {fundingTypeLabel(t)}
-              </option>
-            ))}
-          </AdminSelect>
         </div>
+        <AdminSelect
+          label="Funding type"
+          value={v.funding_type ?? "unspecified"}
+          onChange={(t) => patch({ funding_type: t as FundingType })}
+        >
+          {FUNDING_TYPES.map((t) => (
+            <option key={t} value={t}>
+              {fundingTypeLabel(t)}
+            </option>
+          ))}
+        </AdminSelect>
 
         <div className="grid gap-5 md:grid-cols-2">
           <AdminText
@@ -994,10 +985,17 @@ function OpportunityEditor({
 
         <div>
           <AdminLabel>Overview (rich text)</AdminLabel>
-          <RichTextEditor value={v.content_html ?? ""} onChange={(html) => patch({ content_html: html })} />
+          <RichTextEditor
+            value={v.content_html ?? ""}
+            onChange={(html) => patch({ content_html: html })}
+          />
         </div>
 
-        <LinesField label="Benefits (one per line)" value={v.benefits ?? []} onChange={(arr) => patch({ benefits: arr })} />
+        <LinesField
+          label="Benefits (one per line)"
+          value={v.benefits ?? []}
+          onChange={(arr) => patch({ benefits: arr })}
+        />
         <LinesField
           label="Eligibility (one per line)"
           value={v.eligibility ?? []}
@@ -1019,7 +1017,10 @@ function OpportunityEditor({
             <AdminLabel>Degree levels</AdminLabel>
             <div className="flex flex-wrap gap-2">
               {levels.map((l) => (
-                <label key={l.id} className="inline-flex items-center gap-2 rounded-xl border border-rule px-3 py-1.5 text-sm">
+                <label
+                  key={l.id}
+                  className="inline-flex items-center gap-2 rounded-xl border border-rule px-3 py-1.5 text-sm"
+                >
                   <input
                     type="checkbox"
                     checked={(v.levelIds ?? []).includes(l.id)}
@@ -1037,7 +1038,10 @@ function OpportunityEditor({
             <AdminLabel>Fields of study</AdminLabel>
             <div className="flex flex-wrap gap-2">
               {fields.map((f) => (
-                <label key={f.id} className="inline-flex items-center gap-2 rounded-xl border border-rule px-3 py-1.5 text-sm">
+                <label
+                  key={f.id}
+                  className="inline-flex items-center gap-2 rounded-xl border border-rule px-3 py-1.5 text-sm"
+                >
                   <input
                     type="checkbox"
                     checked={(v.fieldIds ?? []).includes(f.id)}
@@ -1090,7 +1094,11 @@ function OpportunityEditor({
         </div>
 
         <div className="grid gap-5 md:grid-cols-2">
-          <AdminText label="SEO title" value={v.seo_title ?? ""} onChange={(t) => patch({ seo_title: t })} />
+          <AdminText
+            label="SEO title"
+            value={v.seo_title ?? ""}
+            onChange={(t) => patch({ seo_title: t })}
+          />
           <AdminText
             label="Reading minutes"
             type="number"
@@ -1105,36 +1113,78 @@ function OpportunityEditor({
           rows={2}
         />
 
-        <AdminSelect
-          label="Workflow status"
-          value={v.status ?? "draft"}
-          onChange={(t) => patch({ status: t as ContentStatus, published: t === "published" })}
-        >
-          {STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </AdminSelect>
-
-        <div className="grid gap-5 md:grid-cols-4">
-          <AdminToggle label="Published" checked={!!v.published || v.status === "published"} onChange={(b) => patch({ published: b, status: b ? "published" : "draft" })} />
-          <AdminToggle label="Verified" checked={!!v.is_verified} onChange={(b) => patch({ is_verified: b })} />
-          <AdminToggle label="Featured" checked={!!v.featured} onChange={(b) => patch({ featured: b })} />
-          <AdminToggle label="Trending" checked={!!v.trending} onChange={(b) => patch({ trending: b })} />
+        <div className="grid gap-5 md:grid-cols-3">
+          <AdminToggle
+            label="Verified"
+            checked={!!v.is_verified}
+            onChange={(b) => patch({ is_verified: b })}
+          />
+          <AdminToggle
+            label="Featured"
+            checked={!!v.featured}
+            onChange={(b) => patch({ featured: b })}
+          />
+          <AdminToggle
+            label="Trending"
+            checked={!!v.trending}
+            onChange={(b) => patch({ trending: b })}
+          />
         </div>
 
-        <div className="flex items-center justify-end gap-3 border-t border-rule pt-4">
-          <button type="button" onClick={onClose} className="px-4 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-muted hover:text-navy">
+        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-rule pt-4">
+          <button
+            type="button"
+            onClick={requestClose}
+            className="px-4 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-muted hover:text-navy"
+          >
             Cancel
           </button>
+          {v.id ? (
+            <a
+              href={publicAdminHref("opportunities", "preview", v.id)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-4 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-navy hover:text-bridge"
+            >
+              Preview
+            </a>
+          ) : null}
           <button
-            type="submit"
+            type="button"
             disabled={busy}
-            className="rounded-xl bg-navy px-5 py-3 font-mono text-[10px] font-bold uppercase tracking-widest text-white hover:bg-bridge disabled:opacity-60"
+            onClick={() => void persist({ close: false, intent: "draft" })}
+            className="rounded-xl border border-rule px-5 py-3 font-mono text-[10px] font-bold uppercase tracking-widest text-navy hover:border-navy disabled:opacity-60"
           >
-            {busy ? "Saving…" : "Save"}
+            Save draft
           </button>
+          {isPublished ? (
+            <>
+              <button
+                type="submit"
+                disabled={busy}
+                className="rounded-xl bg-navy px-5 py-3 font-mono text-[10px] font-bold uppercase tracking-widest text-white hover:bg-bridge disabled:opacity-60"
+              >
+                {busy ? "Saving…" : "Save"}
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void unpublishCurrent()}
+                className="rounded-xl border border-rule px-5 py-3 font-mono text-[10px] font-bold uppercase tracking-widest text-navy hover:border-navy disabled:opacity-60"
+              >
+                Unpublish
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void persist({ close: true, intent: "publish" })}
+              className="rounded-xl bg-navy px-5 py-3 font-mono text-[10px] font-bold uppercase tracking-widest text-white hover:bg-bridge disabled:opacity-60"
+            >
+              {busy ? "Saving…" : "Publish"}
+            </button>
+          )}
         </div>
       </form>
     </AdminModal>

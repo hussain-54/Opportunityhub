@@ -83,6 +83,7 @@ import { Route as ApiNewslettersTestSendRouteImport } from './routes/api.newslet
 import { Route as ApiOgSlugRouteImport } from './routes/api.og.$slug'
 import { Route as ApiSeoCheckLinksRouteImport } from './routes/api.seo.check-links'
 import { Route as ApiTurnstileVerifyRouteImport } from './routes/api.turnstile.verify'
+import { Route as InternalAdminOpportunitiesPreviewIdRouteImport } from './routes/internal-admin.opportunities_.preview.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -464,6 +465,12 @@ const ApiTurnstileVerifyRoute = ApiTurnstileVerifyRouteImport.update({
   path: '/api/turnstile/verify',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InternalAdminOpportunitiesPreviewIdRoute =
+  InternalAdminOpportunitiesPreviewIdRouteImport.update({
+    id: '/opportunities_/preview/$id',
+    path: '/opportunities/preview/$id',
+    getParentRoute: () => InternalAdminRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -540,6 +547,7 @@ export interface FileRoutesByFullPath {
   '/api/og/$slug': typeof ApiOgSlugRoute
   '/api/seo/check-links': typeof ApiSeoCheckLinksRoute
   '/api/turnstile/verify': typeof ApiTurnstileVerifyRoute
+  '/internal-admin/opportunities/preview/$id': typeof InternalAdminOpportunitiesPreviewIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -615,6 +623,7 @@ export interface FileRoutesByTo {
   '/api/og/$slug': typeof ApiOgSlugRoute
   '/api/seo/check-links': typeof ApiSeoCheckLinksRoute
   '/api/turnstile/verify': typeof ApiTurnstileVerifyRoute
+  '/internal-admin/opportunities/preview/$id': typeof InternalAdminOpportunitiesPreviewIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -692,6 +701,7 @@ export interface FileRoutesById {
   '/api/og/$slug': typeof ApiOgSlugRoute
   '/api/seo/check-links': typeof ApiSeoCheckLinksRoute
   '/api/turnstile/verify': typeof ApiTurnstileVerifyRoute
+  '/internal-admin/opportunities_/preview/$id': typeof InternalAdminOpportunitiesPreviewIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -770,6 +780,7 @@ export interface FileRouteTypes {
     | '/api/og/$slug'
     | '/api/seo/check-links'
     | '/api/turnstile/verify'
+    | '/internal-admin/opportunities/preview/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -845,6 +856,7 @@ export interface FileRouteTypes {
     | '/api/og/$slug'
     | '/api/seo/check-links'
     | '/api/turnstile/verify'
+    | '/internal-admin/opportunities/preview/$id'
   id:
     | '__root__'
     | '/'
@@ -921,6 +933,7 @@ export interface FileRouteTypes {
     | '/api/og/$slug'
     | '/api/seo/check-links'
     | '/api/turnstile/verify'
+    | '/internal-admin/opportunities_/preview/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1488,6 +1501,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTurnstileVerifyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/internal-admin/opportunities_/preview/$id': {
+      id: '/internal-admin/opportunities_/preview/$id'
+      path: '/opportunities/preview/$id'
+      fullPath: '/internal-admin/opportunities/preview/$id'
+      preLoaderRoute: typeof InternalAdminOpportunitiesPreviewIdRouteImport
+      parentRoute: typeof InternalAdminRoute
+    }
   }
 }
 
@@ -1543,6 +1563,7 @@ interface InternalAdminRouteChildren {
   InternalAdminSubscribersRoute: typeof InternalAdminSubscribersRoute
   InternalAdminUsersRoute: typeof InternalAdminUsersRoute
   InternalAdminIndexRoute: typeof InternalAdminIndexRoute
+  InternalAdminOpportunitiesPreviewIdRoute: typeof InternalAdminOpportunitiesPreviewIdRoute
 }
 
 const InternalAdminRouteChildren: InternalAdminRouteChildren = {
@@ -1575,6 +1596,8 @@ const InternalAdminRouteChildren: InternalAdminRouteChildren = {
   InternalAdminSubscribersRoute: InternalAdminSubscribersRoute,
   InternalAdminUsersRoute: InternalAdminUsersRoute,
   InternalAdminIndexRoute: InternalAdminIndexRoute,
+  InternalAdminOpportunitiesPreviewIdRoute:
+    InternalAdminOpportunitiesPreviewIdRoute,
 }
 
 const InternalAdminRouteWithChildren = InternalAdminRoute._addFileChildren(

@@ -9,7 +9,13 @@ export type CronResult = {
   errors: string[];
 };
 
-type OppRow = { id: string; slug: string; title?: string; deadline?: string | null; excerpt?: string | null };
+type OppRow = {
+  id: string;
+  slug: string;
+  title?: string;
+  deadline?: string | null;
+  excerpt?: string | null;
+};
 type NewsletterRow = {
   id: string;
   subject: string;
@@ -69,7 +75,8 @@ export async function runPublishCron(): Promise<CronResult> {
       try {
         await sql`
           update opportunities
-          set status = 'archived'
+          set status = 'archived',
+              published = false
           where id = ${row.id}::uuid
         `;
         archived += 1;
@@ -79,6 +86,17 @@ export async function runPublishCron(): Promise<CronResult> {
     }
   } catch (err) {
     errors.push(`expiry query: ${err instanceof Error ? err.message : String(err)}`);
+  }
+
+  try {
+    await sql`
+      update opportunities
+      set published = false
+      where published = true
+        and status <> 'published'
+    `;
+  } catch (err) {
+    errors.push(`hide unpublished: ${err instanceof Error ? err.message : String(err)}`);
   }
 
   let newslettersSent = 0;
@@ -179,6 +197,7 @@ export async function runPublishCron(): Promise<CronResult> {
         select title, slug, deadline, excerpt
         from opportunities
         where published = true
+          and status = 'published'
           and deadline_is_rolling = false
           and deadline >= ${today}::date
         order by deadline asc

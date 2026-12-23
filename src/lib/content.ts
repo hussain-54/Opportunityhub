@@ -39,9 +39,7 @@ function isMissingRelation(err: unknown): boolean {
 
 async function mapOpportunity(r: any): Promise<Opportunity> {
   const levels = Array.isArray(r.opportunity_levels)
-    ? r.opportunity_levels
-        .map((row: any) => row?.degree_levels)
-        .filter(Boolean)
+    ? r.opportunity_levels.map((row: any) => row?.degree_levels).filter(Boolean)
     : [];
 
   const faqs: OpportunityFaq[] | undefined = Array.isArray(r.opportunity_faqs)
@@ -205,7 +203,7 @@ async function queryOpportunities(opts?: OpportunityQueryOpts): Promise<any[]> {
       left join countries c on c.id = o.host_country_id
       left join regions r on r.id = c.region_id
       left join organizations org on org.id = o.organization_id
-      where (${publishedOnly} = false or o.published = true)
+      where (${publishedOnly} = false or (o.published = true and o.status = 'published'))
         and (${category}::text is null or o.category_slug = ${category})
         and (${featured}::boolean is null or o.featured = true)
         and (${trending}::boolean is null or o.trending = true)
@@ -220,7 +218,7 @@ async function queryOpportunities(opts?: OpportunityQueryOpts): Promise<any[]> {
     const plain = await sql`
       select *
       from opportunities o
-      where (${publishedOnly} = false or o.published = true)
+      where (${publishedOnly} = false or (o.published = true and o.status = 'published'))
         and (${category}::text is null or o.category_slug = ${category})
         and (${featured}::boolean is null or o.featured = true)
         and (${trending}::boolean is null or o.trending = true)
@@ -327,7 +325,10 @@ export async function listOpportunitiesForCountry(countrySlug: string): Promise<
   return { country, opportunities };
 }
 
-export async function listBlogPosts(opts?: { published?: boolean; limit?: number }): Promise<BlogPost[]> {
+export async function listBlogPosts(opts?: {
+  published?: boolean;
+  limit?: number;
+}): Promise<BlogPost[]> {
   const sql = getSql();
   const publishedOnly = opts?.published !== false;
   const limit = opts?.limit ?? null;
@@ -418,7 +419,9 @@ export async function listActiveOrganizations(): Promise<OrganizationPublic[]> {
   }
 }
 
-export async function listOpportunitiesByOrganization(organizationId: string): Promise<Opportunity[]> {
+export async function listOpportunitiesByOrganization(
+  organizationId: string,
+): Promise<Opportunity[]> {
   try {
     const rows = await queryOpportunities({
       published: true,

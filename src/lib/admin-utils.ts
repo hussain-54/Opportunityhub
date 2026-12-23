@@ -1,6 +1,7 @@
 import { getSql } from "@/lib/db";
 import { isR2Configured, uploadPrivateObject, R2_BUCKET } from "@/lib/r2";
 import { r2KeyRef, resolveStoredMediaUrl } from "@/lib/media-url";
+import { validateAdminImageFile } from "@/lib/image-upload-limits";
 
 export async function uploadImage(
   file: File,
@@ -11,6 +12,8 @@ export async function uploadImage(
       "R2 not configured. Set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_BUCKET on the server.",
     );
   }
+  const invalid = validateAdminImageFile(file);
+  if (invalid) throw new Error(invalid);
   const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
   const key = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext || "jpg"}`;
   const buf = Buffer.from(await file.arrayBuffer());

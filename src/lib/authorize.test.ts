@@ -82,9 +82,7 @@ describe("authorize (server)", () => {
   });
 
   it("rejects user spoofing privilege via role on session object for users.assign_role", async () => {
-    mockedGetSession.mockResolvedValue(
-      session({ userId: "u1", role: "admin", mfaVerified: true }),
-    );
+    mockedGetSession.mockResolvedValue(session({ userId: "u1", role: "admin", mfaVerified: true }));
     await expect(requirePermission("users.assign_role")).rejects.toMatchObject({
       status: 403,
       code: "forbidden",
@@ -102,9 +100,7 @@ describe("authorize (server)", () => {
     expect(aalFromSession(session({ userId: "a", role: "admin", mfaVerified: false }))).toBe(
       "aal1",
     );
-    expect(aalFromSession(session({ userId: "a", role: "admin", mfaVerified: true }))).toBe(
-      "aal2",
-    );
+    expect(aalFromSession(session({ userId: "a", role: "admin", mfaVerified: true }))).toBe("aal2");
     expect(
       actorFromSession(
         session({ userId: "a", role: "admin", twoFactorEnabled: true, mfaVerified: false }),
@@ -136,9 +132,24 @@ describe("authorize (server)", () => {
       mfaVerified: false,
       previewPasswordOnly: true,
     });
-    expect(aalFromSession(session({ userId: "s1", role: "super_admin", previewPasswordOnly: true }))).toBe(
-      "aal1",
+    expect(
+      aalFromSession(session({ userId: "s1", role: "super_admin", previewPasswordOnly: true })),
+    ).toBe("aal1");
+  });
+
+  it("rejects MFA-verified admin who must change password", async () => {
+    mockedGetSession.mockResolvedValue(
+      session({
+        userId: "a1",
+        role: "admin",
+        mfaVerified: true,
+        mustChangePassword: true,
+      }),
     );
+    await expect(requireAdminMfa()).rejects.toMatchObject({
+      status: 403,
+      code: "password_change_required",
+    });
   });
 
   it("does not let Preview password policy authorize a non-super-admin", async () => {

@@ -5,6 +5,7 @@ import {
   GetObjectCommand,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { ADMIN_IMAGE_MAX_BYTES, ADMIN_IMAGE_TYPES } from "@/lib/image-upload-limits";
 
 const BUCKET = process.env.R2_BUCKET || "opportunity-images";
 const SIGNED_TTL_SECONDS = 60 * 60; // 1 hour (replaces 50-year Supabase URLs)
@@ -37,14 +38,8 @@ export function isR2Configured(): boolean {
   }
 }
 
-const ALLOWED_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-  "image/svg+xml",
-]);
-const MAX_BYTES = 8 * 1024 * 1024;
+const ALLOWED_TYPES = new Set<string>(ADMIN_IMAGE_TYPES);
+const MAX_BYTES = ADMIN_IMAGE_MAX_BYTES;
 
 export async function uploadPrivateObject(
   key: string,
@@ -76,11 +71,7 @@ export async function deletePrivateObject(key: string): Promise<void> {
 
 export async function signedGetUrl(key: string, expiresIn = SIGNED_TTL_SECONDS): Promise<string> {
   const client = getR2Client();
-  return getSignedUrl(
-    client,
-    new GetObjectCommand({ Bucket: BUCKET, Key: key }),
-    { expiresIn },
-  );
+  return getSignedUrl(client, new GetObjectCommand({ Bucket: BUCKET, Key: key }), { expiresIn });
 }
 
 export { BUCKET as R2_BUCKET, SIGNED_TTL_SECONDS };

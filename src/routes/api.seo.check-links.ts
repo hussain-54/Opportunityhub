@@ -13,7 +13,9 @@ type CheckResult = {
   error?: string;
 };
 
-async function headOrGet(url: string): Promise<{ ok: boolean; status: number | null; error?: string }> {
+async function headOrGet(
+  url: string,
+): Promise<{ ok: boolean; status: number | null; error?: string }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
   try {
@@ -54,6 +56,7 @@ export const Route = createFileRoute("/api/seo/check-links")({
             select id, slug, title, official_url
             from opportunities
             where published = true
+              and status = 'published'
             order by updated_at desc nulls last
             limit 40
           `;
