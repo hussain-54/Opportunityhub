@@ -18,33 +18,30 @@ export type Action =
   | "blog.publish"
   | "media.upload";
 
-export type Resource =
-  | "admin"
-  | "opportunity"
-  | "blog"
-  | "user"
-  | "settings"
-  | "audit"
-  | "*";
+export type Resource = "admin" | "opportunity" | "blog" | "user" | "settings" | "audit" | "*";
 
 type Actor = {
   id?: string | null;
   role?: string | null;
   aal?: "aal1" | "aal2" | string | null;
-  /** Preview-only Super Admin password access. Never treated as MFA. */
+  /** Super Admin password-only access. Never treated as MFA. */
   previewPasswordOnly?: boolean;
   canPublishBlog?: boolean;
   suspended?: boolean;
 };
 
-/** MFA assurance, or the isolated Preview Super Admin password policy. */
+/** MFA assurance, or the isolated Super Admin password-only policy. */
 function hasAdminStepUp(actor: Actor): boolean {
   if (actor.aal === "aal2") return true;
   return actor.previewPasswordOnly === true && isSuperAdminRole(actor.role);
 }
 
 /** Deny-by-default central permission check. */
-export function can(actor: Actor | null | undefined, action: Action, _resource: Resource = "*"): boolean {
+export function can(
+  actor: Actor | null | undefined,
+  action: Action,
+  _resource: Resource = "*",
+): boolean {
   if (!actor?.role) return false;
   if (actor.suspended) return false;
   const role = actor.role as UserRole;
@@ -55,8 +52,10 @@ export function can(actor: Actor | null | undefined, action: Action, _resource: 
     case "content.publish":
       return (isAdminRole(role) || role === "editor") && hasAdminStepUp(actor);
     case "content.edit":
-      return (isAdminRole(role) || role === "editor" || role === "author") &&
-        (hasAdminStepUp(actor) || role === "author");
+      return (
+        (isAdminRole(role) || role === "editor" || role === "author") &&
+        (hasAdminStepUp(actor) || role === "author")
+      );
     case "content.delete":
       return isAdminRole(role) && hasAdminStepUp(actor);
     case "users.read":
@@ -72,11 +71,15 @@ export function can(actor: Actor | null | undefined, action: Action, _resource: 
     case "export.data":
       return isAdminRole(role) && hasAdminStepUp(actor);
     case "blog.access":
-      return (isAdminRole(role) || role === "editor" || role === "blogger" || role === "author") &&
-        hasAdminStepUp(actor);
+      return (
+        (isAdminRole(role) || role === "editor" || role === "blogger" || role === "author") &&
+        hasAdminStepUp(actor)
+      );
     case "blog.edit":
-      return (isAdminRole(role) || role === "editor" || role === "blogger" || role === "author") &&
-        hasAdminStepUp(actor);
+      return (
+        (isAdminRole(role) || role === "editor" || role === "blogger" || role === "author") &&
+        hasAdminStepUp(actor)
+      );
     case "blog.submit":
       return (role === "blogger" || role === "author") && hasAdminStepUp(actor);
     case "blog.review":
@@ -86,8 +89,10 @@ export function can(actor: Actor | null | undefined, action: Action, _resource: 
       if (isAdminRole(role) || role === "editor") return true;
       return (role === "blogger" || role === "author") && actor.canPublishBlog === true;
     case "media.upload":
-      return (isAdminRole(role) || role === "editor" || role === "blogger" || role === "author") &&
-        hasAdminStepUp(actor);
+      return (
+        (isAdminRole(role) || role === "editor" || role === "blogger" || role === "author") &&
+        hasAdminStepUp(actor)
+      );
     default:
       return false;
   }

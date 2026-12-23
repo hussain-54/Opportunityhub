@@ -154,6 +154,22 @@ describe("authorize (server)", () => {
     });
   });
 
+  it("still requires password change for Super Admin password-only access", async () => {
+    mockedGetSession.mockResolvedValue(
+      session({
+        userId: "s1",
+        role: "super_admin",
+        mfaVerified: false,
+        previewPasswordOnly: true,
+        mustChangePassword: true,
+      }),
+    );
+    await expect(requireAdminMfa()).rejects.toMatchObject({
+      status: 403,
+      code: "password_change_required",
+    });
+  });
+
   it("does not let Preview password policy authorize a non-super-admin", async () => {
     mockedGetSession.mockResolvedValue(
       session({

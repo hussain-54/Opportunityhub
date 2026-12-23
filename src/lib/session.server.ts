@@ -2,7 +2,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import { auth } from "@/lib/auth";
 import { getSql } from "@/lib/db";
 import { hasSessionMfaAssurance } from "@/lib/mfa-assurance";
-import { previewPasswordOnlyAccess } from "@/lib/preview-auth-policy";
+import { superAdminPasswordOnlyAccess } from "@/lib/staff-password-policy";
 import { normalizeRole } from "@/lib/roles";
 import type { AppSession } from "@/lib/session";
 
@@ -47,7 +47,7 @@ export async function getSessionFromRequest(request?: Request): Promise<AppSessi
 
   // Authoritative MFA: DB assurance for this session only — never enrollment.
   const mfaVerified = await hasSessionMfaAssurance(session.session.id, session.user.id);
-  const previewPasswordOnly = previewPasswordOnlyAccess({ role });
+  const previewPasswordOnly = superAdminPasswordOnlyAccess({ role });
 
   return {
     userId: session.user.id,

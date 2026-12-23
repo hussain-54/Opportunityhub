@@ -40,6 +40,9 @@ export const Route = createFileRoute("/api/health")({
               previewPasswordOnlyPolicy:
                 (process.env.VERCEL_ENV || "").trim() === "preview" &&
                 (process.env.PREVIEW_ADMIN_PASSWORD_ONLY || "").trim().toLowerCase() === "true",
+              productionPasswordOnlyPolicy:
+                (process.env.VERCEL_ENV || "").trim() === "production" &&
+                (process.env.PRODUCTION_ADMIN_PASSWORD_ONLY || "").trim().toLowerCase() === "true",
             },
           },
           { status: ok ? 200 : 503 },

@@ -58,7 +58,7 @@ function AdminChangePasswordPage() {
       }
 
       await refresh();
-      toast.success("Password updated. Continue to MFA if prompted.");
+      toast.success("Password updated.");
       window.location.assign(publicAdminHref(adminBase));
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Password change failed.");

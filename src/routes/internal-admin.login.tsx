@@ -119,7 +119,8 @@ function AdminLoginPage() {
         <span className="eyebrow text-bridge">Staff access</span>
         <h1 className="mt-3 font-serif text-4xl font-bold text-navy">Admin sign in</h1>
         <p className="mt-3 text-sm text-ink-muted">
-          Password and MFA-protected console. Public accounts use the account sign-in page.
+          Super Admin can sign in with email and password. Other staff roles still use MFA. Public
+          accounts use the account sign-in page.
         </p>
         <form onSubmit={onSubmit} className="mt-8 space-y-5 border border-rule bg-white p-6">
           <div>

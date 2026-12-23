@@ -75,7 +75,7 @@ test.describe("Phase 2B operational journey", () => {
       page.getByRole("button", { name: /sign in/i }).click(),
     ]);
 
-    await page.waitForURL(/\/admin\/(mfa|change-password)/, { timeout: 20_000 });
+    await page.waitForURL(/\/admin\/?(mfa|change-password)?$/, { timeout: 20_000 });
     const url = page.url();
 
     if (url.includes("change-password")) {
@@ -84,39 +84,48 @@ test.describe("Phase 2B operational journey", () => {
       await inputs.nth(1).fill(newPassword);
       await inputs.nth(2).fill(newPassword);
       await page.getByRole("button", { name: /change|update|save|continue/i }).click();
-      await page.waitForURL(/\/admin\/mfa/, { timeout: 20_000 });
+      await page.waitForURL(/\/admin\/?(mfa)?$/, { timeout: 20_000 });
     }
 
-    if (!page.url().includes("/mfa")) {
-      await page.goto("/admin/mfa");
-    }
-    await expect(page.getByRole("heading", { name: /authenticator/i })).toBeVisible({ timeout: 20_000 });
+    const passwordOnlyDashboard =
+      !page.url().includes("/mfa") &&
+      !page.url().includes("change-password") &&
+      !page.url().includes("/login");
 
-    const enrollPassword = page.locator('#main-content input[type="password"]');
-    if ((await enrollPassword.count()) > 0 && (await enrollPassword.first().isVisible())) {
-      await enrollPassword.first().fill(creds!.password);
-      const enablePromise = page.waitForResponse(
-        (r) => r.url().includes("/api/auth/two-factor/enable") && r.status() === 200,
-        { timeout: 30000 },
-      );
-      await page.getByRole("button", { name: /show qr|start|enable/i }).click();
-      const enableRes = await enablePromise;
-      const enableJson = (await enableRes.json()) as { totpURI?: string };
-      const secret = secretFromTotpUri(enableJson.totpURI || "");
-      expect(secret).toBeTruthy();
-      const code = await createOTP(secret!, { period: 30, digits: 6 }).totp();
-      await page.locator('#main-content input[inputmode="numeric"]').fill(code);
-    } else {
-      const totpSecret = process.env.E2E_TOTP_SECRET || creds!.totp;
-      test.skip(!totpSecret, "MFA already enabled; set E2E_TOTP_SECRET for challenge");
-      const code = await createOTP(totpSecret!, { period: 30, digits: 6 }).totp();
-      await page.locator('#main-content input[inputmode="numeric"]').fill(code);
-    }
+    if (!passwordOnlyDashboard) {
+      if (!page.url().includes("/mfa")) {
+        await page.goto("/admin/mfa");
+      }
+      await expect(page.getByRole("heading", { name: /authenticator/i })).toBeVisible({
+        timeout: 20_000,
+      });
 
-    await Promise.all([
-      page.waitForURL(/\/admin\/?$/, { timeout: 30_000 }),
-      page.getByRole("button", { name: /verify/i }).click(),
-    ]);
+      const enrollPassword = page.locator('#main-content input[type="password"]');
+      if ((await enrollPassword.count()) > 0 && (await enrollPassword.first().isVisible())) {
+        await enrollPassword.first().fill(creds!.password);
+        const enablePromise = page.waitForResponse(
+          (r) => r.url().includes("/api/auth/two-factor/enable") && r.status() === 200,
+          { timeout: 30000 },
+        );
+        await page.getByRole("button", { name: /show qr|start|enable/i }).click();
+        const enableRes = await enablePromise;
+        const enableJson = (await enableRes.json()) as { totpURI?: string };
+        const secret = secretFromTotpUri(enableJson.totpURI || "");
+        expect(secret).toBeTruthy();
+        const code = await createOTP(secret!, { period: 30, digits: 6 }).totp();
+        await page.locator('#main-content input[inputmode="numeric"]').fill(code);
+      } else {
+        const totpSecret = process.env.E2E_TOTP_SECRET || creds!.totp;
+        test.skip(!totpSecret, "MFA already enabled; set E2E_TOTP_SECRET for challenge");
+        const code = await createOTP(totpSecret!, { period: 30, digits: 6 }).totp();
+        await page.locator('#main-content input[inputmode="numeric"]').fill(code);
+      }
+
+      await Promise.all([
+        page.waitForURL(/\/admin\/?$/, { timeout: 30_000 }),
+        page.getByRole("button", { name: /verify/i }).click(),
+      ]);
+    }
     await expect(page.getByRole("button", { name: /sign out/i })).toBeVisible({ timeout: 20_000 });
     await page.reload();
     await expect(page.getByRole("button", { name: /sign out/i })).toBeVisible({ timeout: 20_000 });

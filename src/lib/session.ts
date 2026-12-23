@@ -14,8 +14,8 @@ export type AppSession = {
    */
   mfaVerified: boolean;
   /**
-   * Preview-only Super Admin password access. Not MFA assurance.
-   * Server-computed from VERCEL_ENV + PREVIEW_ADMIN_PASSWORD_ONLY + role.
+   * Super Admin password-only access for the current environment policy.
+   * Not MFA assurance. Server-computed from role + explicit Preview/Production flags.
    */
   previewPasswordOnly: boolean;
   mustChangePassword: boolean;

@@ -14,10 +14,7 @@ import { useAuth } from "@/lib/use-auth";
 export const Route = createFileRoute("/internal-admin/mfa")({
   loader: async () => ({ adminBase: await fetchAdminBasePath() }),
   head: () => ({
-    meta: [
-      { title: pageTitle("MFA") },
-      { name: "robots", content: "noindex,nofollow,noarchive" },
-    ],
+    meta: [{ title: pageTitle("MFA") }, { name: "robots", content: "noindex,nofollow,noarchive" }],
   }),
   component: MfaPage,
 });
@@ -150,7 +147,7 @@ function MfaPage() {
         </h1>
         <p className="mt-3 text-sm text-ink-muted">
           {needsEnroll
-            ? "Admin access requires TOTP. Scan the QR code, then enter a 6-digit code. Enrollment alone is not enough — this session must verify."
+            ? "This role requires TOTP. Scan the QR code, then enter a 6-digit code. Enrollment alone is not enough — this session must verify."
             : "Enter a 6-digit code from your authenticator. MFA enrollment does not grant access until this session is verified."}
         </p>
 

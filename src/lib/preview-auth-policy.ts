@@ -5,12 +5,12 @@
  * - VERCEL_ENV=preview
  * - PREVIEW_ADMIN_PASSWORD_ONLY=true
  *
- * Production, local, and any other environment stay on MFA.
+ * Preview stays on this flag. Production Super Admin password-only is a separate
+ * policy in staff-password-policy.ts. Local and any other environment stay on MFA
+ * unless an explicit matching policy is enabled.
  * This policy never writes session_mfa_assurance and never sets mfaVerified.
  */
-export function isPreviewPasswordOnlyPolicyEnabled(
-  env: NodeJS.ProcessEnv = process.env,
-): boolean {
+export function isPreviewPasswordOnlyPolicyEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   if ((env.VERCEL_ENV || "").trim() !== "preview") return false;
   return (env.PREVIEW_ADMIN_PASSWORD_ONLY || "").trim().toLowerCase() === "true";
 }
