@@ -22,47 +22,125 @@ async function opportunityIdBySlug(slug: string): Promise<string | null> {
 }
 
 export const subscribeNewsletter = createServerFn({ method: "POST" })
-  .validator((data: { email: string; firstName?: string | null; source?: string }) => data)
+  .validator((data: { email: string; firstName?: string | null; source?: string; consent?: boolean }) => data)
   .handler(async ({ data }) => {
     const parsed = newsletterSubscribeSchema.safeParse({
       email: data.email,
       firstName: data.firstName,
       source: data.source,
+      consent: data.consent,
     });
     if (!parsed.success) {
       return { ok: false as const, error: "Please enter a valid email address." };
     }
+    if (parsed.data.consent !== true) {
+      return { ok: false as const, error: "Please confirm you want to receive the briefing." };
+    }
     const { email, firstName, source } = parsed.data;
+    const { randomBytes } = await import("node:crypto");
+    const confirmToken = randomBytes(24).toString("hex");
+    const unsubscribeToken = randomBytes(24).toString("hex");
     try {
       const sql = getSql();
-      await sql`
-        insert into newsletter_subscribers (email, first_name, source)
-        values (${email}, ${firstName ?? null}, ${source ?? "site"})
+      const existing = await sql`
+        select id, status from newsletter_subscribers where lower(email) = ${email} limit 1
       `;
-      return { ok: true as const, already: false };
+      if (existing[0]) {
+        const status = String(existing[0].status ?? "confirmed");
+        if (status === "confirmed") return { ok: true as const, already: true, pending: false };
+        await sql`
+          update newsletter_subscribers
+          set first_name = coalesce(${firstName ?? null}, first_name),
+              source = ${source ?? "site"},
+              status = 'pending',
+              consent_at = now(),
+              confirm_token = ${confirmToken},
+              unsubscribe_token = coalesce(unsubscribe_token, ${unsubscribeToken}),
+              unsubscribed_at = null
+          where id = ${String(existing[0].id)}::uuid
+        `;
+      } else {
+        await sql`
+          insert into newsletter_subscribers (
+            email, first_name, source, status, consent_at, confirm_token, unsubscribe_token
+          ) values (
+            ${email}, ${firstName ?? null}, ${source ?? "site"}, 'pending', now(),
+            ${confirmToken}, ${unsubscribeToken}
+          )
+        `;
+      }
+
+      const { sendResendEmail } = await import("@/lib/resend");
+      const { getSiteUrl } = await import("@/lib/site-url");
+      const confirmUrl = `${getSiteUrl()}/subscribe/confirm?token=${confirmToken}`;
+      const mail = await sendResendEmail({
+        to: email,
+        subject: "Confirm your FutureBridge briefing",
+        html: `<p>Please confirm your FutureBridge newsletter subscription.</p><p><a href="${confirmUrl}">Confirm subscription</a></p>`,
+      });
+      if (mail.error) {
+        return {
+          ok: true as const,
+          already: false,
+          pending: true,
+          deliveryUnavailable: true,
+        };
+      }
+      return { ok: true as const, already: false, pending: true, deliveryUnavailable: false };
     } catch (err) {
       if (pgCode(err) === "23505") {
-        return { ok: true as const, already: true };
+        return { ok: true as const, already: true, pending: false };
       }
       console.error("[newsletter] subscribe failed", err);
       return { ok: false as const, error: "Couldn't subscribe right now. Please try again." };
     }
   });
 
-export const unsubscribeNewsletter = createServerFn({ method: "POST" })
-  .validator((data: { email: string }) => data)
+export const confirmNewsletter = createServerFn({ method: "POST" })
+  .validator((data: { token: string }) => data)
   .handler(async ({ data }) => {
-    const email = safeParseEmail(data.email);
-    if (!email) {
+    const token = data.token.trim();
+    if (!token) return { ok: false as const };
+    try {
+      const sql = getSql();
+      const rows = await sql`
+        update newsletter_subscribers
+        set status = 'confirmed',
+            confirmed_at = now(),
+            confirm_token = null
+        where confirm_token = ${token}
+        returning id
+      `;
+      return { ok: rows.length > 0 };
+    } catch (err) {
+      console.error("[newsletter] confirm failed", err);
+      return { ok: false as const };
+    }
+  });
+
+export const unsubscribeNewsletter = createServerFn({ method: "POST" })
+  .validator((data: { email?: string; token?: string }) => data)
+  .handler(async ({ data }) => {
+    const email = data.email ? safeParseEmail(data.email) : null;
+    const token = data.token?.trim() || null;
+    if (!email && !token) {
       return { ok: false as const, error: "Enter a valid email address." };
     }
     try {
       const sql = getSql();
-      const rows = await sql`
-        delete from newsletter_subscribers
-        where lower(email) = ${email}
-        returning id
-      `;
+      const rows = token
+        ? await sql`
+            update newsletter_subscribers
+            set status = 'unsubscribed', unsubscribed_at = now()
+            where unsubscribe_token = ${token}
+            returning id
+          `
+        : await sql`
+            update newsletter_subscribers
+            set status = 'unsubscribed', unsubscribed_at = now()
+            where lower(email) = ${email}
+            returning id
+          `;
       return { ok: true as const, removed: rows.length > 0 };
     } catch (err) {
       console.error("[newsletter] unsubscribe failed", err);

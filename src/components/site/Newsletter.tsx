@@ -16,6 +16,7 @@ export function Newsletter({ variant = "banner", source = "site" }: Props) {
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [consent, setConsent] = useState(false);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -37,6 +38,11 @@ export function Newsletter({ variant = "banner", source = "site" }: Props) {
       return;
     }
 
+    if (!consent) {
+      toast.error("Please confirm you want to receive the briefing.");
+      return;
+    }
+
     const captchaError = await assertTurnstileClient(turnstileToken);
     if (captchaError) {
       toast.error(captchaError);
@@ -46,7 +52,7 @@ export function Newsletter({ variant = "banner", source = "site" }: Props) {
     const trimmedName = name.trim().slice(0, 100) || null;
     setLoading(true);
     const result = await subscribeNewsletter({
-      data: { email: trimmedEmail, firstName: trimmedName, source },
+      data: { email: trimmedEmail, firstName: trimmedName, source, consent: true },
     });
     setLoading(false);
 
@@ -57,7 +63,11 @@ export function Newsletter({ variant = "banner", source = "site" }: Props) {
 
     markFormSubmitted(FORM_KEYS.newsletter);
     toast.success(
-      result.already ? "You're already subscribed — thanks!" : "You're subscribed. Thanks for joining the briefing.",
+      result.already
+        ? "You're already subscribed — thanks!"
+        : result.deliveryUnavailable
+          ? "Thanks. Your signup is saved. Confirmation email is unavailable until delivery is configured."
+          : "Check your inbox to confirm your subscription.",
     );
     setEmail("");
     setName("");
@@ -80,6 +90,10 @@ export function Newsletter({ variant = "banner", source = "site" }: Props) {
             placeholder="Your email address"
             className="w-full bg-white/10 border border-white/20 px-3 py-2 text-xs font-mono outline-none placeholder:text-white/40 focus:border-bridge"
           />
+          <label className="flex items-start gap-2 text-[11px] text-white/70">
+            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5" />
+            I agree to receive the FutureBridge briefing and understand I can unsubscribe anytime.
+          </label>
           <TurnstileField onToken={setTurnstileToken} />
           <button
             type="submit"
@@ -137,6 +151,10 @@ export function Newsletter({ variant = "banner", source = "site" }: Props) {
             {loading ? "Subscribing…" : "Subscribe"}
           </button>
         </form>
+        <label className="mx-auto mt-4 flex max-w-xl items-start justify-center gap-2 text-sm text-white/70">
+          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1" />
+          I agree to receive the FutureBridge briefing and understand I can unsubscribe anytime.
+        </label>
         <div className="mt-4 flex justify-center">
           <TurnstileField onToken={setTurnstileToken} />
         </div>

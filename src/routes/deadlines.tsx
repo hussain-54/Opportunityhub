@@ -9,7 +9,7 @@ import { absoluteUrl } from "@/lib/site-url";
 
 export const Route = createFileRoute("/deadlines")({
   loader: async () => {
-    const opportunities = await listOpportunities();
+    const opportunities = await listOpportunities({ limit: 120, sort: "deadline", status: "all" });
     return { opportunities };
   },
   head: () => ({

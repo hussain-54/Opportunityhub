@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AuthzError, requireAdminMfa } from "@/lib/authorize";
+import { AuthzError, requirePermission } from "@/lib/authorize";
 import { uploadImage } from "@/lib/admin-utils";
 
 /**
@@ -11,7 +11,7 @@ export const Route = createFileRoute("/api/admin/upload-image")({
     handlers: {
       POST: async ({ request }) => {
         try {
-          const session = await requireAdminMfa(request);
+          const session = await requirePermission("media.upload", "*", request);
           const form = await request.formData();
           const file = form.get("file");
           if (!(file instanceof File)) {

@@ -62,21 +62,21 @@
   --radius-control: 0.375rem;
   --radius: var(--radius-control);
 
-  --navy: #0b1f3a;
-  --navy-soft: color-mix(in srgb, #0b1f3a 6%, transparent);
-  --bridge: #1f6feb;
-  --bridge-soft: color-mix(in srgb, #1f6feb 12%, transparent);
+  --navy: #102440;
+  --navy-soft: color-mix(in srgb, #102440 6%, transparent);
+  --bridge: #2463eb;
+  --bridge-soft: color-mix(in srgb, #2463eb 12%, transparent);
   --sky: #7fb0ff;
-  --amber: #f5a524;
-  --amber-soft: color-mix(in srgb, #f5a524 12%, transparent);
-  --mint: #12b981;
-  --success: #12b981;
-  --success-soft: color-mix(in srgb, #12b981 12%, transparent);
+  --amber: #f2b84b;
+  --amber-soft: color-mix(in srgb, #f2b84b 16%, transparent);
+  --mint: #12a889;
+  --success: #12a889;
+  --success-soft: color-mix(in srgb, #12a889 12%, transparent);
   --danger: #e5484d;
   --ink: #142033;
   --ink-muted: #5b6b82;
   --slate: #5b6b82;
-  --paper: #f7f9fc;
+  --paper: #f5f7fa;
   --surface: #ffffff;
   --rule: #e3e8f0;
 

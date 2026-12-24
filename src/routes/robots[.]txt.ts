@@ -6,8 +6,8 @@ import { getSiteSetting } from "@/lib/ops";
 export const Route = createFileRoute("/robots.txt")({
   server: {
     handlers: {
-      GET: async () => {
-        const base = getSiteUrl();
+      GET: async ({ request }) => {
+        const base = getSiteUrl() || new URL(request.url).origin;
         let extra = "";
         try {
           const value = await getSiteSetting<{ robots_extra?: string; maintenance_mode?: boolean }>("site");

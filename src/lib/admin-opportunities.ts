@@ -56,6 +56,14 @@ export type AdminOpportunityRow = {
   seo_title: string | null;
   seo_description: string | null;
   created_at: string | null;
+  is_sponsored?: boolean;
+  sponsor_name?: string | null;
+  sponsor_campaign?: string | null;
+  sponsor_starts_at?: string | null;
+  sponsor_ends_at?: string | null;
+  sponsor_url?: string | null;
+  is_affiliate?: boolean;
+  affiliate_disclosure?: string | null;
 };
 
 export type OpportunityListQuery = {
@@ -297,6 +305,7 @@ async function syncJunctions(
 
 export async function saveAdminOpportunity(input: {
   actorId: string;
+  allowSponsored?: boolean;
   id?: string;
   intent: OpportunitySaveIntent;
   payload: unknown;
@@ -305,6 +314,35 @@ export async function saveAdminOpportunity(input: {
   faqs: unknown;
 }) {
   const parsed = parseOpportunityInput(input.payload);
+  if (!input.allowSponsored) {
+    if (input.id) {
+      const existing = await getSql()`
+        select is_sponsored, sponsor_name, sponsor_campaign, sponsor_starts_at, sponsor_ends_at,
+               sponsor_url, is_affiliate, affiliate_disclosure
+        from opportunities
+        where id = ${input.id}::uuid
+        limit 1
+      `;
+      const row = existing[0] as Record<string, unknown> | undefined;
+      parsed.is_sponsored = Boolean(row?.is_sponsored);
+      parsed.sponsor_name = row?.sponsor_name ? String(row.sponsor_name) : null;
+      parsed.sponsor_campaign = row?.sponsor_campaign ? String(row.sponsor_campaign) : null;
+      parsed.sponsor_starts_at = row?.sponsor_starts_at ? String(row.sponsor_starts_at).slice(0, 10) : null;
+      parsed.sponsor_ends_at = row?.sponsor_ends_at ? String(row.sponsor_ends_at).slice(0, 10) : null;
+      parsed.sponsor_url = row?.sponsor_url ? String(row.sponsor_url) : null;
+      parsed.is_affiliate = Boolean(row?.is_affiliate);
+      parsed.affiliate_disclosure = row?.affiliate_disclosure ? String(row.affiliate_disclosure) : null;
+    } else {
+      parsed.is_sponsored = false;
+      parsed.sponsor_name = null;
+      parsed.sponsor_campaign = null;
+      parsed.sponsor_starts_at = null;
+      parsed.sponsor_ends_at = null;
+      parsed.sponsor_url = null;
+      parsed.is_affiliate = false;
+      parsed.affiliate_disclosure = null;
+    }
+  }
   const levelIds = parseIdList(input.levelIds);
   const fieldIds = parseIdList(input.fieldIds);
   const faqs = parseFaqDrafts(input.faqs);
@@ -347,13 +385,18 @@ export async function saveAdminOpportunity(input: {
             deadline, deadline_is_rolling, start_date, funding, funding_amount, funding_type, funding_details,
             organizer, eligibility, benefits, documents, process, overview, content_html,
             eligibility_summary, official_url, application_url, featured, trending, published,
-            is_verified, status, reading_minutes, published_at, seo_title, seo_description
+            is_verified, status, reading_minutes, published_at, seo_title, seo_description,
+            source_url, deadline_note, deadline_confidence, needs_verification, verified_at,
+            is_sponsored, sponsor_name, sponsor_campaign, sponsor_starts_at, sponsor_ends_at,
+            sponsor_url, is_affiliate, affiliate_disclosure
           ) values (
             $1,$2,$3,$4,$5,$6,$7::uuid,$8::uuid,
             $9::date,$10,$11::date,$12,$13,$14::funding_type,$15,
             $16,$17::text[],$18::text[],$19::text[],$20::text[],$21::text[],$22,
             $23,$24,$25,$26,$27,$28,
-            $29,$30::content_status,$31,$32::timestamptz,$33,$34
+            $29,$30::content_status,$31,$32::timestamptz,$33,$34,
+            $35,$36,$37,$38,$39::timestamptz,
+            $40,$41,$42,$43::timestamptz,$44::timestamptz,$45,$46,$47
           ) returning id`,
           valuesForWrite(parsed, workflow),
         );
@@ -370,8 +413,13 @@ export async function saveAdminOpportunity(input: {
             eligibility_summary=$23, official_url=$24, application_url=$25,
             featured=$26, trending=$27, published=$28, is_verified=$29,
             status=$30::content_status, reading_minutes=$31, published_at=$32::timestamptz,
-            seo_title=$33, seo_description=$34, updated_at=now()
-          where id=$35::uuid`,
+            seo_title=$33, seo_description=$34, source_url=$35, deadline_note=$36,
+            deadline_confidence=$37, needs_verification=$38, verified_at=$39::timestamptz,
+            is_sponsored=$40, sponsor_name=$41, sponsor_campaign=$42,
+            sponsor_starts_at=$43::timestamptz, sponsor_ends_at=$44::timestamptz,
+            sponsor_url=$45, is_affiliate=$46, affiliate_disclosure=$47,
+            updated_at=now()
+          where id=$48::uuid`,
           [...valuesForWrite(parsed, workflow), id],
         );
       }
@@ -447,6 +495,19 @@ function valuesForWrite(
     toPgTimestamptz(workflow.publishedAt),
     parsed.seo_title,
     parsed.seo_description,
+    parsed.source_url,
+    parsed.deadline_note,
+    parsed.deadline_confidence,
+    !parsed.is_verified,
+    parsed.is_verified ? new Date().toISOString() : null,
+    parsed.is_sponsored,
+    parsed.sponsor_name,
+    parsed.sponsor_campaign,
+    parsed.sponsor_starts_at,
+    parsed.sponsor_ends_at,
+    parsed.sponsor_url,
+    parsed.is_affiliate,
+    parsed.affiliate_disclosure,
   ];
 }
 

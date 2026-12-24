@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { fetchAppSession, type AppSession } from "@/lib/session";
-import { isAdminRole, isStaffRole, type UserRole } from "@/lib/roles";
+import { isAdminRole, isConsoleRole, isStaffRole, type UserRole } from "@/lib/roles";
 
 export type { UserRole };
 
@@ -54,6 +54,7 @@ export function useAuth() {
     aal: aal as "aal1" | "aal2" | null,
     loading,
     isAdmin: isAdminRole(role),
+    isConsole: isConsoleRole(role),
     isStaff: isStaffRole(role),
     twoFactorEnabled: Boolean(session?.twoFactorEnabled),
     mfaVerified: Boolean(session?.mfaVerified),

@@ -15,11 +15,13 @@ export type OpportunitySearchParams = {
   status?: StatusFilter;
   sort?: SortKey;
   verified?: boolean;
+  page?: number;
 };
 
 export function parseOpportunitySearch(search: Record<string, unknown>): OpportunitySearchParams {
   const statusRaw = typeof search.status === "string" ? search.status : undefined;
   const sortRaw = typeof search.sort === "string" ? search.sort : undefined;
+  const pageRaw = Number(search.page);
   return {
     q: typeof search.q === "string" ? search.q : undefined,
     category: typeof search.category === "string" ? search.category : undefined,
@@ -31,7 +33,11 @@ export function parseOpportunitySearch(search: Record<string, unknown>): Opportu
     status:
       statusRaw === "open" || statusRaw === "closed" || statusRaw === "all" ? statusRaw : undefined,
     sort: sortRaw === "newest" || sortRaw === "deadline" || sortRaw === "title" ? sortRaw : undefined,
-    verified: search.verified === true || search.verified === "1" || search.verified === "true",
+    verified:
+      search.verified === true || search.verified === "1" || search.verified === "true"
+        ? true
+        : undefined,
+    page: Number.isFinite(pageRaw) && pageRaw > 1 ? Math.floor(pageRaw) : undefined,
   };
 }
 
@@ -42,13 +48,12 @@ export function cleanSearch(params: OpportunitySearchParams): OpportunitySearchP
   if (params.country && params.country !== "all") next.country = params.country;
   if (params.region && params.region !== "all") next.region = params.region;
   if (params.level && params.level !== "all") next.level = params.level;
-  if (params.fundingType === "all") next.fundingType = "all";
-  else if (params.fundingType && params.fundingType !== "fully_funded") next.fundingType = params.fundingType;
-  else if (params.fundingType === "fully_funded") next.fundingType = "fully_funded";
+  if (params.fundingType && params.fundingType !== "all") next.fundingType = params.fundingType;
   if (params.funding && params.funding !== "all") next.funding = params.funding;
   if (params.status && params.status !== "open") next.status = params.status;
   if (params.sort && params.sort !== "newest") next.sort = params.sort;
   if (params.verified) next.verified = true;
+  if (params.page && params.page > 1) next.page = params.page;
   return next;
 }
 
@@ -62,13 +67,8 @@ export function filterOpportunities(
   const country = params.country && params.country !== "all" ? params.country : null;
   const region = params.region && params.region !== "all" ? params.region : null;
   const level = params.level && params.level !== "all" ? params.level : null;
-  // Default browse view: fully funded only. Pass fundingType=all to include partial/other.
   const fundingType =
-    params.fundingType === "all"
-      ? null
-      : params.fundingType && params.fundingType !== "all"
-        ? params.fundingType
-        : "fully_funded";
+    params.fundingType && params.fundingType !== "all" ? params.fundingType : null;
   const funding = params.funding && params.funding !== "all" ? params.funding : null;
   // Default: exclude closed; status=all includes closed
   const status = params.status ?? "open";
@@ -80,10 +80,14 @@ export function filterOpportunities(
       const match =
         op.hostCountrySlug === country ||
         op.country.toLowerCase() === country.toLowerCase() ||
-        op.country === country;
+        op.country === country ||
+        (op.eligibleCountrySlugs ?? []).includes(country);
       if (!match) return false;
     }
-    if (region && op.regionSlug !== region) return false;
+    if (region) {
+      const regions = new Set([op.regionSlug, ...(op.eligibleRegionSlugs ?? [])].filter(Boolean));
+      if (!regions.has(region) && region !== "global") return false;
+    }
     if (level && !(op.degreeLevels ?? []).includes(level)) return false;
     if (fundingType && (op.fundingType ?? "unspecified") !== fundingType) return false;
     if (funding && op.funding !== funding) return false;

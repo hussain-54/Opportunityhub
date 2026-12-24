@@ -149,7 +149,7 @@ function AdminBlog() {
           void openEdit(match[1]);
         }
       }}>
-        <BlogPostTable rows={rows} editTo={(id) => `/admin/blog/${id}`} />
+        <BlogPostTable rows={rows} editTo={(id) => `/internal-admin/blog?edit=${id}`} />
       </div>
     </div>
   );

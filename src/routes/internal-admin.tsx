@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet, useRouterState } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { useAuth } from "@/lib/use-auth";
 import { BRAND_NAME, pageTitle } from "@/lib/brand";
@@ -10,6 +10,7 @@ import { dispatchAdminSave } from "@/hooks/use-admin-save-hotkey";
 import { AdminBaseProvider } from "@/lib/admin-base-context";
 import { publicAdminHref } from "@/lib/admin-href";
 import { fetchAdminBasePath } from "@/lib/admin-base-fn";
+import { isAdminRole, isEditorRole, isOpportunityStaff } from "@/lib/roles";
 
 export const Route = createFileRoute("/internal-admin")({
   loader: async () => {
@@ -25,37 +26,75 @@ export const Route = createFileRoute("/internal-admin")({
   component: AdminLayout,
 });
 
-const NAV: { path: string; label: string }[] = [
-  { path: "", label: "Overview" },
-  { path: "opportunities", label: "Opportunities" },
-  { path: "categories", label: "Categories" },
-  { path: "regions", label: "Regions" },
-  { path: "countries", label: "Countries" },
-  { path: "blog", label: "Articles" },
-  { path: "media", label: "Media Library" },
-  { path: "newsletters", label: "Newsletter" },
-  { path: "subscribers", label: "Subscribers" },
-  { path: "users", label: "Users & Roles" },
-  { path: "settings", label: "Settings" },
-  { path: "audit", label: "Audit Logs" },
-  { path: "analytics", label: "Analytics" },
-  { path: "submissions", label: "Submissions" },
-  { path: "reports", label: "Reports" },
-  { path: "degree-levels", label: "Degree Levels" },
-  { path: "fields-of-study", label: "Fields of Study" },
-  { path: "organizations", label: "Organizations" },
-  { path: "pages", label: "Pages" },
-  { path: "redirects", label: "Redirects" },
-  { path: "seo", label: "SEO" },
-  { path: "contact", label: "Contact Inbox" },
-  // Ops inventory (not shown on the public site)
-  { path: "ads", label: "Ads (internal)" },
-  { path: "partners", label: "Partners (internal)" },
+type NavItem = { path: string; label: string; roles: "all" | "admin" | "editor" | "opportunity" };
+
+const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
+  {
+    title: "Overview",
+    items: [{ path: "", label: "Dashboard", roles: "all" }],
+  },
+  {
+    title: "Opportunities",
+    items: [
+      { path: "opportunities", label: "Opportunities", roles: "opportunity" },
+      { path: "submissions", label: "Submissions", roles: "opportunity" },
+      { path: "organizations", label: "Organizations", roles: "opportunity" },
+      { path: "categories", label: "Categories", roles: "opportunity" },
+      { path: "regions", label: "Regions", roles: "opportunity" },
+      { path: "countries", label: "Countries", roles: "opportunity" },
+      { path: "degree-levels", label: "Degree levels", roles: "opportunity" },
+      { path: "fields-of-study", label: "Fields of study", roles: "opportunity" },
+    ],
+  },
+  {
+    title: "Editorial",
+    items: [
+      { path: "blog", label: "Articles", roles: "editor" },
+      { path: "reviews", label: "Editorial reviews", roles: "editor" },
+      { path: "media", label: "Media library", roles: "all" },
+      { path: "pages", label: "Pages", roles: "admin" },
+    ],
+  },
+  {
+    title: "Audience",
+    items: [
+      { path: "newsletters", label: "Newsletter", roles: "admin" },
+      { path: "subscribers", label: "Subscribers", roles: "admin" },
+      { path: "contact", label: "Contact inbox", roles: "admin" },
+      { path: "reports", label: "Reports", roles: "admin" },
+    ],
+  },
+  {
+    title: "Monetization",
+    items: [
+      { path: "ads", label: "Ad inventory", roles: "admin" },
+      { path: "partners", label: "Partners", roles: "admin" },
+    ],
+  },
+  {
+    title: "System",
+    items: [
+      { path: "users", label: "Users & roles", roles: "admin" },
+      { path: "settings", label: "Settings", roles: "admin" },
+      { path: "audit", label: "Audit logs", roles: "admin" },
+      { path: "analytics", label: "Analytics", roles: "admin" },
+      { path: "seo", label: "SEO", roles: "admin" },
+      { path: "redirects", label: "Redirects", roles: "admin" },
+    ],
+  },
 ];
+
+function canSee(item: NavItem, role: string | null) {
+  if (item.roles === "all") return true;
+  if (item.roles === "admin") return isAdminRole(role);
+  if (item.roles === "editor") return isAdminRole(role) || isEditorRole(role);
+  if (item.roles === "opportunity") return isOpportunityStaff(role);
+  return false;
+}
 
 function AdminLayout() {
   const { adminBase } = Route.useLoaderData() as { adminBase: string };
-  const { session, isAdmin, loading, email, signOut, adminAccessReady, mustChangePassword } =
+  const { session, isConsole, role, loading, email, signOut, adminAccessReady, mustChangePassword } =
     useAuth();
   const [cmdOpen, setCmdOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -67,8 +106,16 @@ function AdminLayout() {
   const isRecoveryRoute =
     pathname.endsWith("/forgot-password") || pathname.endsWith("/reset-password");
 
+  const groups = useMemo(
+    () =>
+      NAV_GROUPS.map((group) => ({
+        ...group,
+        items: group.items.filter((item) => canSee(item, role)),
+      })).filter((group) => group.items.length > 0),
+    [role],
+  );
+
   useEffect(() => {
-    // Mid sign-in TOTP challenge has a 2FA cookie and no full session yet.
     if (isLoginRoute || isMfaRoute || isRecoveryRoute) return;
     if (!loading && !session) {
       window.location.assign(publicAdminHref(adminBase, "login"));
@@ -76,7 +123,7 @@ function AdminLayout() {
   }, [loading, session, adminBase, isLoginRoute, isMfaRoute, isRecoveryRoute]);
 
   useEffect(() => {
-    if (isLoginRoute || isRecoveryRoute || isChangePasswordRoute || loading || !session || !isAdmin) return;
+    if (isLoginRoute || isRecoveryRoute || isChangePasswordRoute || loading || !session || !isConsole) return;
     if (mustChangePassword) {
       window.location.assign(publicAdminHref(adminBase, "change-password"));
     }
@@ -86,7 +133,7 @@ function AdminLayout() {
     isChangePasswordRoute,
     loading,
     session,
-    isAdmin,
+    isConsole,
     mustChangePassword,
     adminBase,
   ]);
@@ -99,7 +146,7 @@ function AdminLayout() {
       isChangePasswordRoute ||
       loading ||
       !session ||
-      !isAdmin ||
+      !isConsole ||
       mustChangePassword
     ) {
       return;
@@ -114,14 +161,14 @@ function AdminLayout() {
     isChangePasswordRoute,
     loading,
     session,
-    isAdmin,
+    isConsole,
     mustChangePassword,
     adminAccessReady,
     adminBase,
   ]);
 
   useEffect(() => {
-    if (!isAdmin) return;
+    if (!isConsole) return;
     const onKey = (event: KeyboardEvent) => {
       const meta = event.metaKey || event.ctrlKey;
       if (!meta) return;
@@ -138,7 +185,7 @@ function AdminLayout() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isAdmin]);
+  }, [isConsole]);
 
   if (isLoginRoute || isMfaRoute || isChangePasswordRoute || isRecoveryRoute) {
     return (
@@ -160,7 +207,7 @@ function AdminLayout() {
 
   if (!session) return null;
 
-  if (!isAdmin) {
+  if (!isConsole) {
     return (
       <SiteLayout>
         <div className="container-prose py-24 max-w-xl">
@@ -168,7 +215,7 @@ function AdminLayout() {
           <h1 className="mt-3 font-serif text-4xl font-bold text-navy">Not an admin</h1>
           <p className="mt-4 text-ink-muted">
             You are signed in as <span className="font-mono text-navy">{email}</span>, but this
-            account does not have admin access.
+            account does not have console access.
           </p>
           <button
             onClick={() => signOut()}
@@ -185,54 +232,50 @@ function AdminLayout() {
     <AdminBaseProvider base={adminBase}>
       <ConfirmDangerProvider>
         <SiteLayout>
-          <div className="container-prose pt-10 pb-4 flex flex-wrap items-end justify-between gap-4 border-b border-rule">
-            <div>
+          <div className="container-prose grid gap-8 py-8 lg:grid-cols-[220px_1fr]">
+            <aside className="border border-rule bg-surface p-4">
               <span className="eyebrow text-bridge">{BRAND_NAME}</span>
-              <h1 className="mt-2 font-serif text-3xl font-bold text-navy">Admin</h1>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="mt-2 font-serif text-2xl font-bold text-navy">Console</h1>
+              <p className="mt-1 text-xs text-ink-muted">{role}</p>
               <button
                 type="button"
                 onClick={() => setCmdOpen(true)}
-                className="hidden items-center gap-2 border border-rule bg-white px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-muted hover:border-navy hover:text-navy sm:inline-flex"
-                title="Open command menu"
+                className="mt-4 hidden w-full items-center justify-between border border-rule bg-white px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-muted hover:border-navy hover:text-navy sm:inline-flex"
               >
                 Search
                 <kbd className="rounded border border-rule px-1.5 py-0.5 text-[9px]">Ctrl K</kbd>
               </button>
-              <nav className="flex flex-wrap gap-1 font-mono text-[10px] font-bold uppercase tracking-widest">
-                {NAV.map((item) => (
-                  <AdminNavLink key={item.path || "home"} href={publicAdminHref(adminBase, item.path)}>
-                    {item.label}
-                  </AdminNavLink>
+              <nav className="mt-4 space-y-4">
+                {groups.map((group) => (
+                  <div key={group.title}>
+                    <p className="mb-1 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-muted">
+                      {group.title}
+                    </p>
+                    <div className="flex flex-col">
+                      {group.items.map((item) => (
+                        <a
+                          key={item.path || "home"}
+                          href={publicAdminHref(adminBase, item.path)}
+                          className="px-2 py-1.5 text-sm text-navy hover:text-bridge"
+                        >
+                          {item.label}
+                        </a>
+                      ))}
+                    </div>
+                  </div>
                 ))}
-                <button
-                  onClick={() => signOut()}
-                  className="px-3 py-2 text-ink-muted hover:text-bridge"
-                >
+                <button onClick={() => signOut()} className="px-2 py-1.5 text-left text-sm text-ink-muted hover:text-bridge">
                   Sign out
                 </button>
               </nav>
+            </aside>
+            <div className="min-w-0">
+              <Outlet />
             </div>
           </div>
-          <div className="container-prose py-10">
-            <Outlet />
-          </div>
-          <AdminCommandMenu
-            open={cmdOpen}
-            onOpenChange={setCmdOpen}
-            adminBase={adminBase}
-          />
+          <AdminCommandMenu open={cmdOpen} onOpenChange={setCmdOpen} adminBase={adminBase} />
         </SiteLayout>
       </ConfirmDangerProvider>
     </AdminBaseProvider>
-  );
-}
-
-function AdminNavLink({ href, children }: { href: string; children: React.ReactNode }) {
-  return (
-    <a href={href} className="px-3 py-2 text-navy hover:text-bridge">
-      {children}
-    </a>
   );
 }

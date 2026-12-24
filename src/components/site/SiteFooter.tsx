@@ -2,19 +2,12 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { fetchPublicCategories } from "@/lib/public-content";
 import type { Category } from "@/data/opportunities";
+import { usePublicCategories } from "@/routes/__root";
 import { BrandLogo } from "@/components/site/BrandLogo";
 import { Newsletter } from "@/components/site/Newsletter";
-import { BRAND_COPYRIGHT, BRAND_SITE_DESCRIPTION } from "@/lib/brand";
+import { AdSlot } from "@/components/site/AdSlot";
+import { BRAND_COPYRIGHT, BRAND_JOURNAL, BRAND_NEWS, BRAND_SITE_DESCRIPTION } from "@/lib/brand";
 import { useSiteSettings } from "@/lib/site-settings";
-
-const opportunityLinks = [
-  { to: "/opportunities" as const, label: "All opportunities", search: { fundingType: "fully_funded" as const } },
-  { to: "/deadlines" as const, label: "Closing soon" },
-  { to: "/category/$slug" as const, label: "Scholarships", params: { slug: "scholarships" } },
-  { to: "/category/$slug" as const, label: "Fellowships", params: { slug: "fellowships" } },
-  { to: "/category/$slug" as const, label: "Internships", params: { slug: "internships" } },
-  { to: "/blog" as const, label: "Guidelines" },
-];
 
 const regionLinks = [
   { slug: "africa", label: "Africa" },
@@ -24,10 +17,13 @@ const regionLinks = [
   { slug: "north-america", label: "North America" },
   { slug: "latin-america", label: "Latin America" },
   { slug: "oceania", label: "Oceania" },
+  { slug: "global", label: "Worldwide" },
 ];
 
 const aboutLinks = [
   { to: "/about" as const, label: "About" },
+  { to: "/editorial-policy" as const, label: "Editorial policy" },
+  { to: "/advertise" as const, label: "Advertise" },
   { to: "/contact" as const, label: "Contact" },
   { to: "/privacy" as const, label: "Privacy Policy" },
   { to: "/terms" as const, label: "Terms" },
@@ -36,13 +32,18 @@ const aboutLinks = [
 ];
 
 export function SiteFooter() {
-  const [cats, setCats] = useState<Category[]>([]);
+  const seededCats = usePublicCategories();
+  const [cats, setCats] = useState<Category[]>(seededCats);
   const { settings } = useSiteSettings();
   useEffect(() => {
+    if (seededCats.length > 0) {
+      setCats(seededCats);
+      return;
+    }
     fetchPublicCategories()
       .then(setCats)
       .catch(() => setCats([]));
-  }, []);
+  }, [seededCats]);
 
   const social = [
     { href: settings.social.twitter, label: "Twitter" },
@@ -50,8 +51,19 @@ export function SiteFooter() {
     { href: settings.social.github, label: "GitHub" },
   ].filter((s) => s.href.trim());
 
+  const opportunityLinks = [
+    { to: "/opportunities" as const, label: "All opportunities" },
+    { to: "/search" as const, label: "Search" },
+    { to: "/deadlines" as const, label: "Closing soon" },
+    { to: "/blog" as const, label: BRAND_NEWS },
+    { to: "/guidelines" as const, label: BRAND_JOURNAL },
+  ];
+
   return (
     <footer className="mt-10 border-t border-rule bg-navy text-white dark:bg-[#0B1F3A]">
+      <div className="container-prose py-6">
+        <AdSlot placement="footer" />
+      </div>
       <div className="container-prose grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-6">
         <div className="sm:col-span-2 lg:col-span-2">
           <BrandLogo variant="dark" size="large" />
@@ -76,47 +88,12 @@ export function SiteFooter() {
         </div>
 
         <div>
-          <h4 className="mb-4 text-xs font-semibold uppercase tracking-wide text-white/50">
-            Opportunities
-          </h4>
+          <h4 className="mb-4 text-xs font-semibold uppercase tracking-wide text-white/50">Explore</h4>
           <ul className="space-y-2 text-sm">
             {opportunityLinks.map((l) => (
               <li key={l.label}>
-                {"params" in l && l.params ? (
-                  <Link
-                    to="/category/$slug"
-                    params={l.params}
-                    className="text-white/75 hover:text-sky"
-                  >
-                    {l.label}
-                  </Link>
-                ) : l.to === "/opportunities" ? (
-                  <Link to="/opportunities" search={l.search} className="text-white/75 hover:text-sky">
-                    {l.label}
-                  </Link>
-                ) : (
-                  <Link to={l.to} className="text-white/75 hover:text-sky">
-                    {l.label}
-                  </Link>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div>
-          <h4 className="mb-4 text-xs font-semibold uppercase tracking-wide text-white/50">
-            Categories
-          </h4>
-          <ul className="space-y-2 text-sm">
-            {cats.slice(0, 8).map((c) => (
-              <li key={c.slug}>
-                <Link
-                  to="/category/$slug"
-                  params={{ slug: c.slug }}
-                  className="text-white/75 hover:text-sky"
-                >
-                  {c.label}
+                <Link to={l.to} className="text-white/75 hover:text-sky">
+                  {l.label}
                 </Link>
               </li>
             ))}
@@ -124,17 +101,28 @@ export function SiteFooter() {
         </div>
 
         <div>
-          <h4 className="mb-4 text-xs font-semibold uppercase tracking-wide text-white/50">
-            Regions
-          </h4>
+          <h4 className="mb-4 text-xs font-semibold uppercase tracking-wide text-white/50">Categories</h4>
+          <ul className="space-y-2 text-sm">
+            {cats.length === 0 ? (
+              <li className="text-white/50">Categories appear after taxonomy is published.</li>
+            ) : (
+              cats.slice(0, 10).map((c) => (
+                <li key={c.slug}>
+                  <Link to="/category/$slug" params={{ slug: c.slug }} className="text-white/75 hover:text-sky">
+                    {c.label}
+                  </Link>
+                </li>
+              ))
+            )}
+          </ul>
+        </div>
+
+        <div>
+          <h4 className="mb-4 text-xs font-semibold uppercase tracking-wide text-white/50">Regions</h4>
           <ul className="space-y-2 text-sm">
             {regionLinks.map((r) => (
               <li key={r.slug}>
-                <Link
-                  to="/region/$slug"
-                  params={{ slug: r.slug }}
-                  className="text-white/75 hover:text-sky"
-                >
+                <Link to="/region/$slug" params={{ slug: r.slug }} className="text-white/75 hover:text-sky">
                   {r.label}
                 </Link>
               </li>
@@ -143,9 +131,7 @@ export function SiteFooter() {
         </div>
 
         <div>
-          <h4 className="mb-4 text-xs font-semibold uppercase tracking-wide text-white/50">
-            About
-          </h4>
+          <h4 className="mb-4 text-xs font-semibold uppercase tracking-wide text-white/50">About</h4>
           <ul className="space-y-2 text-sm">
             {aboutLinks.map((l) => (
               <li key={l.to}>
@@ -159,9 +145,7 @@ export function SiteFooter() {
       </div>
 
       <div className="container-prose border-t border-white/10 py-8">
-        <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-white/50">
-          Newsletter
-        </h4>
+        <h4 className="mb-3 text-xs font-semibold uppercase tracking-wide text-white/50">Newsletter</h4>
         <div className="max-w-xl rounded border border-white/15 bg-white/5 p-1 [&_.bg-navy]:bg-transparent [&_h3]:text-base [&_p]:text-white/70">
           <Newsletter variant="card" source="footer" />
         </div>

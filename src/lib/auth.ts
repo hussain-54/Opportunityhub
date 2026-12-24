@@ -51,13 +51,16 @@ function authBaseURL(): string {
   return "http://localhost:3000";
 }
 
+function localDevOrigins(): string[] {
+  if ((process.env.NODE_ENV || "").trim() === "production") return [];
+  const ports = ["3000", "3001", "3002", "3010", "3011", "3012", "4173", "5173"];
+  return ports.flatMap((port) => [`http://localhost:${port}`, `http://127.0.0.1:${port}`]);
+}
+
 function trustedOrigins(): string[] {
   return [
     authBaseURL(),
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-    "http://localhost:3001",
-    "http://127.0.0.1:3001",
+    ...localDevOrigins(),
     vercelPreviewOrigin(),
     vercelDeploymentOrigin(),
     envOrigin(process.env.BETTER_AUTH_URL),

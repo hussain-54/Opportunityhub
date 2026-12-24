@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-label="FutureBridge">
+  <rect width="1200" height="630" fill="#102440"/>
+  <rect x="72" y="72" width="96" height="96" rx="22" fill="#0B1A30"/>
+  <path d="M90 144 Q120 96 150 144" fill="none" stroke="#2463EB" stroke-width="7" stroke-linecap="round"/>
+  <path d="M94 148 H146" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="120" cy="104" r="5" fill="#F2B84B"/>
+  <text x="72" y="280" fill="#FFFFFF" font-family="Georgia, serif" font-size="64" font-weight="700">FutureBridge</text>
+  <text x="72" y="350" fill="#F2B84B" font-family="Arial, sans-serif" font-size="28">Your next opportunity starts here.</text>
+  <text x="72" y="410" fill="#D6DEEA" font-family="Arial, sans-serif" font-size="24">Scholarships, fellowships, careers and ideas that move you forward.</text>
+</svg>

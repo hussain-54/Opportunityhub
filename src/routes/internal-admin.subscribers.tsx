@@ -19,6 +19,7 @@ interface Subscriber {
   first_name: string | null;
   source: string;
   created_at: string;
+  status?: string | null;
 }
 
 async function assertAdmin() {
@@ -29,7 +30,7 @@ const listSubscribers = createServerFn({ method: "GET" }).handler(async () => {
   await assertAdmin();
   const sql = getSql();
   const rows = await sql`
-    select id, email, first_name, source, created_at
+    select id, email, first_name, source, created_at, status
     from newsletter_subscribers
     order by created_at desc
   `;
@@ -41,7 +42,11 @@ const deleteSubscriber = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     await assertAdmin();
     const sql = getSql();
-    await sql`delete from newsletter_subscribers where id = ${data.id}::uuid`;
+    await sql`
+      update newsletter_subscribers
+      set status = 'unsubscribed', unsubscribed_at = now()
+      where id = ${data.id}::uuid
+    `;
     return { ok: true as const };
   });
 
@@ -75,7 +80,8 @@ function AdminSubscribers() {
       (r) =>
         r.email.toLowerCase().includes(q) ||
         (r.first_name ?? "").toLowerCase().includes(q) ||
-        (r.source ?? "").toLowerCase().includes(q),
+        (r.source ?? "").toLowerCase().includes(q) ||
+        (r.status ?? "").toLowerCase().includes(q),
     );
   }, [rows, query]);
 
@@ -96,11 +102,11 @@ function AdminSubscribers() {
   }
 
   function exportCsv() {
-    const header = ["email", "first_name", "source", "created_at"];
+    const header = ["email", "first_name", "source", "status", "created_at"];
     const lines = [
       header.join(","),
       ...filtered.map((r) =>
-        [r.email, r.first_name ?? "", r.source, r.created_at]
+        [r.email, r.first_name ?? "", r.source, r.status ?? "", r.created_at]
           .map((v) => `"${String(v).replace(/"/g, '""')}"`)
           .join(","),
       ),
@@ -158,6 +164,7 @@ function AdminSubscribers() {
                 <th className="p-3">Email</th>
                 <th className="p-3">Name</th>
                 <th className="p-3">Source</th>
+                <th className="p-3">Status</th>
                 <th className="p-3">Joined</th>
                 <th className="p-3"></th>
               </tr>
@@ -168,6 +175,7 @@ function AdminSubscribers() {
                   <td className="p-3 text-navy">{r.email}</td>
                   <td className="p-3 text-ink-muted">{r.first_name || "—"}</td>
                   <td className="p-3 font-mono text-[10px] uppercase tracking-wider text-ink-muted">{r.source}</td>
+                  <td className="p-3 font-mono text-[10px] uppercase tracking-wider text-ink-muted">{r.status || "confirmed"}</td>
                   <td className="p-3 text-ink-muted">{formatDate(r.created_at)}</td>
                   <td className="p-3 text-right">
                     <button

@@ -136,12 +136,14 @@ export async function runPublishCron(): Promise<CronResult> {
     for (const campaign of dueNewsletters) {
       await sql`update newsletters set status = 'sending' where id = ${campaign.id}::uuid`;
 
-      let emails: string[] = [];
+      let emails: { email: string; unsubscribe_token?: string | null }[] = [];
       try {
-        const subs = (await sql`
-          select email from newsletter_subscribers limit 500
-        `) as { email: string }[];
-        emails = subs.map((s) => s.email).filter(Boolean);
+        emails = (await sql`
+          select email, unsubscribe_token from newsletter_subscribers
+          where coalesce(status, 'confirmed') = 'confirmed'
+            and unsubscribed_at is null
+        `) as { email: string; unsubscribe_token?: string | null }[];
+        emails = emails.filter((s) => s.email);
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         errors.push(`subscribers: ${message}`);
@@ -171,8 +173,11 @@ export async function runPublishCron(): Promise<CronResult> {
       }
 
       let sentCount = 0;
-      for (const email of emails) {
-        const unsub = buildUnsubscribeUrl(email);
+      for (const sub of emails) {
+        const email = sub.email;
+        const unsub = sub.unsubscribe_token
+          ? `${buildUnsubscribeUrl(email)}&token=${encodeURIComponent(sub.unsubscribe_token)}`
+          : buildUnsubscribeUrl(email);
         const html = `${campaign.content_html}<hr/><p style="font-size:12px;color:#666"><a href="${unsub}">Unsubscribe</a></p>`;
         const result = await sendResendEmail({
           to: email,

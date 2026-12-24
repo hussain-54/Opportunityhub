@@ -15,6 +15,9 @@ export function getSiteUrl(): string {
     return "https://www.futurbridge.online";
   }
 
+  const vercelHost = (process.env.VERCEL_URL || "").trim().replace(/^https?:\/\//, "").replace(/\/$/, "");
+  if (vercelHost) return `https://${vercelHost}`;
+
   // Keep relative-safe fallback for local / unknown deploy hosts
   if (typeof window !== "undefined" && window.location?.origin) {
     return window.location.origin;

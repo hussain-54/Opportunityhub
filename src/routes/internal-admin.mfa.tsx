@@ -34,7 +34,7 @@ function secretFromTotpUri(uri: string): string | null {
 
 function MfaPage() {
   const { adminBase } = Route.useLoaderData() as { adminBase: string };
-  const { loading, session, isAdmin, twoFactorEnabled, mfaVerified, previewPasswordOnly, refresh } =
+  const { loading, session, isConsole, twoFactorEnabled, mfaVerified, previewPasswordOnly, refresh } =
     useAuth();
   const [password, setPassword] = useState("");
   const [qr, setQr] = useState<string | null>(null);
@@ -46,7 +46,7 @@ function MfaPage() {
 
   // No session ⇒ mid sign-in TOTP challenge (2FA cookie). Session without enrollment ⇒ enroll.
   const pendingSignInChallenge = !session;
-  const needsEnroll = Boolean(session) && isAdmin && !twoFactorEnabled;
+  const needsEnroll = Boolean(session) && isConsole && !twoFactorEnabled;
   const needsChallenge =
     pendingSignInChallenge || (Boolean(session) && twoFactorEnabled && !mfaVerified);
 
@@ -54,15 +54,15 @@ function MfaPage() {
     if (loading) return;
     // Mid sign-in 2FA challenge: Better Auth may have no full session yet — stay on this page.
     // Enrolled session without assurance: stay. Verified: go dashboard.
-    if ((mfaVerified || previewPasswordOnly) && isAdmin) {
+    if ((mfaVerified || previewPasswordOnly) && isConsole) {
       window.location.assign(publicAdminHref(adminBase));
       return;
     }
     // Authenticated non-admin must not use this page.
-    if (session && !isAdmin) {
+    if (session && !isConsole) {
       window.location.assign(publicAdminHref(adminBase, "login"));
     }
-  }, [loading, isAdmin, mfaVerified, previewPasswordOnly, adminBase, session]);
+  }, [loading, isConsole, mfaVerified, previewPasswordOnly, adminBase, session]);
 
   async function startEnroll() {
     if (!password) {

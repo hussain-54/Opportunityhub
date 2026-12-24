@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { Opportunity } from "@/data/opportunities";
 import { SectionHeader } from "@/components/site/home/SectionHeader";
+import { EmptyState } from "@/components/site/EmptyState";
 import {
   formatListingTitle,
   listingImage,
@@ -17,7 +18,17 @@ type Props = {
 };
 
 export function CategoryBand({ title, categorySlug, items, reverse = false }: Props) {
-  if (items.length === 0) return null;
+  if (items.length === 0) {
+    return (
+      <section className="container-prose section-pad border-t border-rule">
+        <SectionHeader title={title} seeAllTo="/category/$slug" seeAllParams={{ slug: categorySlug }} />
+        <EmptyState
+          title={`No published ${title.toLowerCase()} yet`}
+          body="Verified listings will appear here after editorial review."
+        />
+      </section>
+    );
+  }
   const [featured, ...rest] = items;
   const list = rest.slice(0, 5);
 

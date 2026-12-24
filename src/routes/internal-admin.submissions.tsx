@@ -7,7 +7,7 @@ import { formatDate } from "@/lib/format";
 import { slugify } from "@/lib/slug";
 import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
 import { getSql } from "@/lib/db";
-import { requireAdminMfa } from "@/lib/authorize";
+import { requireOpportunityStaff } from "@/lib/authorize";
 
 export const Route = createFileRoute("/internal-admin/submissions")({
   component: AdminSubmissions,
@@ -31,7 +31,7 @@ interface Submission {
 }
 
 async function assertAdmin() {
-  return requireAdminMfa();
+  return requireOpportunityStaff();
 }
 
 const listSubmissions = createServerFn({ method: "GET" })

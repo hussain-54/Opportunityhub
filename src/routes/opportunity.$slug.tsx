@@ -16,6 +16,8 @@ import { pageTitle } from "@/lib/brand";
 import { absoluteUrl } from "@/lib/site-url";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 import { submitListingReport, trackOpportunityEvent } from "@/lib/public-actions";
+import { opportunityJsonLd } from "@/lib/opportunity-schema";
+import { AdSlot } from "@/components/site/AdSlot";
 
 export const Route = createFileRoute("/opportunity/$slug")({
   loader: async ({ params }) => {
@@ -55,20 +57,7 @@ export const Route = createFileRoute("/opportunity/$slug")({
       scripts: [
         {
           type: "application/ld+json",
-          children: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "JobPosting",
-            title: op.title,
-            description: op.excerpt,
-            datePosted: op.publishedAt,
-            validThrough: op.deadline,
-            employmentType: "OTHER",
-            hiringOrganization: { "@type": "Organization", name: op.organizer },
-            jobLocation: {
-              "@type": "Place",
-              address: { "@type": "PostalAddress", addressCountry: op.country },
-            },
-          }),
+          children: JSON.stringify(opportunityJsonLd(op, params.slug)),
         },
         {
           type: "application/ld+json",
@@ -171,6 +160,20 @@ function OpportunityDetail() {
             <span className="bg-bridge px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white">
               {catLabel}
             </span>
+            {op.isSponsored ? (
+              <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-muted">
+                Sponsored{op.sponsorName ? ` · ${op.sponsorName}` : ""}
+              </span>
+            ) : null}
+            {op.fundingType === "fully_funded" && op.verified ? (
+              <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-success">
+                Fully funded
+              </span>
+            ) : op.fundingType && op.fundingType !== "unspecified" ? (
+              <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-muted">
+                {fundingTypeLabel(op.fundingType)}
+              </span>
+            ) : null}
             {op.verified && (
               <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--success,#12B981)]">
                 <BadgeCheck className="h-3.5 w-3.5" /> Verified
@@ -510,8 +513,21 @@ function OpportunityDetail() {
                     Official source <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 ) : null}
+                {op.sourceUrl && op.sourceUrl !== op.officialUrl ? (
+                  <a
+                    href={op.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 border border-rule px-4 py-3 text-xs font-bold uppercase tracking-widest text-navy hover:border-navy"
+                  >
+                    Verification source <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                ) : null}
                 {!op.applicationUrl && !op.officialUrl ? (
                   <p className="text-sm text-ink-muted">Official links will appear when confirmed by editors.</p>
+                ) : null}
+                {op.verifiedAt ? (
+                  <p className="text-xs text-ink-muted">Last verified {formatDate(op.verifiedAt)}</p>
                 ) : null}
               </div>
               <div className="mt-4 flex items-center justify-between border-t border-rule pt-4">
@@ -519,6 +535,10 @@ function OpportunityDetail() {
                 <ShareLinks title={op.title} path={`/opportunity/${op.slug}`} />
               </div>
             </div>
+            <AdSlot placement="sidebar" />
+            {op.isAffiliate && op.affiliateDisclosure ? (
+              <p className="border border-rule bg-paper p-4 text-xs text-ink-muted">{op.affiliateDisclosure}</p>
+            ) : null}
             <div>
               <h3 className="eyebrow text-ink-muted/70 mb-4 border-b border-rule pb-3">More in {catLabel}</h3>
               <ul className="space-y-5">

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { requireAdminMfa } from "@/lib/authorize";
+import { requireConsoleAccess } from "@/lib/authorize";
 import { useEffect, useState } from "react";
 import {
   FileText,
@@ -28,7 +28,7 @@ export const Route = createFileRoute("/internal-admin/")({
 });
 
 const loadDashboardCounts = createServerFn({ method: "GET" }).handler(async () => {
-  await requireAdminMfa();
+  await requireConsoleAccess();
   const sql = getSql();
   const [
     opportunities,
@@ -44,6 +44,13 @@ const loadDashboardCounts = createServerFn({ method: "GET" }).handler(async () =
     verified,
     needsVerification,
     placeholderUrls,
+    drafts,
+    publishedOpps,
+    expired,
+    blogDrafts,
+    blogPublished,
+    blogReview,
+    authors,
   ] = await Promise.all([
     sql`select count(*)::int as count from opportunities`,
     sql`select count(*)::int as count from categories`,
@@ -58,6 +65,13 @@ const loadDashboardCounts = createServerFn({ method: "GET" }).handler(async () =
     sql`select count(*)::int as count from opportunities where is_verified = true`,
     sql`select count(*)::int as count from opportunities where needs_verification = true`,
     sql`select count(*)::int as count from opportunities where official_url_is_placeholder = true`,
+    sql`select count(*)::int as count from opportunities where status = 'draft'`,
+    sql`select count(*)::int as count from opportunities where published = true and status = 'published'`,
+    sql`select count(*)::int as count from opportunities where deadline is not null and deadline < current_date`,
+    sql`select count(*)::int as count from blog_posts where status = 'draft'`,
+    sql`select count(*)::int as count from blog_posts where published = true and status = 'published'`,
+    sql`select count(*)::int as count from blog_posts where status = 'in_review'`,
+    sql`select count(*)::int as count from profiles where role in ('blogger', 'author', 'editor')`,
   ]);
 
   const n = (rows: Array<{ count?: unknown }>) => Number(rows[0]?.count ?? 0);
@@ -76,6 +90,13 @@ const loadDashboardCounts = createServerFn({ method: "GET" }).handler(async () =
     verified: n(verified),
     needsVerification: n(needsVerification),
     placeholderUrls: n(placeholderUrls),
+    drafts: n(drafts),
+    publishedOpps: n(publishedOpps),
+    expired: n(expired),
+    blogDrafts: n(blogDrafts),
+    blogPublished: n(blogPublished),
+    blogReview: n(blogReview),
+    authors: n(authors),
   };
 });
 
@@ -96,6 +117,13 @@ function AdminDashboard() {
     verified: 0,
     needsVerification: 0,
     placeholderUrls: 0,
+    drafts: 0,
+    publishedOpps: 0,
+    expired: 0,
+    blogDrafts: 0,
+    blogPublished: 0,
+    blogReview: 0,
+    authors: 0,
   });
 
   useEffect(() => {
@@ -111,6 +139,13 @@ function AdminDashboard() {
 
   const cards = [
     { path: "opportunities", label: "Opportunities", count: counts.opportunities, Icon: FileText },
+    { path: "opportunities", label: "Draft opportunities", count: counts.drafts, Icon: FileText },
+    { path: "opportunities", label: "Published opportunities", count: counts.publishedOpps, Icon: BadgeCheck },
+    { path: "opportunities", label: "Expired opportunities", count: counts.expired, Icon: AlertTriangle },
+    { path: "blog", label: "Blog drafts", count: counts.blogDrafts, Icon: Newspaper },
+    { path: "blog", label: "Published articles", count: counts.blogPublished, Icon: Newspaper },
+    { path: "reviews", label: "In review", count: counts.blogReview, Icon: Newspaper },
+    { path: "users", label: "Authors", count: counts.authors, Icon: Users },
     {
       path: "opportunities",
       label: "Needs verification",

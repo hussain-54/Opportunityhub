@@ -1,5 +1,5 @@
 import { can, type Action, type Resource } from "@/lib/permissions";
-import { isAdminRole, isStaffRole, type UserRole } from "@/lib/roles";
+import { isAdminRole, isConsoleRole, isOpportunityStaff, isStaffRole, type UserRole } from "@/lib/roles";
 import type { AppSession } from "@/lib/session";
 
 export class AuthzError extends Error {
@@ -83,6 +83,34 @@ export async function requireAdminMfa(request?: Request): Promise<AppSession> {
   const session = await requireSession(request);
   assertNotSuspended(session);
   if (!isAdminRole(session.role)) {
+    throw new AuthzError(403, "forbidden", "Forbidden");
+  }
+  if (!adminSessionAllowed(session)) {
+    throw new AuthzError(403, "mfa_required", "MFA required");
+  }
+  assertPasswordChanged(session);
+  return session;
+}
+
+/** Admin console roles: Super Admin, Admin, Editor, Opportunity Manager. */
+export async function requireConsoleAccess(request?: Request): Promise<AppSession> {
+  const session = await requireSession(request);
+  assertNotSuspended(session);
+  if (!isConsoleRole(session.role)) {
+    throw new AuthzError(403, "forbidden", "Forbidden");
+  }
+  if (!adminSessionAllowed(session)) {
+    throw new AuthzError(403, "mfa_required", "MFA required");
+  }
+  assertPasswordChanged(session);
+  return session;
+}
+
+/** Opportunity and taxonomy operations. */
+export async function requireOpportunityStaff(request?: Request): Promise<AppSession> {
+  const session = await requireSession(request);
+  assertNotSuspended(session);
+  if (!isOpportunityStaff(session.role)) {
     throw new AuthzError(403, "forbidden", "Forbidden");
   }
   if (!adminSessionAllowed(session)) {

@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "@/lib/db";
-import { requirePermission } from "@/lib/authorize";
+import { requireAdminMfa, requirePermission } from "@/lib/authorize";
 import { isAdminRole, isBloggerRole } from "@/lib/roles";
 import { writeAuditLog } from "@/lib/ops";
 import { slugify } from "@/lib/slug";
@@ -389,10 +389,30 @@ export const archiveBlogCmsPost = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
+export const restoreBlogCmsPost = createServerFn({ method: "POST" })
+  .validator((data: { id: string }) => data)
+  .handler(async ({ data }) => {
+    const session = await requirePermission("blog.review");
+    await loadPost(data.id);
+    const sql = getSql();
+    await sql`
+      update blog_posts
+      set status = 'draft', published = false, updated_at = now()
+      where id = ${data.id}::uuid
+    `;
+    await writeAuditLog({
+      actorId: session.userId,
+      action: "blog.restore",
+      entity: "blog_posts",
+      entityId: data.id,
+    });
+    return { ok: true as const };
+  });
+
 export const deleteBlogCmsPost = createServerFn({ method: "POST" })
   .validator((data: { id: string }) => data)
   .handler(async ({ data }) => {
-    const session = await requirePermission("content.delete");
+    const session = await requireAdminMfa();
     const sql = getSql();
     await sql`delete from blog_posts where id = ${data.id}::uuid`;
     await writeAuditLog({

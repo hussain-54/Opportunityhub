@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { requireAdminMfa } from "@/lib/authorize";
+import { requireOpportunityStaff } from "@/lib/authorize";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Pencil, Trash2, Plus } from "lucide-react";
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/internal-admin/regions")({
 type Row = { id: string; name: string; slug: string; sort_order: number };
 
 const listRegions = createServerFn({ method: "GET" }).handler(async () => {
-  await requireAdminMfa();
+  await requireOpportunityStaff();
   const sql = getSql();
   const rows = await sql`
     select id, name, slug, sort_order
@@ -35,7 +35,7 @@ const listRegions = createServerFn({ method: "GET" }).handler(async () => {
 const deleteRegion = createServerFn({ method: "POST" })
   .validator((data: { id: string }) => data)
   .handler(async ({ data }) => {
-    await requireAdminMfa();
+    await requireOpportunityStaff();
     const sql = getSql();
     await sql`delete from regions where id = ${data.id}`;
     return { ok: true as const };
@@ -44,7 +44,7 @@ const deleteRegion = createServerFn({ method: "POST" })
 const upsertRegion = createServerFn({ method: "POST" })
   .validator((data: { id?: string; name: string; slug: string; sort_order: number }) => data)
   .handler(async ({ data }) => {
-    await requireAdminMfa();
+    await requireOpportunityStaff();
     const sql = getSql();
     if (data.id) {
       await sql`

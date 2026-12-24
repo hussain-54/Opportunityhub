@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireAdminMfa } from "@/lib/authorize";
+import { requireOpportunityStaff, requirePermission } from "@/lib/authorize";
 import {
   deleteAdminOpportunity,
   getAdminOpportunityById,
@@ -14,11 +14,12 @@ import {
 import { resolveStoredMediaUrl } from "@/lib/media-url";
 import type { OpportunitySaveIntent } from "@/lib/opportunity-admin";
 import { isR2Configured } from "@/lib/r2";
+import { isAdminRole } from "@/lib/roles";
 
 export const loadOpportunitiesPage = createServerFn({ method: "GET" })
   .validator((data: OpportunityListQuery | undefined) => data ?? {})
   .handler(async ({ data }) => {
-    await requireAdminMfa();
+    await requireOpportunityStaff();
     const [lookups, list] = await Promise.all([
       loadAdminOpportunityLookups(),
       listAdminOpportunities(data),
@@ -29,7 +30,7 @@ export const loadOpportunitiesPage = createServerFn({ method: "GET" })
 export const loadOpportunityRelations = createServerFn({ method: "GET" })
   .validator((data: { id: string }) => data)
   .handler(async ({ data }) => {
-    await requireAdminMfa();
+    await requireOpportunityStaff();
     return loadAdminOpportunityRelations(data.id);
   });
 
@@ -45,9 +46,11 @@ export const saveOpportunity = createServerFn({ method: "POST" })
     }) => data,
   )
   .handler(async ({ data }) => {
-    const session = await requireAdminMfa();
+    const session = await requireOpportunityStaff();
+    if (data.intent === "publish") await requirePermission("content.publish");
     return saveAdminOpportunity({
       actorId: session.userId,
+      allowSponsored: isAdminRole(session.role),
       id: data.id,
       intent: data.intent,
       payload: data.payload,
@@ -60,7 +63,7 @@ export const saveOpportunity = createServerFn({ method: "POST" })
 export const setOpportunityPublication = createServerFn({ method: "POST" })
   .validator((data: { id: string; intent: "publish" | "unpublish" }) => data)
   .handler(async ({ data }) => {
-    const session = await requireAdminMfa();
+    const session = await requirePermission("content.publish");
     return setAdminOpportunityPublication({
       actorId: session.userId,
       id: data.id,
@@ -71,7 +74,7 @@ export const setOpportunityPublication = createServerFn({ method: "POST" })
 export const deleteOpportunity = createServerFn({ method: "POST" })
   .validator((data: { id: string }) => data)
   .handler(async ({ data }) => {
-    const session = await requireAdminMfa();
+    const session = await requireOpportunityStaff();
     return deleteAdminOpportunity(session.userId, data.id);
   });
 
@@ -86,14 +89,14 @@ export const markOpportunityVerified = createServerFn({ method: "POST" })
     }) => data,
   )
   .handler(async ({ data }) => {
-    const session = await requireAdminMfa();
+    const session = await requireOpportunityStaff();
     return markAdminOpportunityVerified({ actorId: session.userId, ...data });
   });
 
 export const loadOpportunityPreview = createServerFn({ method: "GET" })
   .validator((data: { id: string }) => data)
   .handler(async ({ data }) => {
-    await requireAdminMfa();
+    await requireOpportunityStaff();
     const row = await getAdminOpportunityById(data.id);
     if (!row) return null;
     const imageUrl = await resolveStoredMediaUrl(row.image);

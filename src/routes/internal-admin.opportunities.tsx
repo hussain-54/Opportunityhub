@@ -33,6 +33,8 @@ import {
   type OpportunitySaveIntent,
 } from "@/lib/opportunity-admin";
 import type { ContentStatus, FundingType } from "@/data/opportunities";
+import { useAuth } from "@/lib/use-auth";
+import { isAdminRole } from "@/lib/roles";
 
 export const Route = createFileRoute("/internal-admin/opportunities")({
   component: AdminOpportunities,
@@ -83,6 +85,14 @@ interface Row {
   reading_minutes: number | null;
   seo_title: string | null;
   seo_description: string | null;
+  is_sponsored: boolean;
+  sponsor_name: string | null;
+  sponsor_campaign: string | null;
+  sponsor_starts_at: string | null;
+  sponsor_ends_at: string | null;
+  sponsor_url: string | null;
+  is_affiliate: boolean;
+  affiliate_disclosure: string | null;
 }
 
 interface CatRow {
@@ -149,6 +159,9 @@ const empty = (): Partial<Row> & {
   eligibility_summary: "",
   official_url: "",
   application_url: "",
+  source_url: "",
+  deadline_note: "",
+  deadline_confidence: "unknown",
   featured: false,
   trending: false,
   published: false,
@@ -157,6 +170,14 @@ const empty = (): Partial<Row> & {
   reading_minutes: 5,
   seo_title: "",
   seo_description: "",
+  is_sponsored: false,
+  sponsor_name: "",
+  sponsor_campaign: "",
+  sponsor_starts_at: "",
+  sponsor_ends_at: "",
+  sponsor_url: "",
+  is_affiliate: false,
+  affiliate_disclosure: "",
   levelIds: [],
   fieldIds: [],
   faqs: [],
@@ -633,6 +654,8 @@ function OpportunityEditor({
   onSoftSaved: (next: ReturnType<typeof empty>) => void;
 }) {
   const confirmDanger = useConfirmDanger();
+  const { role } = useAuth();
+  const canSponsor = isAdminRole(role);
   const [v, setV] = useState(value);
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -700,12 +723,25 @@ function OpportunityEditor({
       eligibility_summary: current.eligibility_summary || null,
       official_url: current.official_url || "",
       application_url: current.application_url || null,
+      source_url: current.source_url || null,
+      deadline_note: current.deadline_note || null,
+      deadline_confidence: current.deadline_is_rolling
+        ? "rolling"
+        : current.deadline_confidence || (current.deadline ? "sourced" : "unknown"),
       featured: !!current.featured,
       trending: !!current.trending,
       is_verified: !!current.is_verified,
       reading_minutes: Number(current.reading_minutes) || 5,
       seo_title: current.seo_title || null,
       seo_description: current.seo_description || null,
+      is_sponsored: !!current.is_sponsored,
+      sponsor_name: current.sponsor_name || null,
+      sponsor_campaign: current.sponsor_campaign || null,
+      sponsor_starts_at: current.sponsor_starts_at || null,
+      sponsor_ends_at: current.sponsor_ends_at || null,
+      sponsor_url: current.sponsor_url || null,
+      is_affiliate: !!current.is_affiliate,
+      affiliate_disclosure: current.affiliate_disclosure || null,
     };
 
     try {
@@ -975,6 +1011,21 @@ function OpportunityEditor({
             onChange={(t) => patch({ application_url: t })}
           />
         </div>
+        <div className="grid gap-5 md:grid-cols-2">
+          <AdminText
+            label="Source URL"
+            type="url"
+            value={v.source_url ?? ""}
+            onChange={(t) => patch({ source_url: t })}
+            placeholder="Official page used to verify this listing"
+          />
+          <AdminText
+            label="Deadline note"
+            value={v.deadline_note ?? ""}
+            onChange={(t) => patch({ deadline_note: t })}
+            placeholder="Course-specific or institution-specific deadline"
+          />
+        </div>
 
         <AdminArea
           label="Eligibility summary"
@@ -1112,6 +1163,59 @@ function OpportunityEditor({
           onChange={(t) => patch({ seo_description: t })}
           rows={2}
         />
+
+        {canSponsor ? (
+          <div className="space-y-4 rounded-xl border border-rule p-4">
+            <AdminToggle
+              label="Sponsored listing"
+              checked={!!v.is_sponsored}
+              onChange={(b) => patch({ is_sponsored: b })}
+            />
+            <div className="grid gap-5 md:grid-cols-2">
+              <AdminText
+                label="Sponsor name"
+                value={v.sponsor_name ?? ""}
+                onChange={(t) => patch({ sponsor_name: t })}
+              />
+              <AdminText
+                label="Sponsor campaign"
+                value={v.sponsor_campaign ?? ""}
+                onChange={(t) => patch({ sponsor_campaign: t })}
+              />
+            </div>
+            <div className="grid gap-5 md:grid-cols-2">
+              <AdminText
+                label="Sponsor start"
+                type="date"
+                value={(v.sponsor_starts_at ?? "").slice(0, 10)}
+                onChange={(t) => patch({ sponsor_starts_at: t })}
+              />
+              <AdminText
+                label="Sponsor end"
+                type="date"
+                value={(v.sponsor_ends_at ?? "").slice(0, 10)}
+                onChange={(t) => patch({ sponsor_ends_at: t })}
+              />
+            </div>
+            <AdminText
+              label="Sponsor destination URL"
+              type="url"
+              value={v.sponsor_url ?? ""}
+              onChange={(t) => patch({ sponsor_url: t })}
+            />
+            <AdminToggle
+              label="Affiliate link"
+              checked={!!v.is_affiliate}
+              onChange={(b) => patch({ is_affiliate: b })}
+            />
+            <AdminArea
+              label="Affiliate disclosure"
+              value={v.affiliate_disclosure ?? ""}
+              onChange={(t) => patch({ affiliate_disclosure: t })}
+              rows={2}
+            />
+          </div>
+        ) : null}
 
         <div className="grid gap-5 md:grid-cols-3">
           <AdminToggle

@@ -3,20 +3,32 @@ import type { BlogPost } from "@/data/opportunities";
 import { SectionHeader } from "@/components/site/home/SectionHeader";
 import { formatDate } from "@/lib/format";
 import { PLACEHOLDER_IMAGE } from "@/lib/listing-display";
+import { EmptyState } from "@/components/site/EmptyState";
+import { BRAND_JOURNAL } from "@/lib/brand";
 
 type Props = {
   posts: BlogPost[];
 };
 
 export function GuidelinesBand({ posts }: Props) {
-  if (posts.length === 0) return null;
+  if (posts.length === 0) {
+    return (
+      <section className="container-prose section-pad border-t border-rule">
+        <SectionHeader title={BRAND_JOURNAL} seeAllHref="/guidelines" seeAllLabel="See all guides" />
+        <EmptyState
+          title="No guidelines published yet"
+          body="Original how-to articles will appear here after editorial review."
+        />
+      </section>
+    );
+  }
   const [featured, ...rest] = posts;
   const list = rest.slice(0, 5);
   const featuredImage = featured.image?.trim() ? featured.image : PLACEHOLDER_IMAGE;
 
   return (
     <section className="container-prose section-pad border-t border-rule">
-      <SectionHeader title="Guidelines" seeAllTo="/blog" seeAllLabel="See all guides" />
+      <SectionHeader title={BRAND_JOURNAL} seeAllHref="/guidelines" seeAllLabel="See all guides" />
       <div className="grid gap-6 lg:grid-cols-2">
         <article className="rounded border border-rule bg-surface p-4">
           <Link to="/blog/$slug" params={{ slug: featured.slug }} className="group block">

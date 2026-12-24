@@ -103,11 +103,11 @@ export function OpportunityFilters({
         )}
         <FilterSelect
           label="Funding type"
-          value={value.fundingType ?? "fully_funded"}
+          value={value.fundingType ?? "all"}
           onChange={(v) => patch({ fundingType: v === "all" ? "all" : v })}
         >
-          <option value="fully_funded">Fully funded</option>
           <option value="all">All funding types</option>
+          <option value="fully_funded">Fully funded</option>
           {FUNDING_TYPES.filter((t) => t !== "unspecified" && t !== "fully_funded").map((t) => (
             <option key={t} value={t}>
               {fundingTypeLabel(t)}
@@ -135,7 +135,7 @@ export function OpportunityFilters({
         <label className="flex items-end gap-2 pb-2">
           <input
             type="checkbox"
-            checked={value.fundingType === "all" || (value.fundingType != null && value.fundingType !== "fully_funded")}
+            checked={!value.fundingType || value.fundingType === "all" || value.fundingType !== "fully_funded"}
             onChange={(e) =>
               patch({ fundingType: e.target.checked ? "all" : "fully_funded" })
             }

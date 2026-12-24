@@ -7,8 +7,9 @@ import { ImageUploader } from "@/components/admin/ImageUploader";
 import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
 import { useConfirmDanger } from "@/components/admin/ConfirmDanger";
 import { getSql } from "@/lib/db";
-import { requireAdminMfa } from "@/lib/authorize";
+import { requireConsoleAccess } from "@/lib/authorize";
 import { deletePrivateObject } from "@/lib/r2";
+import { resolveStoredMediaUrl } from "@/lib/media-url";
 
 export const Route = createFileRoute("/internal-admin/media")({
   component: AdminMedia,
@@ -25,7 +26,7 @@ type Row = {
 };
 
 async function assertAdmin() {
-  return requireAdminMfa();
+  return requireConsoleAccess();
 }
 
 const listMedia = createServerFn({ method: "GET" }).handler(async () => {
@@ -36,7 +37,12 @@ const listMedia = createServerFn({ method: "GET" }).handler(async () => {
     from media
     order by created_at desc
   `;
-  return rows as Row[];
+  const mapped = [];
+  for (const row of rows as Row[]) {
+    const signed = await resolveStoredMediaUrl(row.url);
+    mapped.push({ ...row, url: signed || row.url });
+  }
+  return mapped;
 });
 
 const deleteMedia = createServerFn({ method: "POST" })

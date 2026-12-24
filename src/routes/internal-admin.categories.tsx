@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { requireAdminMfa } from "@/lib/authorize";
+import { requireOpportunityStaff } from "@/lib/authorize";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Pencil, Trash2, Plus, X } from "lucide-react";
@@ -25,7 +25,7 @@ interface Row {
 const empty = (): Partial<Row> => ({ slug: "", label: "", icon: "Sparkles", blurb: "", sort_order: 0 });
 
 const listCategories = createServerFn({ method: "GET" }).handler(async () => {
-  await requireAdminMfa();
+  await requireOpportunityStaff();
   const sql = getSql();
   const rows = await sql`
     select id, slug, label, icon, blurb, sort_order
@@ -45,7 +45,7 @@ const listCategories = createServerFn({ method: "GET" }).handler(async () => {
 const deleteCategory = createServerFn({ method: "POST" })
   .validator((data: { id: string }) => data)
   .handler(async ({ data }) => {
-    await requireAdminMfa();
+    await requireOpportunityStaff();
     const sql = getSql();
     await sql`delete from categories where id = ${data.id}`;
     return { ok: true as const };
@@ -63,7 +63,7 @@ const upsertCategory = createServerFn({ method: "POST" })
     }) => data,
   )
   .handler(async ({ data }) => {
-    await requireAdminMfa();
+    await requireOpportunityStaff();
     const sql = getSql();
     const blurb = data.blurb ?? "";
     if (data.id) {

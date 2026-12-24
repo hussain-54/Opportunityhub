@@ -11,6 +11,7 @@ export const newsletterSubscribeSchema = z.object({
   email: emailSchema,
   firstName: z.string().trim().max(100).optional().nullable(),
   source: z.string().trim().max(64).optional(),
+  consent: z.boolean().optional(),
 });
 
 export const contactMessageSchema = z.object({

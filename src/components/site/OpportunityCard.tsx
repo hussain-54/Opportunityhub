@@ -9,6 +9,8 @@ import {
   listingImage,
   organizationLabel,
 } from "@/lib/listing-display";
+import { fundingTypeLabel } from "@/lib/funding";
+import { getDeadlineStatus } from "@/lib/opportunity-status";
 
 interface Props {
   opportunity: Opportunity;
@@ -30,7 +32,14 @@ export function OpportunityCard({
   const org = organizationLabel(opportunity);
   const image = listingImage(opportunity);
   const funded = isFullyFunded(opportunity);
-  const partial = opportunity.fundingType === "partially_funded";
+  const fundingLabel =
+    opportunity.fundingType && opportunity.fundingType !== "unspecified"
+      ? fundingTypeLabel(opportunity.fundingType)
+      : null;
+  const expired =
+    !opportunity.deadlineIsRolling &&
+    Boolean(opportunity.deadline?.trim()) &&
+    getDeadlineStatus(opportunity.deadline) === "closed";
 
   if (isCompact) {
     return (
@@ -75,15 +84,24 @@ export function OpportunityCard({
           />
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          {funded && (
+          {funded && opportunity.verified && (
             <span className="rounded bg-success-soft px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-success">
               Fully funded
             </span>
           )}
-          {partial && (
+          {!funded && fundingLabel && (
             <span className="rounded bg-amber-soft px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber">
-              Partially funded
+              {fundingLabel}
             </span>
+          )}
+          {opportunity.verified && (
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-success">Verified</span>
+          )}
+          {opportunity.isSponsored && (
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Sponsored</span>
+          )}
+          {expired && (
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Expired</span>
           )}
           {category?.label && (
             <span className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">

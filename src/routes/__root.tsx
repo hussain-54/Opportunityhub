@@ -7,7 +7,8 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { createContext, useContext, useEffect, type ReactNode } from "react";
+import type { Category } from "@/data/opportunities";
 
 import appCss from "../styles.css?url";
 import { reportAppError } from "../lib/error-reporting";
@@ -17,6 +18,12 @@ import { BRAND_NAME, BRAND_SITE_DESCRIPTION, defaultTitle } from "@/lib/brand";
 import { absoluteUrl } from "@/lib/site-url";
 
 const THEME_BOOT_SCRIPT = `(function(){try{var k='futurebridge-theme';var t=localStorage.getItem(k);var d=window.matchMedia('(prefers-color-scheme: dark)').matches;var dark=t==='dark'||(t!=='light'&&d);var r=document.documentElement;r.classList.toggle('dark',dark);r.style.colorScheme=dark?'dark':'light';}catch(e){}})();`;
+
+const PublicCategoriesContext = createContext<Category[]>([]);
+
+export function usePublicCategories() {
+  return useContext(PublicCategoriesContext);
+}
 
 function NotFoundComponent() {
   return (
@@ -31,7 +38,7 @@ function NotFoundComponent() {
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <Link
-            to="/opportunities"
+            to="/search"
             className="inline-flex items-center rounded-xl bg-bridge px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-navy"
           >
             Search opportunities
@@ -44,17 +51,14 @@ function NotFoundComponent() {
           </Link>
         </div>
         <div className="mt-8 flex flex-wrap justify-center gap-3 text-sm">
-          <Link to="/category/$slug" params={{ slug: "scholarships" }} className="text-bridge hover:underline">
-            Scholarships
-          </Link>
-          <Link to="/category/$slug" params={{ slug: "fellowships" }} className="text-bridge hover:underline">
-            Fellowships
-          </Link>
-          <Link to="/category/$slug" params={{ slug: "internships" }} className="text-bridge hover:underline">
-            Internships
+          <Link to="/opportunities" className="text-bridge hover:underline">
+            All opportunities
           </Link>
           <Link to="/deadlines" className="text-bridge hover:underline">
             Deadlines
+          </Link>
+          <Link to="/blog" className="text-bridge hover:underline">
+            News & Insights
           </Link>
         </div>
       </div>
@@ -101,6 +105,11 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  loader: async () => {
+    const { listCategories } = await import("@/lib/content");
+    const categories = await listCategories().catch(() => []);
+    return { categories };
+  },
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -113,11 +122,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:url", content: absoluteUrl("/") },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@FutureBridge" },
-      { name: "theme-color", content: "#0B1F3A" },
-      { name: "msapplication-TileColor", content: "#0B1F3A" },
+      { name: "theme-color", content: "#102440" },
+      { name: "msapplication-TileColor", content: "#102440" },
+      { property: "og:image", content: absoluteUrl("/brand/og-default.svg") },
     ],
     links: [
-      { rel: "canonical", href: absoluteUrl("/") },
       { rel: "stylesheet", href: appCss },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
@@ -167,11 +176,14 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const { categories } = Route.useLoaderData();
 
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        <Outlet />
+        <PublicCategoriesContext.Provider value={categories ?? []}>
+          <Outlet />
+        </PublicCategoriesContext.Provider>
         <Toaster position="top-center" richColors />
       </ThemeProvider>
     </QueryClientProvider>

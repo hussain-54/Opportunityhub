@@ -3,7 +3,9 @@ import type { FundingType } from "@/data/opportunities";
 export const FUNDING_TYPES: readonly FundingType[] = [
   "fully_funded",
   "partially_funded",
+  "tuition_only",
   "paid",
+  "unpaid",
   "free",
   "self_funded",
   "unspecified",
@@ -12,7 +14,9 @@ export const FUNDING_TYPES: readonly FundingType[] = [
 const LABELS: Record<FundingType, string> = {
   fully_funded: "Fully funded",
   partially_funded: "Partially funded",
+  tuition_only: "Tuition only",
   paid: "Paid",
+  unpaid: "Unpaid",
   free: "Free",
   self_funded: "Self-funded",
   unspecified: "Funding TBA",

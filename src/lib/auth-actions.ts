@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { isAdminRole, isBloggerRole, isStaffRole } from "@/lib/roles";
+import { isBloggerRole, isConsoleRole, isStaffRole } from "@/lib/roles";
 
 /** After client sign-in, verify profile role for account vs admin consoles. */
 export const assertAccountLoginAllowed = createServerFn({ method: "POST" }).handler(async () => {
@@ -24,7 +24,7 @@ export const assertAdminLoginAllowed = createServerFn({ method: "POST" }).handle
 
   const session = await getSessionFromRequest();
   if (!session) return { ok: false as const, reason: "unauthenticated" };
-  if (!isAdminRole(session.role) || session.suspended) {
+  if (!isConsoleRole(session.role) || session.suspended) {
     const req = getRequest();
     if (req) await auth.api.signOut({ headers: req.headers });
     return { ok: false as const, reason: "not_admin" };

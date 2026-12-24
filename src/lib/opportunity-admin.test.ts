@@ -19,6 +19,21 @@ describe("opportunity admin validation", () => {
     expect(parsed.slug).toBe("rhodes-scholarship");
     expect(parsed.deadline).toBeNull();
     expect(parsed.host_country_id).toBeNull();
+    expect(parsed.source_url).toBeNull();
+  });
+
+  it("keeps official source and deadline notes for editorial drafts", () => {
+    const parsed = parseOpportunityInput({
+      ...base,
+      source_url: "https://si.se/en/apply/scholarships/swedish-institute-scholarships-for-global-professionals/",
+      deadline: "2027-01-15",
+      deadline_note: "University Admissions first round closes 15 January 2027.",
+      deadline_confidence: "sourced",
+    });
+    expect(parsed.source_url).toContain("si.se");
+    expect(parsed.deadline).toBe("2027-01-15");
+    expect(parsed.deadline_note).toContain("15 January 2027");
+    expect(parsed.deadline_confidence).toBe("sourced");
   });
 
   it("rejects invalid slugs and URLs", () => {

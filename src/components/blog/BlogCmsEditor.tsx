@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { sanitizeHtml } from "@/lib/sanitize-html";
 import { toast } from "sonner";
 import { ImageUploader } from "@/components/admin/ImageUploader";
 import { RichTextEditor, htmlToParagraphs } from "@/components/admin/RichTextEditor";
@@ -64,6 +65,33 @@ export function BlogCmsEditor({
     scheduled_for: value?.scheduled_for ?? "",
   }));
   const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!payload.title.trim()) return;
+    const handle = window.setTimeout(() => {
+      void saveBlogCmsPost({
+        data: {
+          id: value?.id,
+          payload: {
+            ...payload,
+            slug: payload.slug || slugify(payload.title),
+            body: payload.body.length ? payload.body : htmlToParagraphs(payload.content_html),
+            author: lockAuthor ? authorName || payload.author : payload.author,
+          },
+        },
+      })
+        .then((result) => {
+          setSavedAt(new Date().toLocaleTimeString());
+          if (!value?.id) onSaved(result.id);
+        })
+        .catch(() => {
+          /* autosave is best-effort */
+        });
+    }, 4000);
+    return () => window.clearTimeout(handle);
+  }, [payload, value?.id, lockAuthor, authorName, onSaved]);
 
   function patch(next: Partial<BlogCmsPayload>) {
     setPayload((prev) => ({ ...prev, ...next }));
@@ -187,13 +215,29 @@ export function BlogCmsEditor({
           onChange={(scheduled_for) => patch({ scheduled_for })}
         />
       </div>
-      <button
-        type="submit"
-        disabled={busy}
-        className="bg-navy px-5 py-3 font-mono text-[10px] font-bold uppercase tracking-widest text-white hover:bg-orange disabled:opacity-60"
-      >
-        {busy ? "Saving…" : "Save draft"}
-      </button>
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="submit"
+          disabled={busy}
+          className="bg-navy px-5 py-3 font-mono text-[10px] font-bold uppercase tracking-widest text-white hover:bg-orange disabled:opacity-60"
+        >
+          {busy ? "Saving…" : "Save draft"}
+        </button>
+        <button
+          type="button"
+          onClick={() => setPreview((v) => !v)}
+          className="border border-rule px-4 py-3 text-xs font-semibold uppercase tracking-widest text-navy"
+        >
+          {preview ? "Hide preview" : "Preview"}
+        </button>
+        {savedAt ? <span className="text-xs text-ink-muted">Autosaved {savedAt}</span> : null}
+      </div>
+      {preview ? (
+        <div
+          className="prose max-w-none border border-rule bg-paper p-4"
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(payload.content_html) }}
+        />
+      ) : null}
     </form>
   );
 }

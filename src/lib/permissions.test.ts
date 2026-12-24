@@ -38,4 +38,15 @@ describe("can()", () => {
       false,
     );
   });
+
+  it("lets editors and opportunity managers into the console after MFA", () => {
+    expect(can({ role: "editor", aal: "aal2" }, "admin.access")).toBe(true);
+    expect(can({ role: "opportunity_manager", aal: "aal2" }, "admin.access")).toBe(true);
+    expect(can({ role: "editor", aal: "aal2" }, "blog.review")).toBe(true);
+    expect(can({ role: "editor", aal: "aal2" }, "blog.publish")).toBe(false);
+    expect(can({ role: "opportunity_manager", aal: "aal2" }, "content.edit")).toBe(true);
+    expect(can({ role: "opportunity_manager", aal: "aal2" }, "content.publish")).toBe(false);
+    expect(can({ role: "opportunity_manager", aal: "aal2" }, "users.manage")).toBe(false);
+    expect(can({ role: "author", aal: "aal2" }, "admin.access")).toBe(false);
+  });
 });

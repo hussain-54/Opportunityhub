@@ -1,4 +1,10 @@
-import { isAdminRole, isStaffRole, isSuperAdminRole, type UserRole } from "@/lib/roles";
+import {
+  isAdminRole,
+  isOpportunityStaff,
+  isStaffRole,
+  isSuperAdminRole,
+  type UserRole,
+} from "@/lib/roles";
 
 export type Action =
   | "admin.access"
@@ -48,16 +54,16 @@ export function can(
 
   switch (action) {
     case "admin.access":
-      return isStaffRole(role) && role !== "blogger" && hasAdminStepUp(actor);
-    case "content.publish":
-      return (isAdminRole(role) || role === "editor") && hasAdminStepUp(actor);
-    case "content.edit":
       return (
-        (isAdminRole(role) || role === "editor" || role === "author") &&
-        (hasAdminStepUp(actor) || role === "author")
+        (isAdminRole(role) || role === "editor" || role === "opportunity_manager") &&
+        hasAdminStepUp(actor)
       );
-    case "content.delete":
+    case "content.publish":
       return isAdminRole(role) && hasAdminStepUp(actor);
+    case "content.edit":
+      return isOpportunityStaff(role) && hasAdminStepUp(actor);
+    case "content.delete":
+      return isOpportunityStaff(role) && hasAdminStepUp(actor);
     case "users.read":
       return isAdminRole(role) && hasAdminStepUp(actor);
     case "users.assign_role":
@@ -83,14 +89,18 @@ export function can(
     case "blog.submit":
       return (role === "blogger" || role === "author") && hasAdminStepUp(actor);
     case "blog.review":
-      return isAdminRole(role) && hasAdminStepUp(actor);
+      return (isAdminRole(role) || role === "editor") && hasAdminStepUp(actor);
     case "blog.publish":
       if (!hasAdminStepUp(actor)) return false;
-      if (isAdminRole(role) || role === "editor") return true;
-      return (role === "blogger" || role === "author") && actor.canPublishBlog === true;
+      if (isAdminRole(role)) return true;
+      return (role === "blogger" || role === "author" || role === "editor") && actor.canPublishBlog === true;
     case "media.upload":
       return (
-        (isAdminRole(role) || role === "editor" || role === "blogger" || role === "author") &&
+        (isAdminRole(role) ||
+          role === "editor" ||
+          role === "blogger" ||
+          role === "author" ||
+          role === "opportunity_manager") &&
         hasAdminStepUp(actor)
       );
     default:

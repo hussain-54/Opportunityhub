@@ -1,6 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { OpportunityCard } from "@/components/site/OpportunityCard";
+import { EmptyState } from "@/components/site/EmptyState";
 import { listCategories, listOpportunitiesForRegion, buildCategoryMap } from "@/lib/content";
 import type { Category, Opportunity } from "@/data/opportunities";
 import type { Region } from "@/lib/taxonomy";
@@ -9,12 +10,12 @@ import { absoluteUrl } from "@/lib/site-url";
 
 export const Route = createFileRoute("/region/$slug")({
   loader: async ({ params }) => {
-    const [{ region, opportunities }, categories] = await Promise.all([
+    const [{ region, opportunities, total }, categories] = await Promise.all([
       listOpportunitiesForRegion(params.slug),
       listCategories(),
     ]);
     if (!region) throw notFound();
-    return { region, opportunities, categories };
+    return { region, opportunities, total, categories };
   },
   head: ({ loaderData, params }) => {
     if (!loaderData) return { meta: [{ title: pageTitle("Region") }] };
@@ -46,9 +47,10 @@ export const Route = createFileRoute("/region/$slug")({
 });
 
 function RegionPage() {
-  const { region, opportunities, categories } = Route.useLoaderData() as {
+  const { region, opportunities, total, categories } = Route.useLoaderData() as {
     region: Region;
     opportunities: Opportunity[];
+    total: number;
     categories: Category[];
   };
   const catMap = buildCategoryMap(categories);
@@ -61,8 +63,7 @@ function RegionPage() {
           {region.name}
         </h1>
         <p className="mt-4 max-w-2xl text-lg text-ink-muted">
-          {opportunities.length} live{" "}
-          {opportunities.length === 1 ? "opportunity" : "opportunities"} linked to this region.
+          {total} live {total === 1 ? "opportunity" : "opportunities"} linked to this region.
         </p>
         <Link
           to="/opportunities"
@@ -73,13 +74,11 @@ function RegionPage() {
         </Link>
       </section>
       <section className="container-prose pb-20">
-        {opportunities.length === 0 ? (
-          <div className="rounded-2xl border border-rule bg-surface p-16 text-center">
-            <p className="font-display text-2xl text-navy">No listings mapped yet</p>
-            <p className="mt-2 text-ink-muted">
-              Taxonomy seeding is live; host-country links will populate as editors update records.
-            </p>
-          </div>
+        {total === 0 ? (
+          <EmptyState
+            title="No published opportunities for this region yet"
+            body="Listings appear here when a verified opportunity is hosted in this region or open to applicants from it."
+          />
         ) : (
           <div className="grid gap-x-8 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
             {opportunities.map((op) => (

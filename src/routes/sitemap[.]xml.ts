@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
-import { listActiveOrganizations, listCategories, listOpportunities, listBlogPosts } from "@/lib/content";
+import { listActiveOrganizations, listCategories, listPublishedOpportunityIndex, listBlogPosts } from "@/lib/content";
 import { listCountries, listRegions } from "@/lib/taxonomy";
 import { getSiteUrl } from "@/lib/site-url";
 
@@ -14,11 +14,11 @@ interface SitemapEntry {
 export const Route = createFileRoute("/sitemap.xml")({
   server: {
     handlers: {
-      GET: async () => {
-        const base = getSiteUrl();
+      GET: async ({ request }) => {
+        const base = getSiteUrl() || new URL(request.url).origin;
         const [categories, opportunities, blogPosts, regions, countries, organizations] = await Promise.all([
           listCategories().catch(() => []),
-          listOpportunities().catch(() => []),
+          listPublishedOpportunityIndex(2000).catch(() => []),
           listBlogPosts().catch(() => []),
           listRegions().catch(() => []),
           listCountries().catch(() => []),
@@ -28,8 +28,10 @@ export const Route = createFileRoute("/sitemap.xml")({
         const entries: SitemapEntry[] = [
           { path: "/", changefreq: "daily", priority: "1.0" },
           { path: "/opportunities", changefreq: "daily", priority: "0.9" },
+          { path: "/search", changefreq: "daily", priority: "0.7" },
+          { path: "/advertise", changefreq: "monthly", priority: "0.4" },
+          { path: "/editorial-policy", changefreq: "yearly", priority: "0.4" },
           { path: "/deadlines", changefreq: "daily", priority: "0.8" },
-          { path: "/saved", changefreq: "weekly", priority: "0.4" },
           { path: "/blog", changefreq: "weekly", priority: "0.7" },
           { path: "/guidelines", changefreq: "weekly", priority: "0.7" },
           { path: "/about", changefreq: "monthly", priority: "0.5" },

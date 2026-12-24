@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { OpportunityCard } from "@/components/site/OpportunityCard";
-import { fetchPublicCategories, fetchPublicOpportunities } from "@/lib/public-content";
+import { fetchPublicCategories, fetchPublicOpportunitiesBySlugs } from "@/lib/public-content";
 import type { Category, Opportunity } from "@/data/opportunities";
 import { useAuth } from "@/lib/use-auth";
 import { getLocalSavedSlugs } from "@/lib/bookmarks";
@@ -12,11 +12,8 @@ import { absoluteUrl } from "@/lib/site-url";
 
 export const Route = createFileRoute("/saved")({
   loader: async () => {
-    const [categories, opportunities] = await Promise.all([
-      fetchPublicCategories(),
-      fetchPublicOpportunities(),
-    ]);
-    return { categories, opportunities };
+    const categories = await fetchPublicCategories();
+    return { categories };
   },
   head: () => ({
     meta: [
@@ -36,12 +33,10 @@ export const Route = createFileRoute("/saved")({
 
 function SavedPage() {
   const { user } = useAuth();
-  const { categories, opportunities } = Route.useLoaderData() as {
-    categories: Category[];
-    opportunities: Opportunity[];
-  };
+  const { categories } = Route.useLoaderData() as { categories: Category[] };
   const catMap = Object.fromEntries(categories.map((c) => [c.slug, c]));
   const [slugs, setSlugs] = useState<string[]>([]);
+  const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -63,6 +58,24 @@ function SavedPage() {
       cancelled = true;
     };
   }, [user?.id]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (slugs.length === 0) {
+      setOpportunities([]);
+      return;
+    }
+    void fetchPublicOpportunitiesBySlugs({ data: { slugs } })
+      .then((rows) => {
+        if (!cancelled) setOpportunities(rows ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) setOpportunities([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [slugs]);
 
   const saved = useMemo(
     () => opportunities.filter((o) => slugs.includes(o.slug)),

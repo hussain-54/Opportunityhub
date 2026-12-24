@@ -13,7 +13,9 @@ export interface Category {
 export type FundingType =
   | "fully_funded"
   | "partially_funded"
+  | "tuition_only"
   | "paid"
+  | "unpaid"
   | "free"
   | "self_funded"
   | "unspecified";
@@ -70,12 +72,22 @@ export interface Opportunity {
   hostCountrySlug?: string;
   hostCountryIso2?: string;
   regionSlug?: string;
+  eligibleCountrySlugs?: string[];
+  eligibleRegionSlugs?: string[];
   degreeLevels?: string[];
   degreeLevelLabels?: string[];
+  fieldLabels?: string[];
+  startDate?: string;
   faqs?: OpportunityFaq[];
   publishedAt: string;
   readingMinutes: number;
   saveCount?: number;
+  isSponsored?: boolean;
+  sponsorName?: string;
+  isAffiliate?: boolean;
+  affiliateDisclosure?: string;
+  seoTitle?: string;
+  seoDescription?: string;
 }
 
 export interface OpportunityFaq {
@@ -101,4 +113,6 @@ export interface BlogPost {
   canonicalUrl?: string;
   ogImage?: string;
   imageAlt?: string;
+  authorSlug?: string;
+  authorId?: string;
 }

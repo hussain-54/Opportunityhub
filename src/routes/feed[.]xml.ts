@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
-import { listOpportunities } from "@/lib/content";
+import { listPublishedOpportunityIndex } from "@/lib/content";
 import { getSiteUrl } from "@/lib/site-url";
 import { BRAND_NAME, BRAND_SITE_DESCRIPTION } from "@/lib/brand";
 
@@ -15,10 +15,10 @@ function escapeXml(s: string) {
 export const Route = createFileRoute("/feed.xml")({
   server: {
     handlers: {
-      GET: async () => {
-        const base = getSiteUrl();
-        const opportunities = await listOpportunities().catch(() => []);
-        const items = opportunities.slice(0, 50).map((op) => {
+      GET: async ({ request }) => {
+        const base = getSiteUrl() || new URL(request.url).origin;
+        const opportunities = await listPublishedOpportunityIndex(50).catch(() => []);
+        const items = opportunities.map((op) => {
           const link = `${base}/opportunity/${op.slug}`;
           const pub = op.publishedAt ? new Date(op.publishedAt).toUTCString() : new Date().toUTCString();
           return [

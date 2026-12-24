@@ -10,8 +10,11 @@ const NAV = [
   { href: "/blogger/posts", label: "My Posts" },
   { href: "/blogger/posts/new", label: "Create Post" },
   { href: "/blogger/drafts", label: "Drafts" },
+  { href: "/blogger/in-review", label: "In review" },
+  { href: "/blogger/approved", label: "Approved" },
   { href: "/blogger/published", label: "Published" },
   { href: "/blogger/scheduled", label: "Scheduled" },
+  { href: "/blogger/archived", label: "Archived" },
   { href: "/blogger/media", label: "Media Library" },
   { href: "/blogger/profile", label: "Profile" },
 ];

@@ -29,6 +29,12 @@ const ALLOWED_TAGS = new Set([
   "img",
   "figure",
   "figcaption",
+  "table",
+  "thead",
+  "tbody",
+  "tr",
+  "th",
+  "td",
 ]);
 
 const ALLOWED_ATTRS: Record<string, Set<string>> = {
@@ -40,6 +46,12 @@ const ALLOWED_ATTRS: Record<string, Set<string>> = {
   img: new Set(["src", "alt", "title"]),
   figure: new Set(["class"]),
   figcaption: new Set(["class"]),
+  table: new Set(["class"]),
+  thead: new Set(["class"]),
+  tbody: new Set(["class"]),
+  tr: new Set(["class"]),
+  th: new Set(["class", "colspan", "rowspan"]),
+  td: new Set(["class", "colspan", "rowspan"]),
 };
 
 function isSafeUrl(value: string): boolean {

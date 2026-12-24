@@ -4,6 +4,8 @@ import { useState, type FormEvent } from "react";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { OpportunityCard } from "@/components/site/OpportunityCard";
 import { Newsletter } from "@/components/site/Newsletter";
+import { EmptyState } from "@/components/site/EmptyState";
+import { AdSlot } from "@/components/site/AdSlot";
 import { SectionHeader } from "@/components/site/home/SectionHeader";
 import { CategoryBand } from "@/components/site/home/CategoryBand";
 import { GuidelinesBand } from "@/components/site/home/GuidelinesBand";
@@ -13,16 +15,13 @@ import {
   listClosingSoon,
   listBlogPosts,
   buildCategoryMap,
+  countOpportunities,
+  countOpportunitiesByRegion,
 } from "@/lib/content";
 import { listRegions, listDegreeLevels } from "@/lib/taxonomy";
 import type { Category, Opportunity, BlogPost } from "@/data/opportunities";
 import type { Region, DegreeLevel } from "@/lib/taxonomy";
-import {
-  daysLeftLabel,
-  formatListingTitle,
-  isFullyFunded,
-  countLiveFullyFundedScholarships,
-} from "@/lib/listing-display";
+import { daysLeftLabel, formatListingTitle } from "@/lib/listing-display";
 import {
   BRAND_NAME,
   BRAND_TAGLINE,
@@ -30,152 +29,103 @@ import {
   BRAND_SITE_DESCRIPTION,
   BRAND_HERO_HEADLINE,
   BRAND_HERO_SUPPORT,
+  BRAND_NEWS,
   pageTitle,
 } from "@/lib/brand";
 import { absoluteUrl } from "@/lib/site-url";
 
-function byCategory(ops: Opportunity[], slug: string, limit = 6) {
-  const funded = ops.filter((o) => o.category === slug && isFullyFunded(o));
-  const pool = funded.length > 0 ? funded : ops.filter((o) => o.category === slug);
-  return pool.slice(0, limit);
-}
-
-const CATEGORY_BROWSE = [
-  { slug: "scholarships", label: "Scholarships" },
-  { slug: "fellowships", label: "Fellowships" },
-  { slug: "internships", label: "Internships" },
-  { slug: "grants", label: "Grants" },
-  { slug: "conferences", label: "Conferences" },
-  { slug: "competitions", label: "Competitions" },
-  { slug: "summer-programs", label: "Summer Programs" },
-  { slug: "courses", label: "Free Online Courses" },
-  { slug: "accelerators", label: "Accelerators" },
-  { slug: "awards", label: "Awards" },
-] as const;
-
 export const Route = createFileRoute("/")({
   loader: async () => {
-    // Degrade gracefully when Supabase/network is temporarily unavailable —
-    // never turn a data outage into a blank HTTP 500 homepage.
-    const [categories, all, closingSoon, regions, levels, posts] = await Promise.all([
+    const [
+      categories,
+      latest,
+      featuredFlagged,
+      closingSoon,
+      regions,
+      levels,
+      news,
+      guidelines,
+      publishedCount,
+      regionCounts,
+      bandScholarships,
+      bandFellowships,
+      bandInternships,
+      bandGrants,
+      bandJobs,
+    ] = await Promise.all([
       listCategories().catch(() => [] as Category[]),
-      listOpportunities().catch(() => [] as Opportunity[]),
+      listOpportunities({ limit: 9 }).catch(() => [] as Opportunity[]),
+      listOpportunities({ featured: true, limit: 8 }).catch(() => [] as Opportunity[]),
       listClosingSoon(8).catch(() => [] as Opportunity[]),
       listRegions().catch(() => [] as Region[]),
       listDegreeLevels().catch(() => [] as DegreeLevel[]),
-      listBlogPosts({ limit: 6 }).catch(() => [] as BlogPost[]),
+      listBlogPosts({ limit: 8, kind: "news" }).catch(() => [] as BlogPost[]),
+      listBlogPosts({ limit: 6, kind: "guidelines" }).catch(() => [] as BlogPost[]),
+      countOpportunities().catch(() => 0),
+      countOpportunitiesByRegion().catch(() => ({}) as Record<string, number>),
+      listOpportunities({ category: "scholarships", limit: 6 }).catch(() => [] as Opportunity[]),
+      listOpportunities({ category: "fellowships", limit: 6 }).catch(() => [] as Opportunity[]),
+      listOpportunities({ category: "internships", limit: 6 }).catch(() => [] as Opportunity[]),
+      listOpportunities({ category: "grants", limit: 6 }).catch(() => [] as Opportunity[]),
+      listOpportunities({ category: "jobs", limit: 6 }).catch(() => [] as Opportunity[]),
     ]);
-    const fullyFunded = all.filter(isFullyFunded);
-    const pool = fullyFunded.length > 0 ? fullyFunded : all;
-    const scholarships = pool.filter((o) => o.category === "scholarships");
-    const latestPool = scholarships.length > 0 ? scholarships : pool;
-    const featuredFlagged = pool.filter((o) => o.featured);
-    const featured =
-      featuredFlagged.length >= 6
-        ? featuredFlagged.slice(0, 8)
-        : [...featuredFlagged, ...pool.filter((o) => !o.featured)].slice(0, 8);
-    const latestAll = pool.slice(0, 9);
-
+    const featured = featuredFlagged.length > 0 ? featuredFlagged : latest.slice(0, 8);
     return {
       categories,
-      all,
-      liveCount: countLiveFullyFundedScholarships(all),
       closingSoon,
-      latest: latestAll,
-      latestScholarships: latestPool.slice(0, 6),
-      undergrad: byCategory(
-        all.filter((o) => (o.degreeLevels ?? []).includes("bachelor") || (o.degreeLevelLabels ?? []).some((l) => /bachelor|undergrad/i.test(l))),
-        "scholarships",
-        4,
-      ),
-      masters: byCategory(
-        all.filter((o) => (o.degreeLevels ?? []).includes("master") || (o.degreeLevelLabels ?? []).some((l) => /master/i.test(l))),
-        "scholarships",
-        4,
-      ),
-      phd: byCategory(
-        all.filter((o) => (o.degreeLevels ?? []).includes("phd") || (o.degreeLevelLabels ?? []).some((l) => /phd|doctoral/i.test(l))),
-        "scholarships",
-        4,
-      ),
+      latest,
       featured,
       regions,
       levels,
-      posts,
-      bandScholarships: byCategory(all, "scholarships"),
-      bandFellowships: byCategory(all, "fellowships"),
-      bandInternships: byCategory(all, "internships"),
-      bandGrants: byCategory(all, "grants"),
-      bandSummer: byCategory(all, "summer-programs"),
+      news,
+      guidelines,
+      regionCounts,
+      publishedCount,
+      bandScholarships,
+      bandFellowships,
+      bandInternships,
+      bandGrants,
+      bandJobs,
     };
   },
   head: () => ({
     meta: [
-      { title: pageTitle("Fully Funded Scholarships") },
+      { title: pageTitle("Opportunities") },
       { name: "description", content: BRAND_SITE_DESCRIPTION },
       { property: "og:title", content: `${BRAND_NAME} — ${BRAND_TAGLINE}` },
       { property: "og:description", content: BRAND_TAGLINE_ALT },
       { property: "og:url", content: absoluteUrl("/") },
+      { property: "og:image", content: absoluteUrl("/brand/og-default.svg") },
     ],
     links: [{ rel: "canonical", href: absoluteUrl("/") }],
   }),
   component: HomePage,
+  errorComponent: () => (
+    <div className="container-prose py-24 text-center text-danger">The homepage is temporarily unavailable.</div>
+  ),
 });
-
-const heroChips: { label: string; search: Record<string, string | boolean | undefined> }[] = [
-  { label: "Fully Funded", search: { fundingType: "fully_funded" } },
-  { label: "Open Now", search: { fundingType: "fully_funded", status: "open" } },
-  { label: "Scholarships", search: { fundingType: "fully_funded", category: "scholarships" } },
-  { label: "Internships", search: { category: "internships" } },
-  { label: "Fellowships", search: { category: "fellowships" } },
-  { label: "PhD", search: { fundingType: "fully_funded", level: "phd" } },
-  { label: "Undergraduate", search: { fundingType: "fully_funded", level: "bachelor" } },
-];
 
 function HomePage() {
   const navigate = useNavigate();
-  const data = Route.useLoaderData() as {
-    categories: Category[];
-    all: Opportunity[];
-    liveCount: number;
-    closingSoon: Opportunity[];
-    latest: Opportunity[];
-    latestScholarships: Opportunity[];
-    undergrad: Opportunity[];
-    masters: Opportunity[];
-    phd: Opportunity[];
-    featured: Opportunity[];
-    regions: Region[];
-    levels: DegreeLevel[];
-    posts: BlogPost[];
-    bandScholarships: Opportunity[];
-    bandFellowships: Opportunity[];
-    bandInternships: Opportunity[];
-    bandGrants: Opportunity[];
-    bandSummer: Opportunity[];
-  };
+  const data = Route.useLoaderData();
   const catMap = buildCategoryMap(data.categories);
-  const dbSlugs = new Set(data.categories.map((c) => c.slug));
-  const browseCats = CATEGORY_BROWSE.filter((c) => dbSlugs.has(c.slug) || ["scholarships", "fellowships", "internships", "grants"].includes(c.slug));
   const [query, setQuery] = useState("");
 
   function onSearch(e: FormEvent) {
     e.preventDefault();
     const q = query.trim();
     navigate({
-      to: "/opportunities",
-      search: { q: q || undefined, fundingType: "fully_funded", status: "open" },
+      to: "/search",
+      search: { q: q || undefined, status: "open" },
     });
   }
 
   return (
     <SiteLayout>
-      {/* A. Compact discovery hero */}
-      <section className="border-b border-rule bg-[linear-gradient(180deg,color-mix(in_srgb,var(--bridge)_6%,var(--paper))_0%,var(--paper)_100%)]">
+      <section className="border-b border-rule bg-paper">
         <div className="container-prose py-8 md:py-10">
           <p className="eyebrow text-bridge">
-            {BRAND_NAME} · {data.liveCount} fully funded{" "}
-            {data.liveCount === 1 ? "listing" : "listings"} live
+            {BRAND_NAME} · {data.publishedCount} published {data.publishedCount === 1 ? "listing" : "listings"}
           </p>
           <h1 className="mt-3 max-w-3xl font-display text-3xl font-bold tracking-tight text-navy md:text-4xl">
             {BRAND_HERO_HEADLINE}
@@ -197,211 +147,164 @@ function HomePage() {
                 aria-label="Search opportunities"
               />
             </div>
-            <button
-              type="submit"
-              className="rounded bg-navy px-5 py-2.5 text-sm font-semibold text-white hover:bg-bridge"
-            >
+            <button type="submit" className="rounded bg-navy px-5 py-2.5 text-sm font-semibold text-white hover:bg-bridge">
               Search
             </button>
           </form>
-
-          <div className="mt-4 flex flex-wrap gap-2">
-            {heroChips.map((chip) => (
-              <Link
-                key={chip.label}
-                to="/opportunities"
-                search={chip.search}
-                className="rounded border border-rule bg-surface px-3 py-1.5 text-xs font-semibold text-navy hover:border-bridge hover:text-bridge"
-              >
-                {chip.label}
-              </Link>
-            ))}
-          </div>
         </div>
       </section>
 
-      {/* Closing soon callout */}
-      {data.closingSoon.length > 0 && (
-        <section className="container-prose section-pad">
-          <SectionHeader title="Closing soon" seeAllTo="/deadlines" seeAllLabel="All deadlines" />
-          <ul className="divide-y divide-rule border border-rule bg-surface">
-            {data.closingSoon.map((op) => {
-              const levels = (op.degreeLevelLabels ?? op.degreeLevels ?? []).slice(0, 2).join(", ");
-              return (
-                <li key={op.slug}>
-                  <Link
-                    to="/opportunity/$slug"
-                    params={{ slug: op.slug }}
-                    className="grid gap-1 px-4 py-3 transition-colors hover:bg-paper sm:grid-cols-[1fr_auto_auto_auto] sm:items-center sm:gap-4"
-                  >
-                    <span className="font-semibold text-navy">{formatListingTitle(op)}</span>
-                    <span className="text-sm text-ink-muted">{op.country || "—"}</span>
-                    <span className="text-sm text-ink-muted">{levels || "—"}</span>
-                    <span className="text-sm font-semibold text-amber">{daysLeftLabel(op)}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
+      <section className="container-prose pt-8">
+        <AdSlot placement="home_top" />
+      </section>
 
-      {/* B. Latest opportunities */}
-      {data.latest.length > 0 && (
-        <section className="container-prose section-pad border-t border-rule">
-          <SectionHeader
-            title="Latest opportunities"
-            seeAllTo="/opportunities"
-            seeAllSearch={{ fundingType: "fully_funded", status: "open" }}
+      <section className="container-prose section-pad">
+        <SectionHeader title="Closing soon" seeAllTo="/deadlines" seeAllLabel="All deadlines" />
+        {data.closingSoon.length === 0 ? (
+          <EmptyState
+            title="No closing deadlines right now"
+            body="When verified listings have upcoming deadlines, they will appear here."
           />
+        ) : (
+          <ul className="divide-y divide-rule border border-rule bg-surface">
+            {data.closingSoon.map((op) => (
+              <li key={op.slug}>
+                <Link
+                  to="/opportunity/$slug"
+                  params={{ slug: op.slug }}
+                  className="grid gap-1 px-4 py-3 transition-colors hover:bg-paper sm:grid-cols-[1fr_auto_auto] sm:items-center sm:gap-4"
+                >
+                  <span className="font-semibold text-navy">{formatListingTitle(op)}</span>
+                  <span className="text-sm text-ink-muted">{op.country || "—"}</span>
+                  <span className="text-sm font-semibold text-amber">{daysLeftLabel(op)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="container-prose section-pad border-t border-rule">
+        <SectionHeader title="Latest opportunities" seeAllTo="/opportunities" />
+        {data.latest.length === 0 ? (
+          <EmptyState
+            title="The catalogue is being prepared"
+            body="Published opportunities will show here after editorial review. No placeholder listings are shown."
+          />
+        ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {data.latest.map((op) => (
               <OpportunityCard key={op.slug} opportunity={op} category={catMap[op.category]} showReadTime />
             ))}
           </div>
-        </section>
-      )}
+        )}
+      </section>
 
-      {/* C. Featured */}
-      {data.featured.length > 0 && (
-        <section className="container-prose section-pad border-t border-rule">
-          <SectionHeader
-            title="Featured & editor’s picks"
-            seeAllTo="/opportunities"
-            seeAllSearch={{ fundingType: "fully_funded" }}
-          />
+      <section className="container-prose section-pad border-t border-rule">
+        <SectionHeader title="Featured" seeAllTo="/opportunities" />
+        {data.featured.length === 0 ? (
+          <EmptyState title="No featured listings yet" body="Editors can feature verified opportunities from the admin console." />
+        ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {data.featured.map((op) => (
-              <OpportunityCard
-                key={op.slug}
-                opportunity={op}
-                variant="feature"
-                category={catMap[op.category]}
-                showReadTime
-              />
+              <OpportunityCard key={op.slug} opportunity={op} variant="feature" category={catMap[op.category]} />
             ))}
           </div>
-        </section>
-      )}
+        )}
+      </section>
 
-      {/* D. Browse by category */}
       <section className="container-prose section-pad border-t border-rule">
         <SectionHeader title="Browse by category" />
-        <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-          {browseCats.map((c) => (
-            <Link
-              key={c.slug}
-              to="/category/$slug"
-              params={{ slug: c.slug }}
-              className="border border-rule bg-surface px-3 py-3 text-sm font-semibold text-navy transition-colors hover:border-bridge hover:text-bridge"
-            >
-              {c.label}
-            </Link>
-          ))}
-          <Link
-            to="/opportunities"
-            search={{ q: "united nations" }}
-            className="border border-rule bg-surface px-3 py-3 text-sm font-semibold text-navy transition-colors hover:border-bridge hover:text-bridge"
-          >
-            United Nations
-          </Link>
-        </div>
-      </section>
-
-      {/* E. Browse by region */}
-      {data.regions.length > 0 && (
-        <section className="container-prose section-pad border-t border-rule">
-          <SectionHeader title="Browse by region" />
-          <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7">
-            {data.regions
-              .filter((r) => r.slug !== "global")
-              .map((r) => (
-                <Link
-                  key={r.slug}
-                  to="/region/$slug"
-                  params={{ slug: r.slug }}
-                  className="border border-rule bg-surface px-3 py-3 text-center text-sm font-semibold text-navy hover:border-bridge hover:text-bridge"
-                >
-                  {r.name}
-                </Link>
-              ))}
+        {data.categories.length === 0 ? (
+          <EmptyState title="Categories are not published yet" body="Browse paths will appear once the marketplace taxonomy is available." />
+        ) : (
+          <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+            {data.categories.slice(0, 15).map((c) => (
+              <Link
+                key={c.slug}
+                to="/category/$slug"
+                params={{ slug: c.slug }}
+                className="border border-rule bg-surface px-3 py-3 text-sm font-semibold text-navy transition-colors hover:border-bridge hover:text-bridge"
+              >
+                {c.label}
+              </Link>
+            ))}
           </div>
-        </section>
-      )}
-
-      {/* F. Scholarships editorial section */}
-      <section className="container-prose section-pad border-t border-rule">
-        <SectionHeader
-          title="Scholarships"
-          seeAllTo="/category/$slug"
-          seeAllParams={{ slug: "scholarships" }}
-        />
-        <div className="mb-6 flex flex-wrap gap-2">
-          <Link
-            to="/opportunities"
-            search={{ category: "scholarships", fundingType: "fully_funded" }}
-            className="rounded border border-rule px-3 py-1.5 text-xs font-semibold text-navy hover:border-bridge"
-          >
-            Fully funded
-          </Link>
-          <Link
-            to="/opportunities"
-            search={{ category: "scholarships", level: "bachelor", fundingType: "fully_funded" }}
-            className="rounded border border-rule px-3 py-1.5 text-xs font-semibold text-navy hover:border-bridge"
-          >
-            Undergraduate
-          </Link>
-          <Link
-            to="/opportunities"
-            search={{ category: "scholarships", level: "master", fundingType: "fully_funded" }}
-            className="rounded border border-rule px-3 py-1.5 text-xs font-semibold text-navy hover:border-bridge"
-          >
-            Master&apos;s
-          </Link>
-          <Link
-            to="/opportunities"
-            search={{ category: "scholarships", level: "phd", fundingType: "fully_funded" }}
-            className="rounded border border-rule px-3 py-1.5 text-xs font-semibold text-navy hover:border-bridge"
-          >
-            PhD
-          </Link>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {data.latestScholarships.map((op) => (
-            <OpportunityCard key={op.slug} opportunity={op} category={catMap[op.category]} />
-          ))}
-        </div>
+        )}
       </section>
 
-      {/* G. Fellowships & Internships */}
-      <CategoryBand title="Fellowships" categorySlug="fellowships" items={data.bandFellowships} />
-      <CategoryBand title="Internships" categorySlug="internships" items={data.bandInternships} reverse />
-      <CategoryBand title="Grants" categorySlug="grants" items={data.bandGrants} />
-      <CategoryBand title="Summer Programs" categorySlug="summer-programs" items={data.bandSummer} reverse />
+      <section className="container-prose section-pad border-t border-rule">
+        <SectionHeader title="Browse by region" />
+        {data.regions.length === 0 ? (
+          <EmptyState title="Regions are not available yet" body="Regional browsing will appear when taxonomy data is loaded." />
+        ) : (
+          <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-4">
+            {data.regions.map((r) => (
+              <Link
+                key={r.slug}
+                to="/region/$slug"
+                params={{ slug: r.slug }}
+                className="border border-rule bg-surface px-3 py-3 text-sm font-semibold text-navy hover:border-bridge hover:text-bridge"
+              >
+                <span className="block">{r.slug === "global" ? "Worldwide" : r.name}</span>
+                <span className="mt-1 block text-xs font-normal text-ink-muted">
+                  {data.regionCounts[r.slug] ?? 0} {data.regionCounts[r.slug] === 1 ? "listing" : "listings"}
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
 
-      {/* Degree levels */}
-      {data.levels.length > 0 && (
-        <section className="container-prose section-pad border-t border-rule">
-          <SectionHeader title="Browse by degree level" />
+      <CategoryBand title="Scholarships" categorySlug="scholarships" items={data.bandScholarships} />
+      <CategoryBand title="Fellowships" categorySlug="fellowships" items={data.bandFellowships} reverse />
+      <CategoryBand title="Internships" categorySlug="internships" items={data.bandInternships} />
+      <CategoryBand title="Grants" categorySlug="grants" items={data.bandGrants} reverse />
+      <CategoryBand title="Jobs" categorySlug="jobs" items={data.bandJobs} />
+
+      <section className="container-prose section-pad border-t border-rule">
+        <SectionHeader title="Browse by degree level" />
+        {data.levels.length === 0 ? (
+          <EmptyState title="Degree levels are not published yet" body="Undergraduate, master’s, and doctoral browsing will appear when those levels are available." />
+        ) : (
           <div className="flex flex-wrap gap-2">
             {data.levels.map((l) => (
               <Link
                 key={l.slug}
-                to="/opportunities"
-                search={{ level: l.slug, fundingType: "fully_funded" }}
+                to="/degree/$slug"
+                params={{ slug: l.slug }}
                 className="rounded border border-rule bg-surface px-3 py-2 text-sm font-medium text-navy hover:border-bridge hover:text-bridge"
               >
                 {l.name}
               </Link>
             ))}
           </div>
-        </section>
-      )}
+        )}
+      </section>
 
-      {/* H. Guidelines */}
-      <GuidelinesBand posts={data.posts} />
+      <GuidelinesBand posts={data.guidelines} />
 
-      {/* I. Newsletter */}
+      <section className="container-prose section-pad border-t border-rule">
+        <SectionHeader title={BRAND_NEWS} seeAllHref="/blog" seeAllLabel="All news" />
+        {data.news.length === 0 ? (
+          <EmptyState title="No news articles yet" body="Original news and insights will appear here after publication." />
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2">
+            {data.news.slice(0, 4).map((post) => (
+              <article key={post.slug} className="border border-rule bg-surface p-4">
+                <p className="eyebrow text-bridge">{post.category}</p>
+                <h3 className="mt-2 font-semibold text-navy">
+                  <Link to="/blog/$slug" params={{ slug: post.slug }} className="hover:text-bridge">
+                    {post.title}
+                  </Link>
+                </h3>
+                <p className="mt-2 line-clamp-2 text-sm text-ink-muted">{post.excerpt}</p>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
       <section className="container-prose section-pad border-t border-rule">
         <Newsletter variant="banner" source="homepage" />
       </section>

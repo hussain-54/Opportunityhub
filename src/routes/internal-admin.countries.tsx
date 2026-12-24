@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { requireAdminMfa } from "@/lib/authorize";
+import { requireOpportunityStaff } from "@/lib/authorize";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Pencil, Trash2, Plus } from "lucide-react";
@@ -25,7 +25,7 @@ type Row = {
 type RegionOpt = { id: string; name: string };
 
 const listCountriesPage = createServerFn({ method: "GET" }).handler(async () => {
-  await requireAdminMfa();
+  await requireOpportunityStaff();
   const sql = getSql();
   const [countryRows, regionRows] = await Promise.all([
     sql`
@@ -64,7 +64,7 @@ const listCountriesPage = createServerFn({ method: "GET" }).handler(async () => 
 const deleteCountry = createServerFn({ method: "POST" })
   .validator((data: { id: string }) => data)
   .handler(async ({ data }) => {
-    await requireAdminMfa();
+    await requireOpportunityStaff();
     const sql = getSql();
     await sql`delete from countries where id = ${data.id}`;
     return { ok: true as const };
@@ -81,7 +81,7 @@ const upsertCountry = createServerFn({ method: "POST" })
     }) => data,
   )
   .handler(async ({ data }) => {
-    await requireAdminMfa();
+    await requireOpportunityStaff();
     const sql = getSql();
     if (data.id) {
       await sql`

@@ -4,7 +4,9 @@ import type { ContentStatus, FundingType } from "@/data/opportunities";
 export const FUNDING_TYPES = [
   "fully_funded",
   "partially_funded",
+  "tuition_only",
   "paid",
+  "unpaid",
   "free",
   "self_funded",
   "unspecified",
@@ -94,12 +96,26 @@ const opportunityInputSchema = z.object({
   eligibility_summary: z.string().max(4000).nullable().optional(),
   official_url: z.string().max(2000).optional().default(""),
   application_url: z.string().max(2000).nullable().optional(),
+  source_url: z.string().max(2000).nullable().optional(),
+  deadline_note: z.string().max(2000).nullable().optional(),
+  deadline_confidence: z
+    .enum(["sourced", "conflicting", "estimated", "rolling", "unknown"])
+    .nullable()
+    .optional(),
   featured: z.boolean().optional().default(false),
   trending: z.boolean().optional().default(false),
   is_verified: z.boolean().optional().default(false),
   reading_minutes: z.number().int().min(1).max(180).optional().default(5),
   seo_title: z.string().max(200).nullable().optional(),
   seo_description: z.string().max(400).nullable().optional(),
+  is_sponsored: z.boolean().optional().default(false),
+  sponsor_name: z.string().max(200).nullable().optional(),
+  sponsor_campaign: z.string().max(200).nullable().optional(),
+  sponsor_starts_at: z.string().nullable().optional(),
+  sponsor_ends_at: z.string().nullable().optional(),
+  sponsor_url: z.string().max(2000).nullable().optional(),
+  is_affiliate: z.boolean().optional().default(false),
+  affiliate_disclosure: z.string().max(2000).nullable().optional(),
 });
 
 export type OpportunityAdminInput = z.infer<typeof opportunityInputSchema>;
@@ -130,12 +146,23 @@ export type ParsedOpportunityInput = {
   eligibility_summary: string | null;
   official_url: string;
   application_url: string | null;
+  source_url: string | null;
+  deadline_note: string | null;
+  deadline_confidence: "sourced" | "conflicting" | "estimated" | "rolling" | "unknown";
   featured: boolean;
   trending: boolean;
   is_verified: boolean;
   reading_minutes: number;
   seo_title: string | null;
   seo_description: string | null;
+  is_sponsored: boolean;
+  sponsor_name: string | null;
+  sponsor_campaign: string | null;
+  sponsor_starts_at: string | null;
+  sponsor_ends_at: string | null;
+  sponsor_url: string | null;
+  is_affiliate: boolean;
+  affiliate_disclosure: string | null;
 };
 
 export function parseOpportunityInput(raw: unknown): ParsedOpportunityInput {
@@ -181,12 +208,25 @@ export function parseOpportunityInput(raw: unknown): ParsedOpportunityInput {
     eligibility_summary: (data.eligibility_summary ?? "").trim() || null,
     official_url: official,
     application_url: optionalUrl(data.application_url),
+    source_url: optionalUrl(data.source_url),
+    deadline_note: (data.deadline_note ?? "").trim() || null,
+    deadline_confidence: data.deadline_is_rolling
+      ? "rolling"
+      : (data.deadline_confidence ?? (data.deadline ? "sourced" : "unknown")),
     featured: Boolean(data.featured),
     trending: Boolean(data.trending),
     is_verified: Boolean(data.is_verified),
     reading_minutes: data.reading_minutes ?? 5,
     seo_title: (data.seo_title ?? "").trim() || null,
     seo_description: (data.seo_description ?? "").trim() || null,
+    is_sponsored: Boolean(data.is_sponsored),
+    sponsor_name: (data.sponsor_name ?? "").trim() || null,
+    sponsor_campaign: (data.sponsor_campaign ?? "").trim() || null,
+    sponsor_starts_at: optionalDate((data.sponsor_starts_at ?? "").slice(0, 10) || null, "Sponsor start"),
+    sponsor_ends_at: optionalDate((data.sponsor_ends_at ?? "").slice(0, 10) || null, "Sponsor end"),
+    sponsor_url: optionalUrl(data.sponsor_url),
+    is_affiliate: Boolean(data.is_affiliate),
+    affiliate_disclosure: (data.affiliate_disclosure ?? "").trim() || null,
   };
 }
 

@@ -19,6 +19,7 @@ import {
   resetStaffPassword,
   setBloggerPublishPermission,
   setStaffSuspended,
+  revokeStaffSessions,
 } from "@/lib/staff-account-fns";
 
 export const Route = createFileRoute("/internal-admin/users")({
@@ -185,6 +186,7 @@ function AdminUsers() {
             <option value="blogger">blogger</option>
             <option value="author">author</option>
             <option value="editor">editor</option>
+            <option value="opportunity_manager">opportunity_manager</option>
             <option value="admin">admin</option>
           </select>
           <button type="submit" className="bg-navy px-4 py-2 text-xs uppercase text-white">Create staff</button>
@@ -264,6 +266,20 @@ function AdminUsers() {
                           }}
                         >
                           {r.suspended ? "Reactivate" : "Suspend"}
+                        </button>
+                        <button
+                          type="button"
+                          className="text-bridge"
+                          onClick={async () => {
+                            try {
+                              await revokeStaffSessions({ data: { id: r.id } });
+                              toast.success("Sessions revoked.");
+                            } catch (err: unknown) {
+                              toast.error(err instanceof Error ? err.message : "Could not revoke sessions.");
+                            }
+                          }}
+                        >
+                          Revoke sessions
                         </button>
                         {(r.role === "blogger" || r.role === "author") && (
                           <button

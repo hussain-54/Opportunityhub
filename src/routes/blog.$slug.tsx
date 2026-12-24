@@ -1,10 +1,12 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { Newsletter } from "@/components/site/Newsletter";
+import { AdSlot } from "@/components/site/AdSlot";
+import { isGuidelinePost } from "@/lib/editorial";
+import { BRAND_JOURNAL, BRAND_NEWS, pageTitle } from "@/lib/brand";
 import { getBlogPostBySlug, listBlogPosts } from "@/lib/content";
 import type { BlogPost } from "@/data/opportunities";
 import { formatDate } from "@/lib/format";
-import { BRAND_JOURNAL, pageTitle } from "@/lib/brand";
 import { absoluteUrl } from "@/lib/site-url";
 
 export const Route = createFileRoute("/blog/$slug")({
@@ -106,8 +108,8 @@ function BlogPostPage() {
             Home
           </Link>
           <span>/</span>
-          <Link to="/blog" className="hover:text-navy">
-            {BRAND_JOURNAL}
+          <Link to={isGuidelinePost(post.category) ? "/guidelines" : "/blog"} className="hover:text-navy">
+            {isGuidelinePost(post.category) ? BRAND_JOURNAL : BRAND_NEWS}
           </Link>
         </nav>
         <span className="eyebrow text-bridge">{post.category}</span>
@@ -153,6 +155,9 @@ function BlogPostPage() {
             ))}
           </div>
         )}
+        <div className="mt-10">
+          <AdSlot placement="in-article" />
+        </div>
       </article>
 
       {related.length > 0 && (

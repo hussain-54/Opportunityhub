@@ -20,7 +20,13 @@ export const createStaffAccount = createServerFn({ method: "POST" })
     if (!canAssignRole(session.role, role) || role === "user" || role === "super_admin") {
       throw new Error("You cannot create that role from this form.");
     }
-    if (role !== "blogger" && role !== "author" && role !== "editor" && role !== "admin") {
+    if (
+      role !== "blogger" &&
+      role !== "author" &&
+      role !== "editor" &&
+      role !== "admin" &&
+      role !== "opportunity_manager"
+    ) {
       throw new Error("Unsupported staff role.");
     }
 
@@ -120,6 +126,22 @@ export const resetStaffPassword = createServerFn({ method: "POST" })
       diff: { targetId: data.id, email: profile.email },
     });
     return { ok: true as const, temporaryPassword: password };
+  });
+
+export const revokeStaffSessions = createServerFn({ method: "POST" })
+  .validator((data: { id: string }) => data)
+  .handler(async ({ data }) => {
+    const session = await requirePermission("users.manage");
+    if (data.id === session.userId) throw new Error("You cannot revoke your own sessions from this form.");
+    const sql = getSql();
+    await sql`delete from session where "userId" = ${data.id}`;
+    await writeAuditLog({
+      actorId: session.userId,
+      action: "users.revoke_sessions",
+      entity: "profiles",
+      diff: { targetId: data.id },
+    });
+    return { ok: true as const };
   });
 
 export const setBloggerPublishPermission = createServerFn({ method: "POST" })

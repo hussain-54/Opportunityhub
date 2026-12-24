@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { Newsletter } from "@/components/site/Newsletter";
-import { listCategories, listOpportunities } from "@/lib/content";
+import { countDistinctOpportunityCountries, countOpportunities, listCategories } from "@/lib/content";
 import {
   BRAND_NAME,
   BRAND_TAGLINE,
@@ -12,15 +12,15 @@ import { absoluteUrl } from "@/lib/site-url";
 
 export const Route = createFileRoute("/about")({
   loader: async () => {
-    const [opportunities, categories] = await Promise.all([
-      listOpportunities(),
+    const [opportunityCount, categories, countryCount] = await Promise.all([
+      countOpportunities(),
       listCategories(),
+      countDistinctOpportunityCountries(),
     ]);
-    const countries = new Set(opportunities.map((o) => o.country).filter(Boolean));
     return {
-      opportunityCount: opportunities.length,
+      opportunityCount,
       categoryCount: categories.length,
-      countryCount: countries.size,
+      countryCount,
     };
   },
   head: () => ({
@@ -63,9 +63,17 @@ function AboutPage() {
 
       <section className="bg-navy text-white">
         <div className="container-prose py-16 grid md:grid-cols-3 gap-12">
-          <Stat number={String(opportunityCount)} label="Published opportunities" footnote="Live in database" />
+          <Stat
+            number={opportunityCount === 0 ? "—" : String(opportunityCount)}
+            label="Published opportunities"
+            footnote={opportunityCount === 0 ? "Verified listings will appear after review" : "Currently live"}
+          />
           <Stat number={String(categoryCount)} label="Categories" footnote="Browse paths" />
-          <Stat number={String(countryCount)} label="Countries represented" footnote="From current listings" />
+          <Stat
+            number={countryCount === 0 ? "—" : String(countryCount)}
+            label="Countries represented"
+            footnote={countryCount === 0 ? "Appears once listings are published" : "From current listings"}
+          />
         </div>
       </section>
 

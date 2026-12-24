@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { requireAdminMfa } from "@/lib/authorize";
+import { requireOpportunityStaff } from "@/lib/authorize";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Pencil, Trash2, Plus } from "lucide-react";
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/internal-admin/fields-of-study")({
 type Row = { id: string; name: string; slug: string };
 
 const listFieldsOfStudyAdmin = createServerFn({ method: "GET" }).handler(async () => {
-  await requireAdminMfa();
+  await requireOpportunityStaff();
   const sql = getSql();
   const rows = await sql`
     select id, name, slug
@@ -34,7 +34,7 @@ const listFieldsOfStudyAdmin = createServerFn({ method: "GET" }).handler(async (
 const deleteFieldOfStudy = createServerFn({ method: "POST" })
   .validator((data: { id: string }) => data)
   .handler(async ({ data }) => {
-    await requireAdminMfa();
+    await requireOpportunityStaff();
     const sql = getSql();
     await sql`delete from fields_of_study where id = ${data.id}`;
     return { ok: true as const };
@@ -43,7 +43,7 @@ const deleteFieldOfStudy = createServerFn({ method: "POST" })
 const upsertFieldOfStudy = createServerFn({ method: "POST" })
   .validator((data: { id?: string; name: string; slug: string }) => data)
   .handler(async ({ data }) => {
-    await requireAdminMfa();
+    await requireOpportunityStaff();
     const sql = getSql();
     if (data.id) {
       await sql`

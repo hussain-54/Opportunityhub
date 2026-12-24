@@ -21,7 +21,7 @@ export const Route = createFileRoute("/internal-admin/change-password")({
 
 function AdminChangePasswordPage() {
   const { adminBase } = Route.useLoaderData() as { adminBase: string };
-  const { session, isAdmin, loading, user, refresh } = useAuth();
+  const { session, isConsole, loading, user, refresh } = useAuth();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -35,10 +35,10 @@ function AdminChangePasswordPage() {
       window.location.assign(publicAdminHref(adminBase, "login"));
       return;
     }
-    if (isAdmin && !forced) {
+    if (isConsole && !forced) {
       window.location.assign(publicAdminHref(adminBase));
     }
-  }, [loading, session, isAdmin, forced, adminBase]);
+  }, [loading, session, isConsole, forced, adminBase]);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();

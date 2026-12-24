@@ -37,16 +37,16 @@ export const Route = createFileRoute("/internal-admin/login")({
 
 function AdminLoginPage() {
   const { adminBase } = Route.useLoaderData() as { adminBase: string };
-  const { session, isAdmin, loading, refresh } = useAuth();
+  const { session, isConsole, loading, refresh } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!loading && session && isAdmin) {
+    if (!loading && session && isConsole) {
       window.location.assign(publicAdminHref(adminBase));
     }
-  }, [loading, session, isAdmin, adminBase]);
+  }, [loading, session, isConsole, adminBase]);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
