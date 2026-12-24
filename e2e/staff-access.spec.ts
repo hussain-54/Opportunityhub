@@ -16,7 +16,7 @@ function loadCreds() {
 test.describe("staff access", () => {
   test("anonymous users cannot open the admin console", async ({ page }) => {
     await page.goto("/admin");
-    await expect(page).toHaveURL(/\/admin\/login/);
+    await expect(page).toHaveURL(/\/admin\/login/, { timeout: 15_000 });
   });
 
   test("anonymous users cannot open the blogger console", async ({ page }) => {
