@@ -83,8 +83,8 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 12,
-    // Production admin sign-in still requires TOTP. Email verification is a separate control.
-    // Preview password-only policy, when enabled, skips the TOTP challenge without marking MFA verified.
+    // Super Admin password-only policy, when enabled, skips the TOTP challenge without marking MFA verified.
+    // Other staff roles still complete MFA. Email verification is a separate control.
     requireEmailVerification: false,
     sendResetPassword: async ({ user, url }) => {
       await sendPasswordResetEmail({ to: user.email, url });

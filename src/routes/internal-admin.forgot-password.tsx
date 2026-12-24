@@ -51,8 +51,8 @@ function AdminForgotPasswordPage() {
         <span className="eyebrow text-bridge">Staff access</span>
         <h1 className="mt-3 font-serif text-4xl font-bold text-navy">Forgot password</h1>
         <p className="mt-3 text-sm text-ink-muted">
-          Recovery email does not replace authenticator MFA. After you set a new password, sign in
-          and enter your 6-digit authenticator code.
+          After you set a new password, sign in with email and password. Other staff roles still
+          complete MFA.
         </p>
         {sent ? (
           <p className="mt-8 border border-rule bg-white p-6 text-sm text-ink-muted">

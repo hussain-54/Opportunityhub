@@ -43,6 +43,6 @@ export async function sendPasswordResetEmail(input: { to: string; url: string })
     subject: "Reset your FutureBridge password",
     html: `<p>A password reset was requested for your FutureBridge account.</p>
 <p><a href="${safeUrl}">Reset password</a></p>
-<p>If you did not request this, you can ignore this message. After a reset, admin access still requires your authenticator code.</p>`,
+<p>If you did not request this, you can ignore this message. After a reset, Super Admin can sign in with email and password. Other staff roles still complete MFA.</p>`,
   });
 }

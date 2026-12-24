@@ -46,7 +46,7 @@ function AdminResetPasswordPage() {
         token,
       });
       if (resetError) throw new Error(resetError.message || "Password reset failed.");
-      toast.success("Password updated. Sign in and complete authenticator MFA.");
+      toast.success("Password updated. Sign in with your new password.");
       window.location.assign(publicAdminHref(adminBase, "login"));
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Password reset failed.");
@@ -61,7 +61,8 @@ function AdminResetPasswordPage() {
         <span className="eyebrow text-bridge">Staff access</span>
         <h1 className="mt-3 font-serif text-4xl font-bold text-navy">Set a new password</h1>
         <p className="mt-3 text-sm text-ink-muted">
-          This resets the password only. Admin access still requires your authenticator code.
+          This resets the password only. Super Admin can then sign in with email and password. Other
+          staff roles still complete MFA.
         </p>
         {error || !token ? (
           <p className="mt-8 border border-rule bg-white p-6 text-sm text-ink-muted">
